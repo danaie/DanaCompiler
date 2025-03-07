@@ -34,8 +34,10 @@ int lineno = 1;
 
 D [0-9]
 HEX [a-f0-9]
-L [a-zA-Z]
-ESC [\t\r\0\\\'\"]
+L [A-Za-z]
+ESC [ \t\r\0\\\'\"]
+
+%option noyywrap
 
 %%
 
@@ -67,11 +69,10 @@ ESC [\t\r\0\\\'\"]
 {D}+            { return T_const_int; }
 {L}({L}|{D}|\_)*  { return T_id; }
 \n              { lineno ++; return T_const_char; }
-'{L}|{D}|\x{HEX}{HEX}|{ESC}'    { return T_const_char; } //FIX THIS
+\'{L}|{D}|\x{HEX}{HEX}|{ESC}\'    { return T_const_char; } //FIX THIS
 
 
-
-.               {fprintf(stderr, "Illegal character %c at line %d\n", yytext[0], lineno); }
+.               {fprintf(stderr, "Illegal character %c at line %d\n", yytext[0], lineno); exit(1);}
 %%
 
 int main() {
