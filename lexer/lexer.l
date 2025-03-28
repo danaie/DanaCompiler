@@ -28,11 +28,17 @@
 #define T_const_int     700
 #define T_const_char    701
 #define T_id            702
+#define T_const_string  703
+#define T_neq           704
+#define T_grEq          705
+#define T_lesEq         706
+#define T_assign        707
 
 int lineno = 1;
 %}
 
 D [0-9]
+W [ \t\r]
 HEX [a-f0-9]
 L [A-Za-z]
 ESC [ \t\r\0\\\'\"]
@@ -66,9 +72,18 @@ ESC [ \t\r\0\\\'\"]
 "true"          { return T_true; }
 "var"           { return T_var; }
 
+[\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:]  { return yytext[0]; }
+"<>"            { return T_neq; }
+"<="            { return T_lesEq; }
+">="            { return T_grEq; }
+":="            { return T_assign; }
+
 {D}+            { return T_const_int; }
 {L}({L}|{D}|\_)*  { return T_id; }
-\n              { lineno ++; return T_const_char; }
+\n              { lineno ++; }
+{W}+            { /* nothing */ }
+#.*             { /* nothing */ }
+"(*"([^*]+|\*+[^*)])*\*+")" { /* nothing */ } //nested comments doen't work
 \'{L}|{D}|\x{HEX}{HEX}|{ESC}\'    { return T_const_char; } //FIX THIS
 
 
