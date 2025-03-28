@@ -1,4 +1,5 @@
 %{
+
 #define T_eof   0
 #define T_and   666
 #define T_as    667
@@ -35,6 +36,7 @@
 #define T_assign        707
 
 int lineno = 1;
+
 %}
 
 D [0-9]
@@ -73,21 +75,27 @@ ESC [ \t\r\0\\\'\"]
 "var"           { return T_var; }
 
 [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:]  { return yytext[0]; }
+
 "<>"            { return T_neq; }
 "<="            { return T_lesEq; }
 ">="            { return T_grEq; }
 ":="            { return T_assign; }
 
 {D}+            { return T_const_int; }
+
 {L}({L}|{D}|\_)*  { return T_id; }
+
 \n              { lineno ++; }
 {W}+            { /* nothing */ }
 #.*             { /* nothing */ }
+
 "(*"([^*]+|\*+[^*)])*\*+")" { /* nothing */ } //nested comments doen't work
+
 \'{L}|{D}|\x{HEX}{HEX}|{ESC}\'    { return T_const_char; } //FIX THIS
 
 
 .               {fprintf(stderr, "Illegal character %c at line %d\n", yytext[0], lineno); exit(1);}
+
 %%
 
 int main() {
