@@ -89,7 +89,7 @@ ESC [ \t\r\0\\\'\"]
 {W}+            { /* nothing */ }
 #.*             { /* nothing */ }
 
-"(*"([^*]+|\*+[^*)])*\*+")" { /* nothing */ } //nested comments doen't work
+"(*"([^*]+|\*+[^*)])*\*+")" { /* nothing */ } 
 
 \'{L}|{D}|\x{HEX}{HEX}|{ESC}\'    { return T_const_char; } //FIX THIS
 
