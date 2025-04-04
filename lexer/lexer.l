@@ -34,16 +34,20 @@
 #define T_grEq          705
 #define T_lesEq         706
 #define T_assign        707
+#define T_space         708
+#define T_tab           709
+#define T_newline       710
 
 int lineno = 1;
 
 %}
 
 D [0-9]
-W [ \t\r]
 HEX [a-f0-9]
 L [A-Za-z]
-ESC [ \t\r\0\\\'\"]
+ESC [ \r\0\\\'\"]
+OP [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:]
+CHAR [{L}{D}(\\"x"{HEX}{HEX})(\\0)(\\')(\\\")(\\\\){OP}]
 
 %option noyywrap
 
@@ -74,7 +78,7 @@ ESC [ \t\r\0\\\'\"]
 "true"          { return T_true; }
 "var"           { return T_var; }
 
-[\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:]  { return yytext[0]; }
+{OP}  { return yytext[0]; }
 
 "<>"            { return T_neq; }
 "<="            { return T_lesEq; }
@@ -85,13 +89,16 @@ ESC [ \t\r\0\\\'\"]
 
 {L}({L}|{D}|\_)*  { return T_id; }
 
-\n              { lineno ++; }
-{W}+            { /* nothing */ }
+\n              { lineno ++; return T_newline; }
+\t              { return T_tab; }
+" "             { return T_space; }
+\r+             { /* nothing */ }
 #.*             { /* nothing */ }
 
 "(*"([^*]+|\*+[^*)])*\*+")" { /* nothing */ } 
 
-\'{L}|{D}|\x{HEX}{HEX}|{ESC}\'    { return T_const_char; } //FIX THIS
+'({L}|{D}|(\\"x"{HEX}{HEX})|\\0|\\'|\\\"|\\\\)'    { return T_const_char; }
+\"({L}|{D}|"\t"|" "|"\n"|{OP}|[;\?]|(\\\"))*\"     { return T_const_string; }
 
 
 .               {fprintf(stderr, "Illegal character %c at line %d\n", yytext[0], lineno); exit(1);}
