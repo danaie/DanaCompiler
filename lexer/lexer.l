@@ -39,7 +39,7 @@
 #define T_newline       710
 
 int lineno = 1;
-
+int comment_depth = 0;
 %}
 
 D [0-9]
@@ -47,12 +47,11 @@ HEX [a-f0-9]
 L [A-Za-z]
 ESC [ \r\0\\\'\"]
 OP [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:]
-CHAR [{L}{D}(\\"x"{HEX}{HEX})(\\0)(\\')(\\\")(\\\\){OP}]
 
 %option noyywrap
+%x COMMENT
 
 %%
-
 "and"           { return T_and; }
 "as"            { return T_as; }
 "begin"         { return T_begin; }
@@ -93,9 +92,23 @@ CHAR [{L}{D}(\\"x"{HEX}{HEX})(\\0)(\\')(\\\")(\\\\){OP}]
 \t              { return T_tab; }
 " "             { return T_space; }
 \r+             { /* nothing */ }
-#.*             { /* nothing */ }
+#.*             { /* nothing */ }       
 
-"(*"([^*]+|\*+[^*)])*\*+")" { /* nothing */ } 
+<INITIAL>{
+"(*"              { comment_depth = 1; BEGIN(COMMENT); }
+}
+<COMMENT>{
+  "(*"        { comment_depth++; }
+  "*)"        { 
+                 comment_depth--;
+                 if (comment_depth == 0) {
+                     BEGIN(INITIAL);
+                 }
+              }
+  \n          { lineno++; }
+  .           ; 
+}
+
 
 '({L}|{D}|(\\"x"{HEX}{HEX})|\\0|\\'|\\\"|\\\\)'    { return T_const_char; }
 \"({L}|{D}|"\t"|" "|"\n"|{OP}|[;\?]|(\\\"))*\"     { return T_const_string; }
