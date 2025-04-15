@@ -46,7 +46,7 @@ D [0-9]
 HEX [a-f0-9]
 L [A-Za-z]
 ESC [ \r\0\\\'\"]
-OP [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:]
+OP [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;]
 
 %option noyywrap
 %x COMMENT
@@ -92,7 +92,7 @@ OP [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:]
 \t              { return T_tab; }
 " "             { return T_space; }
 \r+             { /* nothing */ }
-#.*             { /* nothing */ }       
+#.*/n             { lineno ++; }       
 
 <INITIAL>{
 "(*"              { comment_depth = 1; BEGIN(COMMENT); }
@@ -110,8 +110,8 @@ OP [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:]
 }
 
 
-'({L}|{D}|(\\"x"{HEX}{HEX})|\\0|\\'|\\\"|\\\\)'    { return T_const_char; }
-\"({L}|{D}|"\t"|" "|"\n"|{OP}|[;\?]|(\\\"))*\"     { return T_const_string; }
+'({L}|{D}|{OP}|(\\"x"{HEX}{HEX})|\\0|\\'|\\\"|\\\\)'    { return T_const_char; }
+\"({L}|{D}|\\t|" "|\\n|{OP}|[;\?]|(\\\"))*\"     { return T_const_string; }
 
 
 .               {fprintf(stderr, "Illegal character %c at line %d\n", yytext[0], lineno); exit(1);}

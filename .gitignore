@@ -2,3 +2,4 @@ examples
 programs
 lexer/lexer.cpp
 lexer/lexer
+.vscode
