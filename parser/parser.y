@@ -171,7 +171,7 @@ comma_expr_plus:
 
 func_call:
     T_id '(' expr comma_expr_plus ')'
-    T_id '(' expr ')'
+|    T_id '(' expr ')'
 |   T_id '(' ')'
 ;
 

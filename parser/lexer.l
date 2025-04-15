@@ -39,7 +39,7 @@ OP [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
 "not"           { return T_not; }
 "or"            { return T_or; }
 "ref"           { return T_ref; }
-"return"        { return T_byte; }
+"return"        { return T_return; }
 "skip"          { return T_skip; }
 "true"          { return T_true; }
 "var"           { return T_var; }
