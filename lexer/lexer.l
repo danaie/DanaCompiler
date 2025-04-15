@@ -114,8 +114,8 @@ OP [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
 }
 
 
-'([^\'\\]|(\\"x"{HEX}{HEX})|\\0|\\'|\\\"|\\\\|\\n|\\t)'|''         { return T_const_char; }
-\"([^\"\\]|(\\"x"{HEX}{HEX})|\\0|\\'|\\\"|\\\\|\\n|\\t)*\"|\"\"    { return T_const_string; }
+'([^\'\\]|(\\"x"{HEX}{HEX})|\\0|\\'|\\\"|\\\\|\\n|\\t|\\)'|''         { return T_const_char; }
+\"([^\"\\]|(\\"x"{HEX}{HEX})|\\0|\\'|\\\"|\\\\|\\n|\\t|\\)*\"|\"\"    { return T_const_string; }
 
 \"[^\"]*\n   {  
                       fprintf(stderr, "Error: Unfinished string %s at line %d\n", yytext, lineno);
