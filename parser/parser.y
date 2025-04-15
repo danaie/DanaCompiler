@@ -2,6 +2,10 @@
 #include <cstdio>
 #include <cstdlib>
 #include "lexer.hpp"
+
+extern int yylineno;
+extern char* yytext;
+
 %}
 
 %token T_and   "and"
@@ -167,6 +171,7 @@ comma_expr_plus:
 
 func_call:
     T_id '(' expr comma_expr_plus ')'
+|    T_id '(' expr ')'
 |   T_id '(' expr ')'
 |   T_id '(' ')'
 ;
@@ -212,9 +217,10 @@ cond:
 %%
 
 void yyerror(const char *msg) {
-    fprintf(stderr, "Error: %s\n", msg);
+    fprintf(stderr, "Syntax error at line %d near '%s': %s\n", yylineno, yytext, msg);
     exit(1);
 }
+
 
 int main () {
     int result = yyparse();
