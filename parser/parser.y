@@ -2,6 +2,10 @@
 #include <cstdio>
 #include <cstdlib>
 #include "lexer.hpp"
+
+extern int yylineno;
+extern char* yytext;
+
 %}
 
 %token T_and   "and"
@@ -212,9 +216,10 @@ cond:
 %%
 
 void yyerror(const char *msg) {
-    fprintf(stderr, "Error: %s\n", msg);
+    fprintf(stderr, "Syntax error at line %d near '%s': %s\n", yylineno, yytext, msg);
     exit(1);
 }
+
 
 int main () {
     int result = yyparse();
