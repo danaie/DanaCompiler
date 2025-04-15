@@ -1,5 +1,10 @@
 examples
 programs
-lexer/lexer.cpp
-lexer/lexer
+lexer/*
+!lexer/lexer.l
+parser/*
+!parser/parser.y
+!parser/lexer.l
+!parser/lexer.hpp
+!parser/Makefile
 .vscode
