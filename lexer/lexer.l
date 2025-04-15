@@ -46,7 +46,7 @@ D [0-9]
 HEX [a-f0-9]
 L [A-Za-z]
 ESC [ \r\0\\\'\"]
-OP [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;]
+OP [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
 
 %option noyywrap
 %x COMMENT
@@ -92,7 +92,7 @@ OP [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;]
 \t              { return T_tab; }
 " "             { return T_space; }
 \r+             { /* nothing */ }
-#.*/n             { lineno ++; }       
+#.*             { /* nothing */ }       
 
 <INITIAL>{
 "(*"              { comment_depth = 1; BEGIN(COMMENT); }
@@ -106,15 +106,27 @@ OP [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;]
                  }
               }
   \n          { lineno++; }
-  .           ; 
+  <<EOF>>     {
+                fprintf(stderr, "Error: Unfinished comment\n");
+                exit(1);
+              }
+  .           { /* nothing */ }
 }
 
 
-'({L}|{D}|{OP}|(\\"x"{HEX}{HEX})|\\0|\\'|\\\"|\\\\)'    { return T_const_char; }
-\"({L}|{D}|\\t|" "|\\n|{OP}|[;\?]|(\\\"))*\"     { return T_const_string; }
+'([^\'\\]|(\\"x"{HEX}{HEX})|\\0|\\'|\\\"|\\\\|\\n|\\t)'|''         { return T_const_char; }
+\"([^\"\\]|(\\"x"{HEX}{HEX})|\\0|\\'|\\\"|\\\\|\\n|\\t)*\"|\"\"    { return T_const_string; }
 
+\"[^\"]*\n   {  
+                      fprintf(stderr, "Error: Unfinished string %s at line %d\n", yytext, lineno);
+                      exit(1);
+                    }
+\'[^']{2}   {  
+                      fprintf(stderr, "Error: Unfinished char %s at line %d\n", yytext, lineno);
+                      exit(1);
+                    }
 
-.               {fprintf(stderr, "Illegal character %c at line %d\n", yytext[0], lineno); exit(1);}
+.               {fprintf(stderr, "Error: Illegal character %c at line %d\n", yytext[0], lineno); exit(1);}
 
 %%
 
