@@ -3,7 +3,7 @@
 CXX=c++
 CXXFLAGS=-Wall -std=c++11
 
-default: minibasic
+default: dana
 
 lexer.cpp: lexer.l
 	flex -s -o lexer.cpp lexer.l
@@ -15,11 +15,11 @@ parser.hpp parser.cpp: parser.y
 
 parser.o: parser.cpp lexer.hpp
 
-minibasic: lexer.o parser.o
-	$(CXX) $(CXXFLAGS) -o minibasic lexer.o parser.o
+dana: lexer.o parser.o
+	$(CXX) $(CXXFLAGS) -o dana lexer.o parser.o
 
 clean:
 	$(RM) lexer.cpp parser.cpp parser.hpp parser.output *.o
 
 distclean: clean
-	$(RM) minibasic
+	$(RM) dana

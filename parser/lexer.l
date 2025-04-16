@@ -55,9 +55,9 @@ OP [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
 
 {L}({L}|{D}|\_)*  { return T_id; }
 
-\n              { lineno ++; return T_newline; }
-\t              { return T_tab; }
-" "             { return T_space; }
+\n              { lineno ++; /* return T_newline; */ }
+\t              { /* return T_tab; */ }
+" "             { /* return T_space; */ }
 \r+             { /* nothing */ }
 #.*             { /* nothing */ }       
 
