@@ -71,9 +71,9 @@ local_def_plus:
 ;
 
 header: 
-    T_id "is" data_type ":" fpar_def comma_fpar_def_plus 
-|   T_id "is" data_type ":" fpar_def
-|   T_id ":" fpar_def
+    T_id "is" data_type ':' fpar_def comma_fpar_def_plus 
+|   T_id "is" data_type ':' fpar_def
+|   T_id ':' fpar_def
 |   T_id
 ;
 
@@ -98,7 +98,8 @@ data_type:
 
 type:
     data_type int_const_plus
-|   data_type T_const_int
+|   data_type
+;
 
 int_const_plus:
     '[' T_const_int ']' int_const_plus
@@ -109,7 +110,7 @@ fpar_type:
     type
 |   "ref" data_type 
 |   data_type '[' ']' int_const_plus
-|   data_type '[' ']' T_const_int
+|   data_type '[' ']' 
 ;
 
 local_def:
