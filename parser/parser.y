@@ -41,9 +41,7 @@ extern char* yytext;
 %token T_grEq          
 %token T_lesEq         
 %token T_assign        
-%token T_space         
-%token T_tab           
-%token T_newline 
+
 
 %left "or"
 %left "and"

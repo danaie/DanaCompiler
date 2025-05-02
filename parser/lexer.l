@@ -12,6 +12,7 @@ char error_msg[256];
 D [0-9]
 HEX [a-f0-9]
 L [A-Za-z]
+W [ /t/r]
 ESC [ \r\0\\\'\"]
 OP [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
 
@@ -55,10 +56,8 @@ OP [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
 
 {L}({L}|{D}|\_)*  { return T_id; }
 
-\n              { lineno ++; /* return T_newline; */ }
-\t              { /* return T_tab; */ }
-" "             { /* return T_space; */ }
-\r+             { /* nothing */ }
+\n              { lineno ++;}
+{W}+             { /* nothing */ }
 #.*             { /* nothing */ }       
 
 <INITIAL>{
