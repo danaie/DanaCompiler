@@ -3,7 +3,7 @@
 #include <cstdlib>
 #include "lexer.hpp"
 
-extern int yylineno;
+extern int lineno;
 extern char* yytext;
 
 %}
@@ -215,7 +215,7 @@ cond:
 %%
 
 void yyerror(const char *msg) {
-    fprintf(stderr, "Syntax error at line %d near '%s': %s\n", yylineno, yytext, msg);
+    fprintf(stderr, "Syntax error at line %d near '%s': %s\n", lineno, yytext, msg);
     exit(1);
 }
 
