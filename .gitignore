@@ -7,4 +7,5 @@ parser/*
 !parser/lexer.l
 !parser/lexer.hpp
 !parser/Makefile
+!parser/runall
 .vscode

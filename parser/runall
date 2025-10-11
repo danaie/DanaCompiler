@@ -1,0 +1,5 @@
+for f in ../programs/*.dana; do
+  echo "Running $f ..."
+  ./dana < "$f"
+  echo
+done
