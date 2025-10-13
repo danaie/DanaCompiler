@@ -4,7 +4,7 @@
 #include "lexer.hpp"
 
 extern int lineno;
-extern char* yytext;
+extern char *yytext;
 
 %}
 
@@ -46,7 +46,7 @@ extern char* yytext;
 %left "or"
 %left "and"
 %nonassoc "not" 
-%nonassoc '=' "<>" '<' '>' "<=" ">=" 
+%nonassoc '=' T_neq '<' '>' T_lesEq T_grEq 
 %left '+' '-' '|'
 %left '*' '/' '%' '&'
 %nonassoc '!' UMINS UPLUS
@@ -71,7 +71,7 @@ local_def_plus:
 header: 
     T_id "is" data_type ':' fpar_def comma_fpar_def_plus 
 |   T_id "is" data_type ':' fpar_def
-|   T_id ':' fpar_def
+|   T_id ':' fpar_def comma_fpar_def_plus
 |   T_id
 ;
 
@@ -125,10 +125,18 @@ var_def:
     "var" id_plus "is" type
 ;
 
+proc_call:
+    T_id 
+|   T_id ':' expr comma_expr_plus
+|   T_id ':' expr 
+;
+
 stmt:
     "skip"
-|   l_value ":=" expr
+|   l_value T_assign expr
+|   "var" id_plus "is" type
 |   proc_call
+|   func_def
 |   "exit"
 |   "return" ':' expr
 |   "if" cond ':' block elif_plus
@@ -155,12 +163,6 @@ block:
 stmt_plus:
     stmt stmt_plus
 |   stmt
-;
-
-proc_call:
-    T_id 
-|   T_id ':' expr comma_expr_plus
-|   T_id ':' expr 
 ;
 
 comma_expr_plus:
@@ -197,6 +199,7 @@ expr:
 |   '!' expr %prec '!'
 |   expr '&' expr
 |   expr '|' expr
+|   '(' expr ')'
 
 cond:
     expr
@@ -205,11 +208,11 @@ cond:
 |   cond "and" cond
 |   cond "not" cond
 |   expr '=' expr
-|   expr "<>" expr
+|   expr T_neq expr
 |   expr '<' expr
 |   expr '>' expr
-|   expr "<=" expr
-|   expr ">=" expr
+|   expr T_lesEq expr
+|   expr T_grEq expr
 ;
 
 %%

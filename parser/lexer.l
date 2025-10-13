@@ -12,7 +12,7 @@ char error_msg[256];
 D [0-9]
 HEX [a-f0-9]
 L [A-Za-z]
-W [ /t/r]
+W [ \t\r]
 ESC [ \r\0\\\'\"]
 OP [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
 
@@ -45,18 +45,19 @@ OP [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
 "true"          { return T_true; }
 "var"           { return T_var; }
 
-{OP}  { return yytext[0]; }
 
 "<>"            { return T_neq; }
 "<="            { return T_lesEq; }
 ">="            { return T_grEq; }
 ":="            { return T_assign; }
 
+{OP}  { return yytext[0]; }
+
 {D}+            { return T_const_int; }
 
 {L}({L}|{D}|\_)*  { return T_id; }
 
-\n              { lineno ++;}
+\n              { lineno++;}
 {W}+             { /* nothing */ }
 #.*             { /* nothing */ }       
 
