@@ -40,7 +40,9 @@ extern char *yytext;
 %token T_neq           
 %token T_grEq          
 %token T_lesEq         
-%token T_assign        
+%token T_assign      
+
+%token T_autoend
 
 
 %left "or"
@@ -157,7 +159,8 @@ elif_plus:
 ;
 
 block:
-    "begin" stmt_plus "end" /*fix autoend*/
+    "begin" stmt_plus "end"
+| stmt_plus T_autoend
 ;
 
 stmt_plus:

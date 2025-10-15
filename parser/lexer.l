@@ -1,12 +1,21 @@
 %{
 #include "lexer.hpp"
 #include "parser.hpp"
+#include <stack>
 
 #define T_eof   0
 
 int lineno = 1;
 int comment_depth = 0;
 char error_msg[256];
+
+int indent_depth = 0;
+int white_counter = 0;
+bool is_empty_line = true;
+
+std::stack<int> drivers; // keeps white_counter of drivers
+
+
 %}
 
 D [0-9]
@@ -27,16 +36,16 @@ OP [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
 "byte"          { return T_byte; }
 "continue"      { return T_continue; }
 "decl"          { return T_decl; }
-"def"           { return T_def; }
-"elif"          { return T_elif; }
-"else"          { return T_else; }
+"def"           { drivers.push(white_counter); return T_def; }
+"elif"          { drivers.push(white_counter); return T_elif; }
+"else"          { drivers.push(white_counter); return T_else; }
 "end"           { return T_end; }
 "exit"          { return T_exit; }
 "false"         { return T_false; }
-"if"            { return T_if; }
+"if"            { drivers.push(white_counter); return T_if; }
 "is"            { return T_is; }
 "int"           { return T_int; }
-"loop"          { return T_loop; }
+"loop"          { drivers.push(white_counter); return T_loop; }
 "not"           { return T_not; }
 "or"            { return T_or; }
 "ref"           { return T_ref; }
@@ -57,8 +66,6 @@ OP [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
 
 {L}({L}|{D}|\_)*  { return T_id; }
 
-\n              { lineno++;}
-{W}+             { /* nothing */ }
 #.*             { /* nothing */ }       
 
 <INITIAL>{
@@ -79,6 +86,30 @@ OP [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
               }
   .           { /* nothing */ }
 }
+
+^{W}+\n {lineno++; white_counter = 0;}
+
+\n {lineno++; white_counter = 0;}
+
+^{W}*        {
+                    
+                    for (int i=1; i<yyleng; i++) 
+                      if (yytext[i] == ' ') white_counter++;
+                      else if (yytext[i] == '\t') white_counter+=4;
+                    
+                    printf("white_counter = %d at line %d\n", white_counter, lineno);
+
+                    if (!drivers.empty() && white_counter <= drivers.top()) {
+                      printf("top before pop %d while white_counter %d at line %d\n", drivers.top(), white_counter, lineno);
+                      drivers.pop();
+                      printf("top before pop %d at line %d\n", drivers.top(), lineno);
+                      return T_autoend;}
+                    
+                  }
+
+{W}+             { /* nothing */ }
+
+
 
 
 '([^\'\\]|(\\"x"{HEX}{HEX})|\\0|\\'|\\\"|\\\\|\\n|\\t|\\)'|''         { return T_const_char; }
