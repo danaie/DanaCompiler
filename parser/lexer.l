@@ -87,11 +87,9 @@ OP [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
   .           { /* nothing */ }
 }
 
-^{W}+\n {lineno++; white_counter = 0;}
+^[ \t]*\n {printf("found empty line at %d", lineno); lineno++;}
 
-\n {lineno++; white_counter = 0;}
-
-^{W}*        {
+\n{W}*        { lineno++; white_counter = 0;
                     
                     for (int i=1; i<yyleng; i++) 
                       if (yytext[i] == ' ') white_counter++;
