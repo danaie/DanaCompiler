@@ -44,17 +44,17 @@ OP    [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
 ^{W}*"begin"    { SET_YYLLOC(); 
                   // printf("line %d pop driver wh_c %d\n",lineno, drivers.top());
                   drivers.pop();
-                  printf("BEGIN BLOCK STARTS\n");
+                  // printf("BEGIN BLOCK STARTS\n");
                   begin_block.top() = true;
-                  if (begin_block.top()) printf("BEGIN BLOCK STARTS NOW\n");
+                  // if (begin_block.top()) printf("BEGIN BLOCK STARTS NOW\n");
                   return T_begin; }
 
 "begin"    { SET_YYLLOC(); 
                   // printf("line %d pop driver wh_c %d\n",lineno, drivers.top());
                   drivers.pop();
-                  printf("BEGIN BLOCK STARTS\n");
+                  // printf("BEGIN BLOCK STARTS\n");
                   begin_block.top() = true;
-                  if (begin_block.top()) printf("BEGIN BLOCK STARTS NOW\n");
+                  // if (begin_block.top()) printf("BEGIN BLOCK STARTS NOW\n");
                   return T_begin; }
 
 "break"         { SET_YYLLOC(); return T_break; }
@@ -147,7 +147,7 @@ OP    [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
                     }
                     printf("line %d white_counter = %d\n",lineno, white_counter);
                     //if (begin_block.top()) printf ("THIS IS A BEGIN END BLOCK\n");
-                    if (!begin_block.top()) printf ("THIS IS AUTOEND BLOCK\n");
+                    // if (!begin_block.top()) printf ("THIS IS AUTOEND BLOCK\n");
                     
                     if (!drivers.empty() && !begin_block.top() && white_counter <= drivers.top()) {
                         //printf("line %d white_counter = %d\n",lineno, white_counter);
