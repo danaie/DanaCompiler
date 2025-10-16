@@ -18,6 +18,8 @@ std::stack<int> drivers; // keeps white_counter of drivers
 int lineno = 1;
 int colno = 1;
 
+int pending_autoends = 0;
+
 #define SET_YYLLOC() \
     yylloc.first_line = lineno; \
     yylloc.first_column = colno; \
@@ -25,6 +27,7 @@ int colno = 1;
     yylloc.last_column = colno + yyleng - 1
 
 void yyerror(const char *msg);
+
 %}
 
 D     [0-9]
@@ -38,6 +41,15 @@ OP    [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
 %x COMMENT
 
 %%
+%{
+if (pending_autoends > 0) {
+    pending_autoends--;
+    SET_YYLLOC();
+    // printf("PENDING AUTOEND AT LINE %d\n", lineno);
+    return T_autoend;
+}
+%}
+
 
 "and"           { SET_YYLLOC(); return T_and; }
 "as"            { SET_YYLLOC(); return T_as; }
@@ -65,19 +77,19 @@ OP    [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
 "def"           { SET_YYLLOC(); 
                   drivers.push(white_counter);
                   begin_block.push(false);                   
-                  printf("line %d pushed driver def wh_c %d\n",lineno, white_counter);
+                  // printf("line %d pushed driver def wh_c %d\n",lineno, white_counter);
                   return T_def; }
 
 "elif"          { SET_YYLLOC();
                   drivers.push(white_counter);
                   begin_block.push(false);
-                  printf("line %d pushed driver elif wh_c %d\n",lineno, white_counter);
+                  // printf("line %d pushed driver elif wh_c %d\n",lineno, white_counter);
                   return T_elif; }
 
 "else"          { SET_YYLLOC();
                   drivers.push(white_counter); 
                   begin_block.push(false);
-                  printf("line %d pushed driver else wh_c %d\n",lineno, white_counter);
+                  // printf("line %d pushed driver else wh_c %d\n",lineno, white_counter);
                   return T_else; }
 
 "end"           { SET_YYLLOC(); begin_block.pop(); return T_end; }
@@ -87,7 +99,7 @@ OP    [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
 "if"            { SET_YYLLOC(); 
                   drivers.push(white_counter);
                   begin_block.push(false);
-                  printf("line %d pushed driver if wh_c %d\n",lineno, white_counter);
+                  // printf("line %d pushed driver if wh_c %d\n",lineno, white_counter);
                   return T_if; }
 
 "is"            { SET_YYLLOC(); return T_is; }
@@ -96,7 +108,7 @@ OP    [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
 "loop"          { SET_YYLLOC(); 
                   drivers.push(white_counter);
                   begin_block.push(false);                   
-                  printf("line %d pushed driver loop wh_c %d\n",lineno, white_counter); 
+                  // printf("line %d pushed driver loop wh_c %d\n",lineno, white_counter); 
                   return T_loop; }
                   
 "not"           { SET_YYLLOC(); return T_not; }
@@ -140,24 +152,27 @@ OP    [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
 
 
 ^{W}+           {
-                    white_counter = 0;
-                    for (int i = 0; i < yyleng; i++) {
-                        if (yytext[i] == ' ') white_counter++;
-                        else if (yytext[i] == '\t') white_counter += 4;
-                    }
-                    printf("line %d white_counter = %d\n",lineno, white_counter);
-                    //if (begin_block.top()) printf ("THIS IS A BEGIN END BLOCK\n");
-                    // if (!begin_block.top()) printf ("THIS IS AUTOEND BLOCK\n");
-                    
-                    if (!drivers.empty() && !begin_block.top() && white_counter <= drivers.top()) {
-                        //printf("line %d white_counter = %d\n",lineno, white_counter);
-                        drivers.pop();
-                        SET_YYLLOC();
-                        printf("line %d top after pop %d\n",lineno, drivers.top());
-                        printf("AUTOEND AT LINE %d\n", lineno);
-                        return T_autoend;
-                    }
+                white_counter = 0;
+                for (int i = 0; i < yyleng; i++) {
+                    if (yytext[i] == ' ') white_counter++;
+                    else if (yytext[i] == '\t') white_counter += 4;
                 }
+                // printf("line %d white_counter = %d\n", lineno, white_counter);
+
+                pending_autoends = 0;
+                while (!drivers.empty() && !begin_block.top() && white_counter <= drivers.top()) {
+                    drivers.pop();
+                    pending_autoends++;
+                }
+
+                if (pending_autoends > 0) {
+                    SET_YYLLOC();
+                    pending_autoends--; 
+                    // printf("AUTOEND AT LINE %d\n", lineno);
+                    return T_autoend;
+                }
+            }
+
 
 {W}+            { colno += yyleng; /* skip whitespace */ }
 
@@ -177,14 +192,23 @@ OP    [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
                 }
 
 <INITIAL><<EOF>> {
-                    if (!drivers.empty()) {
-                        drivers.pop();
-                        SET_YYLLOC();
-                        printf("EOF AUTOEND AT LINE %d\n", lineno);
-                        return T_autoend;
-                    }
-                    return 0; 
+                if (pending_autoends > 0) {
+                    pending_autoends--;
+                    SET_YYLLOC();
+                    // printf("EOF AUTOEND AT LINE %d\n", lineno);
+                    return T_autoend;
                 }
+
+                if (!drivers.empty()) {
+                    drivers.pop();
+                    SET_YYLLOC();
+                    // printf("EOF AUTOEND AT LINE %d\n", lineno);
+                    return T_autoend;
+                }
+
+                return 0;
+            }
+
 
 
 .               {
