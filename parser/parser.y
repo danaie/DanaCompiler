@@ -216,6 +216,7 @@ cond:
 |   "not" cond
 |   cond "and" cond
 |   cond "not" cond
+|   cond "or" cond
 |   expr '=' expr
 |   expr T_neq expr
 |   expr '<' expr

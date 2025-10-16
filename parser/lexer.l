@@ -10,7 +10,8 @@ char error_msg[256];
 
 int indent_depth = 0;
 int white_counter = 0;
-bool begin_block = false;
+
+std::stack<bool> begin_block; // keep if current block is begin
 
 std::stack<int> drivers; // keeps white_counter of drivers
 
@@ -40,24 +41,32 @@ OP    [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
 
 "and"           { SET_YYLLOC(); return T_and; }
 "as"            { SET_YYLLOC(); return T_as; }
-"begin"         { SET_YYLLOC(); drivers.pop(); begin_block = true;return T_begin; }
+^{W}*"begin"    { SET_YYLLOC(); 
+                  // printf("line %d pop driver wh_c %d\n",lineno, drivers.top());
+                  drivers.pop(); 
+                  begin_block.top() = false; 
+                  return T_begin; }
 "break"         { SET_YYLLOC(); return T_break; }
 "byte"          { SET_YYLLOC(); return T_byte; }
 "continue"      { SET_YYLLOC(); return T_continue; }
 "decl"          { SET_YYLLOC(); return T_decl; }
-"def"           { SET_YYLLOC(); drivers.push(white_counter); 
+"def"           { SET_YYLLOC(); drivers.push(white_counter);
+                  begin_block.push(false);
                 // printf("line %d pushed driver def wh_c %d\n",lineno, white_counter);
                 return T_def; }
-"elif"          { SET_YYLLOC(); drivers.push(white_counter); 
+"elif"          { SET_YYLLOC(); drivers.push(white_counter);
+                  begin_block.push(false);
                 // printf("line %d pushed driver elif wh_c %d\n",lineno, white_counter);
                 return T_elif; }
 "else"          { SET_YYLLOC(); drivers.push(white_counter); 
+                  begin_block.push(false);
                 // printf("line %d pushed driver else wh_c %d\n",lineno, white_counter);
                 return T_else; }
-"end"           { SET_YYLLOC(); begin_block = false; return T_end; }
+"end"           { SET_YYLLOC(); begin_block.pop(); return T_end; }
 "exit"          { SET_YYLLOC(); return T_exit; }
 "false"         { SET_YYLLOC(); return T_false; }
-"if"            { SET_YYLLOC(); drivers.push(white_counter); 
+"if"            { SET_YYLLOC(); drivers.push(white_counter);
+                  begin_block.push(false);
                 // printf("line %d pushed driver if wh_c %d\n",lineno, white_counter);
                 return T_if; }
 "is"            { SET_YYLLOC(); return T_is; }
@@ -104,6 +113,7 @@ OP    [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
 ^{W}+\n         { lineno++; colno = 1; white_counter = 0; }
 \n              { lineno++; colno = 1; white_counter = 0; }
 
+
 ^{W}+           {
                     white_counter = 0;
                     for (int i = 0; i < yyleng; i++) {
@@ -111,7 +121,7 @@ OP    [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
                         else if (yytext[i] == '\t') white_counter += 4;
                     }
                     // printf("line %d white_counter = %d\n",lineno, white_counter);
-                    if (!drivers.empty() && !begin_block && white_counter <= drivers.top()) {
+                    if (!drivers.empty() && !begin_block.top() && white_counter <= drivers.top()) {
                         // printf("line %d white_counter = %d\n",lineno, white_counter);
                         drivers.pop();
                         SET_YYLLOC();
