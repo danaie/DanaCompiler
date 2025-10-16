@@ -81,6 +81,9 @@ header:
 |   T_id "is" data_type ':' fpar_def
 |   T_id ':' fpar_def comma_fpar_def_plus
 |   T_id
+|   T_id ':' id_plus "as" fpar_type
+|   T_id ':' id_plus
+|   T_id "is" data_type
 ;
 
 comma_fpar_def_plus:
@@ -90,6 +93,7 @@ comma_fpar_def_plus:
 
 fpar_def:
    id_plus "as" fpar_type
+|   id_plus
 ;
 
 id_plus:
