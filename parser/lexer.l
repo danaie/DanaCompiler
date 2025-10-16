@@ -44,37 +44,61 @@ OP    [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
 ^{W}*"begin"    { SET_YYLLOC(); 
                   // printf("line %d pop driver wh_c %d\n",lineno, drivers.top());
                   drivers.pop();
-                  begin_block.pop();
-                  begin_block.push(true); 
+                  printf("BEGIN BLOCK STARTS\n");
+                  begin_block.top() = true;
+                  if (begin_block.top()) printf("BEGIN BLOCK STARTS NOW\n");
                   return T_begin; }
+
+"begin"    { SET_YYLLOC(); 
+                  // printf("line %d pop driver wh_c %d\n",lineno, drivers.top());
+                  drivers.pop();
+                  printf("BEGIN BLOCK STARTS\n");
+                  begin_block.top() = true;
+                  if (begin_block.top()) printf("BEGIN BLOCK STARTS NOW\n");
+                  return T_begin; }
+
 "break"         { SET_YYLLOC(); return T_break; }
 "byte"          { SET_YYLLOC(); return T_byte; }
 "continue"      { SET_YYLLOC(); return T_continue; }
 "decl"          { SET_YYLLOC(); return T_decl; }
-"def"           { SET_YYLLOC(); drivers.push(white_counter);
+
+"def"           { SET_YYLLOC(); 
+                  drivers.push(white_counter);
+                  begin_block.push(false);                   
+                  printf("line %d pushed driver def wh_c %d\n",lineno, white_counter);
+                  return T_def; }
+
+"elif"          { SET_YYLLOC();
+                  drivers.push(white_counter);
                   begin_block.push(false);
-                // printf("line %d pushed driver def wh_c %d\n",lineno, white_counter);
-                return T_def; }
-"elif"          { SET_YYLLOC(); drivers.push(white_counter);
+                  printf("line %d pushed driver elif wh_c %d\n",lineno, white_counter);
+                  return T_elif; }
+
+"else"          { SET_YYLLOC();
+                  drivers.push(white_counter); 
                   begin_block.push(false);
-                // printf("line %d pushed driver elif wh_c %d\n",lineno, white_counter);
-                return T_elif; }
-"else"          { SET_YYLLOC(); drivers.push(white_counter); 
-                  begin_block.push(false);
-                // printf("line %d pushed driver else wh_c %d\n",lineno, white_counter);
-                return T_else; }
+                  printf("line %d pushed driver else wh_c %d\n",lineno, white_counter);
+                  return T_else; }
+
 "end"           { SET_YYLLOC(); begin_block.pop(); return T_end; }
 "exit"          { SET_YYLLOC(); return T_exit; }
 "false"         { SET_YYLLOC(); return T_false; }
-"if"            { SET_YYLLOC(); drivers.push(white_counter);
+
+"if"            { SET_YYLLOC(); 
+                  drivers.push(white_counter);
                   begin_block.push(false);
-                // printf("line %d pushed driver if wh_c %d\n",lineno, white_counter);
-                return T_if; }
+                  printf("line %d pushed driver if wh_c %d\n",lineno, white_counter);
+                  return T_if; }
+
 "is"            { SET_YYLLOC(); return T_is; }
 "int"           { SET_YYLLOC(); return T_int; }
-"loop"          { SET_YYLLOC(); drivers.push(white_counter); 
-                // printf("line %d pushed driver loop wh_c %d\n",lineno, white_counter); 
-                return T_loop; }
+
+"loop"          { SET_YYLLOC(); 
+                  drivers.push(white_counter);
+                  begin_block.push(false);                   
+                  printf("line %d pushed driver loop wh_c %d\n",lineno, white_counter); 
+                  return T_loop; }
+                  
 "not"           { SET_YYLLOC(); return T_not; }
 "or"            { SET_YYLLOC(); return T_or; }
 "ref"           { SET_YYLLOC(); return T_ref; }
@@ -121,13 +145,16 @@ OP    [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
                         if (yytext[i] == ' ') white_counter++;
                         else if (yytext[i] == '\t') white_counter += 4;
                     }
-                    // printf("line %d white_counter = %d\n",lineno, white_counter);
+                    printf("line %d white_counter = %d\n",lineno, white_counter);
+                    //if (begin_block.top()) printf ("THIS IS A BEGIN END BLOCK\n");
+                    if (!begin_block.top()) printf ("THIS IS AUTOEND BLOCK\n");
+                    
                     if (!drivers.empty() && !begin_block.top() && white_counter <= drivers.top()) {
-                        // printf("line %d white_counter = %d\n",lineno, white_counter);
+                        //printf("line %d white_counter = %d\n",lineno, white_counter);
                         drivers.pop();
-                        begin_block.pop();
                         SET_YYLLOC();
-                        // printf("line %d top after pop %d\n",lineno, drivers.top());
+                        printf("line %d top after pop %d\n",lineno, drivers.top());
+                        printf("AUTOEND AT LINE %d\n", lineno);
                         return T_autoend;
                     }
                 }
@@ -153,6 +180,7 @@ OP    [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
                     if (!drivers.empty()) {
                         drivers.pop();
                         SET_YYLLOC();
+                        printf("EOF AUTOEND AT LINE %d\n", lineno);
                         return T_autoend;
                     }
                     return 0; 
