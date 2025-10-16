@@ -43,8 +43,9 @@ OP    [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
 "as"            { SET_YYLLOC(); return T_as; }
 ^{W}*"begin"    { SET_YYLLOC(); 
                   // printf("line %d pop driver wh_c %d\n",lineno, drivers.top());
-                  drivers.pop(); 
-                  begin_block.top() = false; 
+                  drivers.pop();
+                  begin_block.pop();
+                  begin_block.push(true); 
                   return T_begin; }
 "break"         { SET_YYLLOC(); return T_break; }
 "byte"          { SET_YYLLOC(); return T_byte; }
@@ -124,6 +125,7 @@ OP    [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
                     if (!drivers.empty() && !begin_block.top() && white_counter <= drivers.top()) {
                         // printf("line %d white_counter = %d\n",lineno, white_counter);
                         drivers.pop();
+                        begin_block.pop();
                         SET_YYLLOC();
                         // printf("line %d top after pop %d\n",lineno, drivers.top());
                         return T_autoend;
