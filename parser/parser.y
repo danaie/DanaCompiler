@@ -3,10 +3,16 @@
 #include <cstdlib>
 #include "lexer.hpp"
 
+
 extern int lineno;
 extern char *yytext;
 
 %}
+
+%define parse.error verbose
+%locations
+
+
 
 %token T_and   "and"
 %token T_as    "as"
@@ -220,9 +226,26 @@ cond:
 
 %%
 
-void yyerror(const char *msg) {
+
+/*void yyerror(const char *msg) {
     fprintf(stderr, "Syntax error at line %d near '%s': %s\n", lineno, yytext, msg);
     exit(1);
+}*/
+
+void yyerror(YYLTYPE *loc, const char *msg) {
+    fprintf(stderr,
+            "\nSyntax error at line %d, column %d: %s\n",
+            loc->first_line,
+            loc->first_column,
+            msg);
+
+    if (yytext && *yytext)
+        fprintf(stderr, "  near token: '%s'\n", yytext);
+}
+
+void yyerror(const char *msg) {
+    extern YYLTYPE yylloc;
+    yyerror(&yylloc, msg);
 }
 
 
