@@ -93,7 +93,7 @@ comma_fpar_def_plus:
 ;
 
 fpar_def:
-   id_plus "as" fpar_type
+    id_plus "as" fpar_type
 |   id_plus
 ;
 
