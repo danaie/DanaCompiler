@@ -72,7 +72,7 @@ func_def:
 ;
 
 local_def_plus:
-    local_def local_def_plus
+    local_def_plus local_def 
 |   local_def
 ;
 
@@ -88,7 +88,7 @@ header:
 ;
 
 comma_fpar_def_plus:
-    ',' fpar_def comma_fpar_def_plus
+    comma_fpar_def_plus ',' fpar_def 
 |   ',' fpar_def
 ;
 
@@ -96,6 +96,7 @@ fpar_def:
     id_plus "as" fpar_type
 |   id_plus
 ;
+
 
 id_plus:
    id_plus T_id
@@ -113,7 +114,7 @@ type:
 ;
 
 int_const_plus:
-    '[' T_const_int ']' int_const_plus
+    int_const_plus '[' T_const_int ']' 
 |   '[' T_const_int ']' 
 ;
 
@@ -163,7 +164,7 @@ stmt:
 ;
 
 elif_plus:
-    "elif" cond ':' block elif_plus
+    elif_plus "elif" cond ':' block 
 |   "elif" cond ':' block 
 ;
 
@@ -173,12 +174,12 @@ block:
 ;
 
 stmt_plus:
-    stmt stmt_plus
+    stmt_plus stmt 
 |   stmt
 ;
 
 comma_expr_plus:
-    ',' expr comma_expr_plus
+    comma_expr_plus ',' expr 
 |   ',' expr 
 ;
 
