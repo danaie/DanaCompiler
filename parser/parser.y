@@ -59,6 +59,8 @@ extern char *yytext;
 %left '*' '/' '%' '&'
 %nonassoc '!' UMINS UPLUS
 
+%expect 1
+
 %%
 
 program:
@@ -76,33 +78,28 @@ local_def_plus:
 |   local_def
 ;
 
-header: 
-    T_id "is" data_type ':' fpar_def comma_fpar_def_plus 
-|   T_id "is" data_type ':' fpar_def
-|   T_id "is" data_type
-|   T_id ':' fpar_def comma_fpar_def_plus
-|   T_id ':' id_plus "as" fpar_type
-|   T_id ':' id_plus
-|   T_id
-
+header:
+      T_id "is" data_type ':' param_section
+    | T_id "is" data_type
+    | T_id ':' param_section
+    | T_id
 ;
 
-comma_fpar_def_plus:
-    comma_fpar_def_plus ',' fpar_def 
-|   ',' fpar_def
+
+param_section:
+      param_section ',' fpar_def
+    | fpar_def
 ;
 
 fpar_def:
-    id_plus "as" fpar_type
-|   id_plus
+      id_plus "as" fpar_type
+    | id_plus
 ;
-
 
 id_plus:
-   id_plus T_id
-|  T_id
+      id_plus T_id
+    | T_id
 ;
-
 data_type:
     "int"
 |   "byte"
