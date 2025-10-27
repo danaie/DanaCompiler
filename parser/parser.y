@@ -79,11 +79,12 @@ local_def_plus:
 header: 
     T_id "is" data_type ':' fpar_def comma_fpar_def_plus 
 |   T_id "is" data_type ':' fpar_def
+|   T_id "is" data_type
 |   T_id ':' fpar_def comma_fpar_def_plus
-|   T_id
 |   T_id ':' id_plus "as" fpar_type
 |   T_id ':' id_plus
-|   T_id "is" data_type
+|   T_id
+
 ;
 
 comma_fpar_def_plus:
@@ -97,8 +98,8 @@ fpar_def:
 ;
 
 id_plus:
-    T_id 
-|   T_id id_plus
+   id_plus T_id
+|  T_id
 ;
 
 data_type:
@@ -146,9 +147,7 @@ proc_call:
 stmt:
     "skip"
 |   l_value T_assign expr
-|   "var" id_plus "is" type
 |   proc_call
-|   func_def
 |   "exit"
 |   "return" ':' expr
 |   "if" cond ':' block elif_plus
@@ -170,7 +169,7 @@ elif_plus:
 
 block:
     "begin" stmt_plus "end"
-| stmt_plus T_autoend
+|   stmt_plus T_autoend
 ;
 
 stmt_plus:

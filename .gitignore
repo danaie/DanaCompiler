@@ -8,4 +8,10 @@ parser/*
 !parser/lexer.hpp
 !parser/Makefile
 !parser/runall
+parser-ast/*
+!parser-ast/parser.y
+!parser-ast/lexer.l
+!parser-ast/lexer.hpp
+!parser-ast/Makefile
+!parser-ast/runall
 .vscode
