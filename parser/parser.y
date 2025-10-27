@@ -59,7 +59,7 @@ extern char *yytext;
 %left '*' '/' '%' '&'
 %nonassoc '!' UMINS UPLUS
 
-%expect 1
+%expect 2
 
 %%
 
