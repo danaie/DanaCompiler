@@ -73,7 +73,7 @@ extern char *yytext;
 %expect 2
 
 %type<stmt> stmt elif_list
-%type<expr> expr
+%type<expr> expr cond
 %type<block> stmt_plus 
 
 %%
@@ -226,18 +226,18 @@ expr:
 |   '(' expr ')'    { $$ = $2; }
 
 cond:
-    expr
-|   '(' cond ')'
-|   "not" cond
-|   cond "and" cond
-|   cond "not" cond
-|   cond "or" cond
-|   expr '=' expr
-|   expr T_neq expr
-|   expr '<' expr
-|   expr '>' expr
-|   expr T_lesEq expr
-|   expr T_grEq expr
+    expr            { $$ = $1; }
+|   '(' cond ')'    { $$ = $1; }
+|   "not" cond      { $$ = new UnOp($1,$2); }
+|   cond "and" cond { $$ = new BinOp($1,$2,$3); }
+|   cond "not" cond { $$ = new BinOp($1,$2,$3); }
+|   cond "or" cond  { $$ = new BinOp($1,$2,$3); }
+|   expr '=' expr   { $$ = new BinOp($1,$2,$3); }
+|   expr T_neq expr { $$ = new BinOp($1,$2,$3); }
+|   expr '<' expr   { $$ = new BinOp($1,$2,$3); }
+|   expr '>' expr   { $$ = new BinOp($1,$2,$3); }
+|   expr T_lesEq expr   { $$ = new BinOp($1,$2,$3); }
+|   expr T_grEq expr    { $$ = new BinOp($1,$2,$3); }
 ;
 
 %%
