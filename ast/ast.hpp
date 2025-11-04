@@ -22,15 +22,18 @@ class Stmt: public AST {
 class Expr: public AST {
 };
 
+class LValue: public Expr {
+};
+
 // ---------- STMT ---------------------
  
 class Assign: public Stmt {
 public:
-    Assign(std::string left, Expr *right): var(left), expr(right) {}
+    Assign(std::string left, LValue *right): var(left), expr(right) {}
     ~Assign() { delete expr; }
 private:
     std::string var;
-    Expr *expr;
+    LValue *expr;
 };
 
 class If: public Stmt {
@@ -125,6 +128,31 @@ public:
 private:
     Expr *expr;
     std::string op;
+};
+
+// ----------- LValue ------------------
+
+class Id : public LValue {
+public:
+    Id(std::string s) : var(s) {}
+private:
+    std::string var;
+};
+
+class Const_string: public LValue {
+public:
+    Const_string(std::string s) : str(s) {}
+private:
+    std::string str;
+};
+
+class Array: public LValue {
+public:
+    Array(LValue *lv, Expr *e) : id(lv), expr(e) {}
+    ~Array() { delete id; delete expr; }
+private:
+    LValue *id;
+    Expr *expr;
 };
 
 #endif

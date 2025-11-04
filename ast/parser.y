@@ -73,7 +73,7 @@ extern char *yytext;
 %expect 2
 
 %type<stmt> stmt elif_list
-%type<expr> expr cond
+%type<expr> expr cond l_value
 %type<block> stmt_plus 
 
 %%
@@ -201,15 +201,15 @@ func_call:
 ;
 
 l_value:
-    T_id
-|   T_string_literal
-|   l_value '[' expr ']'
+    T_id    { $$ = new Id($1); }
+|   T_string_literal    { $$ = new Const_String($1); }
+|   l_value '[' expr ']'    { $$ = new Array($1,$3); }
 ;
 
 expr:
     T_const_int     { $$ = new Const_int($1); }
 |   T_const_char    { $$ = new Const_char($1); }
-|   l_value
+|   l_value         { $$ = $1; }
 |   func_call
 |   '+' expr %prec UPLUS    {$$ = new UnOp($1,$2);}  
 |   '-' expr %prec UMINS    {$$ = new UnOp($1,$2);}
