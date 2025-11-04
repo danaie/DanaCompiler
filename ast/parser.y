@@ -72,9 +72,9 @@ extern char *yytext;
 
 %expect 2
 
-%type<stmt> stmt elif_list
-%type<expr> expr cond l_value
-%type<block> stmt_plus 
+%type<stmt> stmt elif_list proc_call
+%type<expr> expr cond l_value func_call comma_expr
+%type<block> stmt_list block
 
 %%
 
@@ -153,17 +153,16 @@ var_def:
 ;
 
 proc_call:
-    T_id 
-|   T_id ':' expr comma_expr_plus
-|   T_id ':' expr 
+    T_id { $$ = new ProCall($1); }
+|   T_id ':' comma_expr { $$ = new ProCall($1, $3); }
 ;
 
 stmt:
-    "skip"      { $$ = $1; }
+    "skip"      { $$ = new Skip(); }
 |   l_value T_assign expr   { $$ = new Assign($1,$3); }
-|   proc_call
-|   "exit"      { $$ = $1; }
-|   "return" ':' expr 
+|   proc_call   { $$ = $1; }
+|   "exit"      { $$ = new Exit(); }
+|   "return" ':' expr { $$ = new Return($3); }
 |   "if" cond ':' block elif_list { $$ = new If($2,$4,$5); }
 |   "if" cond ':' block elif_list "else" ':' block { $$ = new If($2,$4,$7); }
 |   "loop" T_id ':' block   { $$ = new Loop($2,$4); }
@@ -180,24 +179,23 @@ elif_list:
 ;
 
 block:
-    "begin" stmt_plus "end"
-|   stmt_plus T_autoend
+    "begin" stmt_list "end" { $$ = $2}
+|   stmt_list T_autoend { $$ = $1}
 ;
 
-stmt_plus:
-    stmt_plus stmt 
-|   stmt    
+stmt_list:
+    /* nothing */    { $$ = new Block(); }
+|   stmt_list stmt   { $1<-append($2); $$ = $1;}
 ;
 
-comma_expr_plus:
-    comma_expr_plus ',' expr 
-|   ',' expr 
-;
+comma_expr:
+    expr  { $$ = new CommaExpr($1); }
+|   comma_expr ',' expr  { $1<-append($3); $$ = $1; }
+
 
 func_call:
-    T_id '(' expr comma_expr_plus ')'
-|   T_id '(' expr ')'
-|   T_id '(' ')'
+   T_id '(' comma_expr ')' { $$ = new FunCall($1, $3); }
+|   T_id '(' ')' { $$ = new FunCall($1); }
 ;
 
 l_value:
@@ -210,7 +208,7 @@ expr:
     T_const_int     { $$ = new Const_int($1); }
 |   T_const_char    { $$ = new Const_char($1); }
 |   l_value         { $$ = $1; }
-|   func_call
+|   func_call       { $$ = $1; }
 |   '+' expr %prec UPLUS    {$$ = new UnOp($1,$2);}  
 |   '-' expr %prec UMINS    {$$ = new UnOp($1,$2);}
 |   expr '+' expr   { $$ = new BinOp($1,$2,$3); }

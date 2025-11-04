@@ -86,6 +86,45 @@ private:
     std::string id;
 };
 
+class Skip: public Stmt {
+    Skip() {}
+};
+
+class Exit: public Stmt {
+    Exit() {}
+};
+
+class Return: public Stmt {
+public:
+    Return(Expr *e) : expr(e) {}
+    ~Return() {delete expr;}
+private:
+    Expr *expr;
+};
+
+class ProCall: public Stmt {
+public:
+    ProCall(std::string s, CommaExpr *e = nullptr) : id(s), expr(e) {}
+    ~ProCall() { delete expr; }
+private:
+    std::string id;
+    CommaExpr *expr;
+};
+
+class Block: public Stmt {
+public:
+    Block() : stmt_list() {}
+    ~Block() {  
+        for (Stmt *s : stmt_list) {
+            delete s;
+        }
+    }
+    void append(Stmt *s) { stmt_list.push_back(s); }
+private:
+    std::vector<Stmt *> stmt_list;
+};
+
+
 // ----------- EXPR -----------------
 
 class Const_int: public Expr {
@@ -129,6 +168,30 @@ private:
     Expr *expr;
     std::string op;
 };
+
+class FunCall: public Expr {
+public:    
+    FunCall(std::string s, CommaExpr *e) : id(s), expr(e)  {}
+    ~FunCall() { delete expr; }
+private:
+    std::string id;
+    CommaExpr *expr;
+    
+};
+
+class CommaExpr: public Expr {
+public:
+    CommaExpr(Expr *e) : v() { v.push_back(e); }
+    ~CommaExpr() {
+        for (Expr *s : v) {
+            delete s;
+        }
+    }
+    void append (Expr *e) {v.push_back(e);}
+private:
+    std::vector<Expr*> v;
+};
+
 
 // ----------- LValue ------------------
 

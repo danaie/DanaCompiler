@@ -138,8 +138,7 @@ var_def:
 
 proc_call:
     T_id 
-|   T_id ':' expr comma_expr_plus
-|   T_id ':' expr 
+|   T_id ':' comma_expr
 ;
 
 stmt:
@@ -148,10 +147,8 @@ stmt:
 |   proc_call
 |   "exit"
 |   "return" ':' expr
-|   "if" cond ':' block elif_plus
-|   "if" cond ':' block 
-|   "if" cond ':' block elif_plus "else" ':' block
-|   "if" cond ':' block "else" ':' block
+|   "if" cond ':' block elif_list
+|   "if" cond ':' block elif_list "else" ':' block
 |   "loop" T_id ':' block 
 |   "loop" ':' block 
 |   "break" ':' T_id
@@ -160,10 +157,11 @@ stmt:
 |   "continue"   
 ;
 
-elif_plus:
-    elif_plus "elif" cond ':' block 
-|   "elif" cond ':' block 
+elif_list:
+|   /* nothing */   
+    elif_list "elif" cond ':' block
 ;
+
 
 block:
     "begin" stmt_plus "end"
@@ -175,15 +173,16 @@ stmt_plus:
 |   stmt
 ;
 
-comma_expr_plus:
-    comma_expr_plus ',' expr 
-|   ',' expr 
-;
+comma_expr:
+    expr
+|   expr ',' comma_expr
+
+call_body: 
+    /* nothing */
+|   comma_expr
 
 func_call:
-    T_id '(' expr comma_expr_plus ')'
-|   T_id '(' expr ')'
-|   T_id '(' ')'
+   T_id '(' call_body ')'
 ;
 
 l_value:
