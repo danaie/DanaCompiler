@@ -22,6 +22,8 @@ class Stmt: public AST {
 class Expr: public AST {
 };
 
+// ---------- STMT ---------------------
+ 
 class Assign: public Stmt {
 public:
     Assign(std::string left, Expr *right): var(left), expr(right) {}
@@ -54,6 +56,75 @@ public:
 private:
     std::vector<std::pair<Expr *,Stmt *>> elif_list;
 
+};
+
+class Loop: public Stmt {
+public:
+    Loop(std::string v = "", Stmt *s) : id(v), stmt(s) {}
+    ~Loop() { delete stmt; }
+private:
+    std::string id;
+    Stmt *stmt;
+};
+
+class Break: public Stmt {
+public:
+    Break(std::string v=""): id(v) {}
+    ~Break() {}
+private:
+    std::string id;
+};
+
+class Continue: public Stmt {
+public:
+    Continue(std::string v=""): id(v) {}
+    ~Continue() {}
+private:
+    std::string id;
+};
+
+// ----------- EXPR -----------------
+
+class Const_int: public Expr {
+public:
+    Const_int(short int n): num(n) {}
+private:
+    short int num;
+};
+
+class Const_char: public Expr {
+public:
+    Const_char(unsigned char c): ch(c) {}
+private:
+    unsigned char ch;
+};
+
+class Const_bool: public Expr {
+public:
+    Const_bool(std::string s) {
+        if (s == "true") b = true;
+        else  b = false;
+    }
+private:
+    bool b;
+};
+
+class BinOp: public Expr {
+public:
+    BinOp(Expr *l, std::string o, Expr *r) : left(l), op(o), right(r) {}
+    ~BinOp() { delete left; delete right; }
+private:
+    Expr *left, *right;
+    std::string op;
+};
+
+class UnOp: public Expr {
+public:
+    UnOp(std::string o, Expr *e) :  op(o), expr(e) {}
+    ~UnOp() { delete expr;  }
+private:
+    Expr *expr;
+    std::string op;
 };
 
 #endif

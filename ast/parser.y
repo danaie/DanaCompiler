@@ -166,12 +166,12 @@ stmt:
 |   "return" ':' expr 
 |   "if" cond ':' block elif_list { $$ = new If($2,$4,$5); }
 |   "if" cond ':' block elif_list "else" ':' block { $$ = new If($2,$4,$7); }
-|   "loop" T_id ':' block 
-|   "loop" ':' block 
-|   "break" ':' T_id
-|   "break"   
-|   "continue" ':' T_id
-|   "continue"   
+|   "loop" T_id ':' block   { $$ = new Loop($2,$4); }
+|   "loop" ':' block { $$ = new Loop($3); }
+|   "break" ':' T_id    { $$ = new Break($3); }
+|   "break"     { $$ = new Break(); }
+|   "continue" ':' T_id   { $$ = new Continue($3); }
+|   "continue"   { $$ = new Continue(); }
 ;
 
 elif_list:
@@ -207,23 +207,23 @@ l_value:
 ;
 
 expr:
-    T_const_int
-|   T_const_char
+    T_const_int     { $$ = new Const_int($1); }
+|   T_const_char    { $$ = new Const_char($1); }
 |   l_value
 |   func_call
-|   '+' expr %prec UPLUS
-|   '-' expr %prec UMINS
-|   expr '+' expr
-|   expr '-' expr
-|   expr '*' expr
-|   expr '/' expr
-|   expr '%' expr
-|   "true"
-|   "false"
-|   '!' expr %prec '!'
-|   expr '&' expr
-|   expr '|' expr
-|   '(' expr ')'
+|   '+' expr %prec UPLUS    {$$ = new UnOp($1,$2);}  
+|   '-' expr %prec UMINS    {$$ = new UnOp($1,$2);}
+|   expr '+' expr   { $$ = new BinOp($1,$2,$3); }
+|   expr '-' expr   { $$ = new BinOp($1,$2,$3); }
+|   expr '*' expr   { $$ = new BinOp($1,$2,$3); }
+|   expr '/' expr   { $$ = new BinOp($1,$2,$3); }
+|   expr '%' expr   { $$ = new BinOp($1,$2,$3); }
+|   "true"      {$$ = new Const_bool($1); }
+|   "false"     {$$ = new Const_bool($1); }
+|   '!' expr %prec '!'  {$$ = new UnOp($1,$2);}
+|   expr '&' expr   { $$ = new BinOp($1,$2,$3); }
+|   expr '|' expr   { $$ = new BinOp($1,$2,$3); }
+|   '(' expr ')'    { $$ = $2; }
 
 cond:
     expr
