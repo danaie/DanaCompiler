@@ -48,6 +48,7 @@ extern char *yytext;
     short int num_int;
     unsigned char char_byte;
     std::string op;
+    IdList *idList;
 }
 
 %token<num_int> T_const_int     
@@ -75,6 +76,7 @@ extern char *yytext;
 %type<stmt> stmt elif_list proc_call
 %type<expr> expr cond l_value func_call comma_expr
 %type<block> stmt_list block
+%type<idList> id_plus
 
 %%
 
@@ -112,8 +114,8 @@ fpar_def:
 ;
 
 id_plus:
-      id_plus T_id
-    | T_id
+      id_plus T_id   { $1->apend($2); $$ = $1; }
+    | T_id  { $$ = new IdList($1); }
 ;
 
 data_type:
@@ -185,12 +187,12 @@ block:
 
 stmt_list:
     /* nothing */    { $$ = new Block(); }
-|   stmt_list stmt   { $1<-append($2); $$ = $1;}
+|   stmt_list stmt   { $1->append($2); $$ = $1;}
 ;
 
 comma_expr:
     expr  { $$ = new CommaExpr($1); }
-|   comma_expr ',' expr  { $1<-append($3); $$ = $1; }
+|   comma_expr ',' expr  { $1->append($3); $$ = $1; }
 
 
 func_call:

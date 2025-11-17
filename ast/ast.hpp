@@ -22,7 +22,41 @@ class Stmt: public AST {
 class Expr: public AST {
 };
 
-class LValue: public Expr {
+class LocalDef: public AST {
+};
+
+class Header: public AST {
+};
+
+class IdList : public AST {
+public:
+    IdList(std::string s): ids() {ids.push_back(s);}
+    void append(std::string s) {ids.push_back(s);}
+private:
+    std::vector<std::string> ids;
+};
+
+class ParmSection : public AST {
+};
+
+class FParDer : public AST {
+};
+
+class VarDef: public AST {
+};
+
+class Type: public AST {
+};
+
+// -------------- Local Def -------------------
+
+class FuncDef: public LocalDef {    
+};
+
+class FuncDecl: public LocalDef {
+};
+
+class VarDef: public LocalDef {
 };
 
 // ---------- STMT ---------------------
@@ -46,7 +80,7 @@ private:
     Elif *stmt_elif;
 };
 
-class Elif: public Stmt {
+class Elif: public AST {
 public:
     Elif() : elif_list() {}
     ~Elif() { 
@@ -58,7 +92,6 @@ public:
     void append(Expr *c, Stmt *s) { elif_list.push_back(std::make_pair(c,s)); }
 private:
     std::vector<std::pair<Expr *,Stmt *>> elif_list;
-
 };
 
 class Loop: public Stmt {
@@ -126,6 +159,9 @@ private:
 
 
 // ----------- EXPR -----------------
+
+class LValue: public Expr {
+};
 
 class Const_int: public Expr {
 public:
