@@ -49,6 +49,7 @@ extern char *yytext;
     unsigned char char_byte;
     std::string op;
     IdList *idList;
+    std::string type;
 }
 
 %token<num_int> T_const_int     
@@ -77,6 +78,7 @@ extern char *yytext;
 %type<expr> expr cond l_value func_call comma_expr
 %type<block> stmt_list block
 %type<idList> id_plus
+%type<type> data_type
 
 %%
 
@@ -119,8 +121,8 @@ id_plus:
 ;
 
 data_type:
-    "int"
-|   "byte"
+    "int"   { $$ = new DataType($1); }
+|   "byte"  { $$ = new DataType($2); }
 ;
 
 type:
@@ -129,8 +131,8 @@ type:
 ;
 
 int_const_plus:
-    int_const_plus '[' T_const_int ']' 
-|   '[' T_const_int ']' 
+    int_const_plus '[' T_const_int ']' { $1->append($3); $$ = $1; }
+|   '[' T_const_int ']' { $$ = new IntConstPlus($2); }
 ;
 
 fpar_type:

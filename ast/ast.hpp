@@ -8,14 +8,14 @@
 
 class AST {
 public:
-    virtual void print(std::ostream &out) const = 0;
+    // virtual void print(std::ostream &out) const = 0;
     virtual ~AST() {}
 };
 
-inline std::ostream & operator<< (std::ostream &out, const AST &ast) {
-    ast.print(out);
-    return out;
-};
+// inline std::ostream & operator<< (std::ostream &out, const AST &ast) {
+//     ast.print(out);
+//     return out;
+// };
 
 class Stmt: public AST {
 };
@@ -45,6 +45,26 @@ class FParDer : public AST {
 
 
 class Type: public AST {
+public:
+    Type(std::string s, short int num=-1) : type(s), nums(num) {}
+private:
+    DataType type;
+    ConstIntPlus nums;    
+};
+
+class ConstIntPlus: public AST {
+public:
+    ConstIntPlus(short int n): nums(){ nums.push_back(n); }
+    void append(short int n) { nums.push_back(n); }
+private:
+    std::vector<Const_int> nums;
+};
+
+class DataType: public AST {
+public:    
+    DataType(std::string s) : type(s) {}
+private:
+    std::string type;
 };
 
 // -------------- Local Def -------------------
