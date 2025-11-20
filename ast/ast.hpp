@@ -3,6 +3,7 @@
 
 #include <iostream>
 #include <vector>
+#include <string>
 #include <utility>
 
 class AST {
@@ -42,8 +43,6 @@ class ParmSection : public AST {
 class FParDer : public AST {
 };
 
-class VarDef: public AST {
-};
 
 class Type: public AST {
 };
@@ -120,10 +119,12 @@ private:
 };
 
 class Skip: public Stmt {
+public:
     Skip() {}
 };
 
 class Exit: public Stmt {
+public:    
     Exit() {}
 };
 
