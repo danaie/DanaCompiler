@@ -53,7 +53,7 @@ extern char *yytext;
     Header *header;
     Elif *elif;
     LocalDef *localDef;
-    MultiDArray multiDa;
+    MultiDArray *multiDa;
     FParDef *fpar_def;
 }
 
@@ -84,9 +84,9 @@ extern char *yytext;
 %type<block> stmt_list block
 %type<idList> id_plus
 %type<type> data_type type fpar_type 
-%type<localDef> func_decl var_def local_def_plus func_def
+%type<localDef> func_decl var_def local_def_plus func_def local_def
 %type<elif> elif_list
-%type<multuDa> int_const_plus
+%type<multiDa> int_const_plus
 %type<fpar_def> fpar_def param_section
 %type<header> header
 
