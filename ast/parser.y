@@ -50,6 +50,11 @@ extern char *yytext;
     std::string op;
     IdList *idList;
     std::string type;
+    Header *header;
+    Elif *elif;
+    LocalDef *localDef;
+    MultiDArray multiDa;
+    FParDef *fpar_def;
 }
 
 %token<num_int> T_const_int     
@@ -74,45 +79,50 @@ extern char *yytext;
 
 %expect 2
 
-%type<stmt> stmt elif_list proc_call
+%type<stmt> stmt proc_call
 %type<expr> expr cond l_value func_call comma_expr
 %type<block> stmt_list block
 %type<idList> id_plus
-%type<type> data_type
+%type<type> data_type type fpar_type 
+%type<localDef> func_decl var_def local_def_plus func_def
+%type<elif> elif_list
+%type<multuDa> int_const_plus
+%type<fpar_def> fpar_def param_section
+%type<header> header
 
 %%
 
 program:
-    func_def
+    func_def   
 ;
 
 func_def:
-    "def" header local_def_plus block 
-|   "def" header block 
+    "def" header local_def_plus block { $$ = new FuncDef($2,$3,$4); }
+|   "def" header block { $$ = new FuncDef($2,$3); }
    
 ;
 
 local_def_plus:
-    local_def_plus local_def 
-|   local_def
+    local_def_plus local_def { $1->append($2); $$ = $1;}
+|   local_def   { $$ = new LocalDefPlus($1); }
 ;
 
 header:
-      T_id "is" data_type ':' param_section
-    | T_id "is" data_type
-    | T_id ':' param_section
-    | T_id
+      T_id "is" data_type ':' param_section { $$ = new Header($1,$3,$5); }
+    | T_id "is" data_type   { $$ = new Header($1,$3); }
+    | T_id ':' param_section    { $$ = new Header($1,$3); }
+    | T_id  { $$ = new Header($1); }
 ;
 
 
 param_section:
-      param_section ',' fpar_def
-    | fpar_def
+      param_section ',' fpar_def {$1->append($3); $$ = $1;}
+    | fpar_def  { $$ = new ParamSection($1); }
 ;
 
 fpar_def:
-      id_plus "as" fpar_type
-    | id_plus
+      id_plus "as" fpar_type    { $$ = new FParDef($1,$3); }
+    | id_plus   { $$ new FParDef($1); }
 ;
 
 id_plus:
@@ -126,34 +136,34 @@ data_type:
 ;
 
 type:
-    data_type int_const_plus
-|   data_type
+    data_type int_const_plus    { $$ = new Type($1,$2);}
+|   data_type   { $$ = new Type($1); }
 ;
 
 int_const_plus:
     int_const_plus '[' T_const_int ']' { $1->append($3); $$ = $1; }
-|   '[' T_const_int ']' { $$ = new IntConstPlus($2); }
+|   '[' T_const_int ']' { $$ = new ConstIntPlus($2); }
 ;
 
 fpar_type:
-    type
-|   "ref" data_type 
-|   data_type '[' ']' int_const_plus
-|   data_type '[' ']' 
+    type    { $$ = $1; }
+|   "ref" data_type { $$ = new FParType($2,true); }
+|   data_type '[' ']' int_const_plus { $$ = new FParType($1,false,$4); }
+|   data_type '[' ']' { $$ = new FParType($1,false); }
 ;
 
 local_def:
-    func_def
-|   func_decl
-|   var_def
+    func_def    { $$ = $1; }
+|   func_decl   { $$ = $1; }
+|   var_def     { $$ = $1; }
 ;
 
 func_decl:
-    "decl" header
+    "decl" header   { $$ = new FuncDecl($2); }
 ;
 
 var_def:
-    "var" id_plus "is" type
+    "var" id_plus "is" type     { $$ = new VarDef($2,$4); }
 ;
 
 proc_call:

@@ -27,6 +27,13 @@ class LocalDef: public AST {
 };
 
 class Header: public AST {
+public:
+    Header(Id *i,DataType *d = nullptr, ParamSection * p = nullptr) : id(i), data_type(d), params(p) {}
+    ~Header() { delete id; delete data_type; delete params;}
+private:
+    Id *id;
+    DataType *data_type;
+    ParamSection *params;
 };
 
 class IdList : public AST {
@@ -37,16 +44,29 @@ private:
     std::vector<std::string> ids;
 };
 
-class ParmSection : public AST {
+class ParamSection : public AST {
+public:
+    ParamSection(FParDef *f) :params() {params.push_back(f);}
+    ~ParamSection() { for (FParDef f : params) delete f; }
+    void append(FParDef *f) {params.push_back(f);}
+private:
+    std::vector<FParDef*> params;
 };
 
-class FParDer : public AST {
+class FParDef : public AST {
+public:
+    FParDef(IdList *i, FParType *f = nullptr) : id_list(i), fpar_type(f) {}
+    ~FParDef() { delete id_list; delete fpar_type; } 
+private:
+    IdList *id_list;
+    FParType *fpar_type;
 };
 
 
 class Type: public AST {
 public:
-    Type(std::string s, short int num=-1) : type(s), nums(num) {}
+    Type(DataType d, ConstIntPlus *c = nullptr) : type(d), nums(c) {}
+    ~Tyoe() {delete Type; delete nums;}
 private:
     DataType type;
     ConstIntPlus nums;    
@@ -54,8 +74,9 @@ private:
 
 class ConstIntPlus: public AST {
 public:
-    ConstIntPlus(short int n): nums(){ nums.push_back(n); }
-    void append(short int n) { nums.push_back(n); }
+    ConstIntPlus(Const_int n): nums(){ nums.push_back(n); }
+    ~ConstIntPlus() { for (Const_int n : nums) delete n;}
+    void append(Const_int n) { nums.push_back(n); }
 private:
     std::vector<Const_int> nums;
 };
@@ -67,16 +88,59 @@ private:
     std::string type;
 };
 
+// --------------- Type -----------------------
+
+class FParType: public Type {
+public:
+    FParType(DataType *d, bool f, ConstIntPlus *c=nullptr): data_type(d), isRef(f), dim(c) {}
+    ~FParType() { delete data_type, delete dim;}
+private:
+    DataType *data_type;
+    bool isRef;
+    ConstIntPlus dim;
+}
+
 // -------------- Local Def -------------------
 
-class FuncDef: public LocalDef {    
+class FuncDef: public LocalDef {
+public:
+    FuncDef(Header *h, LocalDefPlus *l=nullptr, Block *b) : head(h), local_def(l), block(b) {}
+    ~FuncDef() { delete head; delete local_def; delete block; }
+private:
+    Header *head;
+    LocalDefPlus *local_def;
+    Block *block;
 };
 
 class FuncDecl: public LocalDef {
+public:
+    FuncDecl(Header *h) : head(h) {}
+    ~FuncDecl() { delete head; }
+private:
+    Header *head;
 };
 
 class VarDef: public LocalDef {
+public:
+    VarDef(IdList *i, Type *t) : ids(i), type(t) {}
+    ~VarDef() { delete ids; delete type; }
+private:
+    IdList *ids;
+    Type *type;
 };
+
+class LocalDefPlus: LocalDef {
+public:
+    LocalDefPlus(LocalDef *l) : def_list() { defList.push_back(l); }
+    ~LocalDefPlus() { 
+        for (LocalDef *s : def_list) {
+            delete s;
+        }
+    }
+    void append(LocalDef *l) { def_list.push_back(l); }
+private:
+    std::vector<LocalDef*> def_list;
+}
 
 // ---------- STMT ---------------------
  
