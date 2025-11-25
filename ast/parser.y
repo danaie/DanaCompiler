@@ -3,7 +3,7 @@
 #include <cstdlib>
 #include <string>
 #include "lexer.hpp"
-
+#include "ast/ast.hpp"
 
 extern int lineno;
 extern char *yytext;
@@ -121,8 +121,8 @@ id_plus:
 ;
 
 data_type:
-    "int"   { $$ = new DataType($1); }
-|   "byte"  { $$ = new DataType($2); }
+    "int"   { $$ = new DataType("int"); }
+|   "byte"  { $$ = new DataType("byte"); }
 ;
 
 type:
@@ -232,7 +232,6 @@ cond:
 |   '(' cond ')'    { $$ = $1; }
 |   "not" cond      { $$ = new UnOp($1,$2); }
 |   cond "and" cond { $$ = new BinOp($1,$2,$3); }
-|   cond "not" cond { $$ = new BinOp($1,$2,$3); }
 |   cond "or" cond  { $$ = new BinOp($1,$2,$3); }
 |   expr '=' expr   { $$ = new BinOp($1,$2,$3); }
 |   expr T_neq expr { $$ = new BinOp($1,$2,$3); }

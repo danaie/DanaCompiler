@@ -82,11 +82,11 @@ class VarDef: public LocalDef {
  
 class Assign: public Stmt {
 public:
-    Assign(std::string left, LValue *right): var(left), expr(right) {}
+    Assign(LValue left, Expr *right): var(left), expr(right) {}
     ~Assign() { delete expr; }
 private:
-    std::string var;
-    LValue *expr;
+    LValue var;
+    Expr *expr;
 };
 
 class If: public Stmt {
