@@ -5,6 +5,16 @@
 #include <vector>
 #include <utility>
 
+class Id;
+class DataType;
+class ParamSection;
+class FParDef;
+class FParType;
+class LocalDefPlus;
+class Block;
+class Const_int;
+class Elif;
+class CommaExpr;
 
 class AST {
 public:
