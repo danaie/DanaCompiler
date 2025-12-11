@@ -115,7 +115,7 @@ private:
     ParamSection *params;
 };
 
-class LocalDefPlus: LocalDef {
+class LocalDefPlus: public LocalDef {
 public:
     LocalDefPlus(LocalDef *l) : def_list() { def_list.push_back(l); }
     ~LocalDefPlus() { 

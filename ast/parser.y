@@ -62,6 +62,8 @@ extern char *yytext;
     LocalDef *localDef;
     //MultiDArray *multiDa;
     FParDef *fpar_def;
+    CommaExpr *comma_expr;
+    LocalDefPlus *localDefPlus;
 }
 
 %token<num_int> T_const_int     
@@ -87,15 +89,17 @@ extern char *yytext;
 %expect 2
 
 %type<stmt> stmt proc_call
-%type<expr> expr cond l_value func_call comma_expr int_const_plus
+%type<expr> expr cond l_value func_call int_const_plus
 %type<block> stmt_list block
 %type<idList> id_plus
 %type<type> data_type type fpar_type 
-%type<localDef> func_decl var_def local_def_plus func_def local_def
+%type<localDef> func_decl var_def func_def local_def
+%type<localDefPlus> local_def_plus
 %type<elif> elif_list
 //%type<multiDa> int_const_plus
 %type<fpar_def> fpar_def param_section
 %type<header> header
+%type<comma_expr> comma_expr
 
 %%
 
@@ -200,8 +204,8 @@ elif_list:
 ;
 
 block:
-    "begin" stmt_list "end" { $$ = $2}
-|   stmt_list T_autoend { $$ = $1}
+    "begin" stmt_list "end" { $$ = $2; }
+|   stmt_list T_autoend { $$ = $1;}
 ;
 
 stmt_list:

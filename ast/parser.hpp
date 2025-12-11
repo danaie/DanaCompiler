@@ -121,8 +121,10 @@ union YYSTYPE
     LocalDef *localDef;
     //MultiDArray *multiDa;
     FParDef *fpar_def;
+    CommaExpr *comma_expr;
+    LocalDefPlus *localDefPlus;
 
-#line 126 "parser.hpp"
+#line 128 "parser.hpp"
 
 };
 typedef union YYSTYPE YYSTYPE;

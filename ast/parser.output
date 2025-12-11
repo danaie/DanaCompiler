@@ -185,7 +185,7 @@ Nonterminals, with rules where they appear
     func_def <localDef> (57)
         on left: 2 3
         on right: 1 26
-    local_def_plus <localDef> (58)
+    local_def_plus <localDefPlus> (58)
         on left: 4 5
         on right: 2 4
     header <header> (59)
@@ -236,7 +236,7 @@ Nonterminals, with rules where they appear
     stmt_list <block> (74)
         on left: 50 51
         on right: 48 49 51
-    comma_expr <expr> (75)
+    comma_expr <comma_expr> (75)
         on left: 52 53
         on right: 32 53 54
     func_call <expr> (76)

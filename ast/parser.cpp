@@ -579,15 +579,15 @@ static const yytype_int8 yytranslate[] =
 /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
 static const yytype_int16 yyrline[] =
 {
-       0,   103,   103,   107,   108,   113,   114,   118,   119,   120,
-     121,   126,   127,   131,   132,   136,   137,   141,   142,   146,
-     147,   151,   152,   156,   157,   158,   159,   163,   164,   165,
-     169,   173,   177,   178,   182,   183,   184,   185,   186,   187,
-     188,   189,   190,   191,   192,   193,   194,   198,   199,   203,
-     204,   208,   209,   213,   214,   218,   219,   223,   224,   225,
-     229,   230,   231,   232,   233,   234,   235,   236,   237,   238,
-     239,   240,   241,   242,   243,   244,   245,   248,   249,   250,
-     251,   252,   253,   254,   255,   256,   257,   258
+       0,   107,   107,   111,   112,   117,   118,   122,   123,   124,
+     125,   130,   131,   135,   136,   140,   141,   145,   146,   150,
+     151,   155,   156,   160,   161,   162,   163,   167,   168,   169,
+     173,   177,   181,   182,   186,   187,   188,   189,   190,   191,
+     192,   193,   194,   195,   196,   197,   198,   202,   203,   207,
+     208,   212,   213,   217,   218,   222,   223,   227,   228,   229,
+     233,   234,   235,   236,   237,   238,   239,   240,   241,   242,
+     243,   244,   245,   246,   247,   248,   249,   252,   253,   254,
+     255,   256,   257,   258,   259,   260,   261,   262
 };
 #endif
 
@@ -1646,511 +1646,511 @@ yyreduce:
   switch (yyn)
     {
   case 3: /* func_def: "def" header local_def_plus block  */
-#line 107 "parser.y"
-                                      { (yyval.localDef) = new FuncDef((yyvsp[-2].header),(yyvsp[0].block),(yyvsp[-1].localDef)); }
+#line 111 "parser.y"
+                                      { (yyval.localDef) = new FuncDef((yyvsp[-2].header),(yyvsp[0].block),(yyvsp[-1].localDefPlus)); }
 #line 1652 "parser.cpp"
     break;
 
   case 4: /* func_def: "def" header block  */
-#line 108 "parser.y"
+#line 112 "parser.y"
                        { (yyval.localDef) = new FuncDef((yyvsp[-1].header),(yyvsp[0].block)); }
 #line 1658 "parser.cpp"
     break;
 
   case 5: /* local_def_plus: local_def_plus local_def  */
-#line 113 "parser.y"
-                             { (yyvsp[-1].localDef)->append((yyvsp[0].localDef)); (yyval.localDef) = (yyvsp[-1].localDef);}
+#line 117 "parser.y"
+                             { (yyvsp[-1].localDefPlus)->append((yyvsp[0].localDef)); (yyval.localDefPlus) = (yyvsp[-1].localDefPlus);}
 #line 1664 "parser.cpp"
     break;
 
   case 6: /* local_def_plus: local_def  */
-#line 114 "parser.y"
-                { (yyval.localDef) = new LocalDefPlus((yyvsp[0].localDef)); }
+#line 118 "parser.y"
+                { (yyval.localDefPlus) = new LocalDefPlus((yyvsp[0].localDef)); }
 #line 1670 "parser.cpp"
     break;
 
   case 7: /* header: T_id "is" data_type ':' param_section  */
-#line 118 "parser.y"
+#line 122 "parser.y"
                                             { (yyval.header) = new Header((yyvsp[-4].var),(yyvsp[-2].type),(yyvsp[0].fpar_def)); }
 #line 1676 "parser.cpp"
     break;
 
   case 8: /* header: T_id "is" data_type  */
-#line 119 "parser.y"
+#line 123 "parser.y"
                             { (yyval.header) = new Header((yyvsp[-2].var),(yyvsp[0].type)); }
 #line 1682 "parser.cpp"
     break;
 
   case 9: /* header: T_id ':' param_section  */
-#line 120 "parser.y"
+#line 124 "parser.y"
                                 { (yyval.header) = new Header((yyvsp[-2].var),(yyvsp[0].fpar_def)); }
 #line 1688 "parser.cpp"
     break;
 
   case 10: /* header: T_id  */
-#line 121 "parser.y"
+#line 125 "parser.y"
             { (yyval.header) = new Header((yyvsp[0].var)); }
 #line 1694 "parser.cpp"
     break;
 
   case 11: /* param_section: param_section ',' fpar_def  */
-#line 126 "parser.y"
+#line 130 "parser.y"
                                  {(yyvsp[-2].fpar_def)->append((yyvsp[0].fpar_def)); (yyval.fpar_def) = (yyvsp[-2].fpar_def);}
 #line 1700 "parser.cpp"
     break;
 
   case 12: /* param_section: fpar_def  */
-#line 127 "parser.y"
+#line 131 "parser.y"
                 { (yyval.fpar_def) = new ParamSection((yyvsp[0].fpar_def)); }
 #line 1706 "parser.cpp"
     break;
 
   case 13: /* fpar_def: id_plus "as" fpar_type  */
-#line 131 "parser.y"
+#line 135 "parser.y"
                                 { (yyval.fpar_def) = new FParDef((yyvsp[-2].idList),(yyvsp[0].type)); }
 #line 1712 "parser.cpp"
     break;
 
   case 14: /* fpar_def: id_plus  */
-#line 132 "parser.y"
+#line 136 "parser.y"
                 { (yyval.fpar_def) new FParDef((yyvsp[0].idList)); }
 #line 1718 "parser.cpp"
     break;
 
   case 15: /* id_plus: id_plus T_id  */
-#line 136 "parser.y"
+#line 140 "parser.y"
                      { (yyvsp[-1].idList)->apend((yyvsp[0].var)); (yyval.idList) = (yyvsp[-1].idList); }
 #line 1724 "parser.cpp"
     break;
 
   case 16: /* id_plus: T_id  */
-#line 137 "parser.y"
+#line 141 "parser.y"
             { (yyval.idList) = new IdList((yyvsp[0].var)); }
 #line 1730 "parser.cpp"
     break;
 
   case 17: /* data_type: "int"  */
-#line 141 "parser.y"
+#line 145 "parser.y"
             { (yyval.type) = new DataType("int"); }
 #line 1736 "parser.cpp"
     break;
 
   case 18: /* data_type: "byte"  */
-#line 142 "parser.y"
+#line 146 "parser.y"
             { (yyval.type) = new DataType("byte"); }
 #line 1742 "parser.cpp"
     break;
 
   case 19: /* type: data_type int_const_plus  */
-#line 146 "parser.y"
+#line 150 "parser.y"
                                 { (yyval.type) = new Type((yyvsp[-1].type),(yyvsp[0].expr));}
 #line 1748 "parser.cpp"
     break;
 
   case 20: /* type: data_type  */
-#line 147 "parser.y"
+#line 151 "parser.y"
                 { (yyval.type) = new Type((yyvsp[0].type)); }
 #line 1754 "parser.cpp"
     break;
 
   case 21: /* int_const_plus: int_const_plus '[' T_const_int ']'  */
-#line 151 "parser.y"
+#line 155 "parser.y"
                                        { (yyvsp[-3].expr)->append((yyvsp[-1].num_int)); (yyval.expr) = (yyvsp[-3].expr); }
 #line 1760 "parser.cpp"
     break;
 
   case 22: /* int_const_plus: '[' T_const_int ']'  */
-#line 152 "parser.y"
+#line 156 "parser.y"
                         { (yyval.expr) = new ConstIntPlus((yyvsp[-1].num_int)); }
 #line 1766 "parser.cpp"
     break;
 
   case 23: /* fpar_type: type  */
-#line 156 "parser.y"
+#line 160 "parser.y"
             { (yyval.type) = (yyvsp[0].type); }
 #line 1772 "parser.cpp"
     break;
 
   case 24: /* fpar_type: "ref" data_type  */
-#line 157 "parser.y"
+#line 161 "parser.y"
                     { (yyval.type) = new FParType((yyvsp[0].type),true); }
 #line 1778 "parser.cpp"
     break;
 
   case 25: /* fpar_type: data_type '[' ']' int_const_plus  */
-#line 158 "parser.y"
+#line 162 "parser.y"
                                      { (yyval.type) = new FParType((yyvsp[-3].type),false,(yyvsp[0].expr)); }
 #line 1784 "parser.cpp"
     break;
 
   case 26: /* fpar_type: data_type '[' ']'  */
-#line 159 "parser.y"
+#line 163 "parser.y"
                       { (yyval.type) = new FParType((yyvsp[-2].type),false); }
 #line 1790 "parser.cpp"
     break;
 
   case 27: /* local_def: func_def  */
-#line 163 "parser.y"
+#line 167 "parser.y"
                 { (yyval.localDef) = (yyvsp[0].localDef); }
 #line 1796 "parser.cpp"
     break;
 
   case 28: /* local_def: func_decl  */
-#line 164 "parser.y"
+#line 168 "parser.y"
                 { (yyval.localDef) = (yyvsp[0].localDef); }
 #line 1802 "parser.cpp"
     break;
 
   case 29: /* local_def: var_def  */
-#line 165 "parser.y"
+#line 169 "parser.y"
                 { (yyval.localDef) = (yyvsp[0].localDef); }
 #line 1808 "parser.cpp"
     break;
 
   case 30: /* func_decl: "decl" header  */
-#line 169 "parser.y"
+#line 173 "parser.y"
                     { (yyval.localDef) = new FuncDecl((yyvsp[0].header)); }
 #line 1814 "parser.cpp"
     break;
 
   case 31: /* var_def: "var" id_plus "is" type  */
-#line 173 "parser.y"
+#line 177 "parser.y"
                                 { (yyval.localDef) = new VarDef((yyvsp[-2].idList),(yyvsp[0].type)); }
 #line 1820 "parser.cpp"
     break;
 
   case 32: /* proc_call: T_id  */
-#line 177 "parser.y"
+#line 181 "parser.y"
          { (yyval.stmt) = new ProCall((yyvsp[0].var)); }
 #line 1826 "parser.cpp"
     break;
 
   case 33: /* proc_call: T_id ':' comma_expr  */
-#line 178 "parser.y"
-                        { (yyval.stmt) = new ProCall((yyvsp[-2].var), (yyvsp[0].expr)); }
+#line 182 "parser.y"
+                        { (yyval.stmt) = new ProCall((yyvsp[-2].var), (yyvsp[0].comma_expr)); }
 #line 1832 "parser.cpp"
     break;
 
   case 34: /* stmt: "skip"  */
-#line 182 "parser.y"
+#line 186 "parser.y"
                 { (yyval.stmt) = new Skip(); }
 #line 1838 "parser.cpp"
     break;
 
   case 35: /* stmt: l_value T_assign expr  */
-#line 183 "parser.y"
+#line 187 "parser.y"
                             { (yyval.stmt) = new Assign((yyvsp[-2].expr),(yyvsp[0].expr)); }
 #line 1844 "parser.cpp"
     break;
 
   case 36: /* stmt: proc_call  */
-#line 184 "parser.y"
+#line 188 "parser.y"
                 { (yyval.stmt) = (yyvsp[0].stmt); }
 #line 1850 "parser.cpp"
     break;
 
   case 37: /* stmt: "exit"  */
-#line 185 "parser.y"
+#line 189 "parser.y"
                 { (yyval.stmt) = new Exit(); }
 #line 1856 "parser.cpp"
     break;
 
   case 38: /* stmt: "return" ':' expr  */
-#line 186 "parser.y"
+#line 190 "parser.y"
                       { (yyval.stmt) = new Return((yyvsp[0].expr)); }
 #line 1862 "parser.cpp"
     break;
 
   case 39: /* stmt: "if" cond ':' block elif_list  */
-#line 187 "parser.y"
+#line 191 "parser.y"
                                   { (yyval.stmt) = new If((yyvsp[-3].expr),(yyvsp[-1].block),(yyvsp[0].elif)); }
 #line 1868 "parser.cpp"
     break;
 
   case 40: /* stmt: "if" cond ':' block elif_list "else" ':' block  */
-#line 188 "parser.y"
+#line 192 "parser.y"
                                                    { (yyval.stmt) = new If((yyvsp[-6].expr),(yyvsp[-4].block),(yyvsp[0].block)); }
 #line 1874 "parser.cpp"
     break;
 
   case 41: /* stmt: "loop" T_id ':' block  */
-#line 189 "parser.y"
+#line 193 "parser.y"
                             { (yyval.stmt) = new Loop((yyvsp[0].block),(yyvsp[-2].var)); }
 #line 1880 "parser.cpp"
     break;
 
   case 42: /* stmt: "loop" ':' block  */
-#line 190 "parser.y"
+#line 194 "parser.y"
                      { (yyval.stmt) = new Loop((yyvsp[0].block)); }
 #line 1886 "parser.cpp"
     break;
 
   case 43: /* stmt: "break" ':' T_id  */
-#line 191 "parser.y"
+#line 195 "parser.y"
                         { (yyval.stmt) = new Break((yyvsp[0].var)); }
 #line 1892 "parser.cpp"
     break;
 
   case 44: /* stmt: "break"  */
-#line 192 "parser.y"
+#line 196 "parser.y"
                 { (yyval.stmt) = new Break(); }
 #line 1898 "parser.cpp"
     break;
 
   case 45: /* stmt: "continue" ':' T_id  */
-#line 193 "parser.y"
+#line 197 "parser.y"
                           { (yyval.stmt) = new Continue((yyvsp[0].var)); }
 #line 1904 "parser.cpp"
     break;
 
   case 46: /* stmt: "continue"  */
-#line 194 "parser.y"
+#line 198 "parser.y"
                  { (yyval.stmt) = new Continue(); }
 #line 1910 "parser.cpp"
     break;
 
   case 47: /* elif_list: %empty  */
-#line 198 "parser.y"
+#line 202 "parser.y"
                    { (yyval.elif) = new Elif_list(); }
 #line 1916 "parser.cpp"
     break;
 
   case 48: /* elif_list: elif_list "elif" cond ':' block  */
-#line 199 "parser.y"
+#line 203 "parser.y"
                                      { (yyvsp[-4].elif)->append((yyvsp[-2].expr),(yyvsp[0].block)); }
 #line 1922 "parser.cpp"
     break;
 
   case 49: /* block: "begin" stmt_list "end"  */
-#line 203 "parser.y"
-                            { (yyval.block) = (yyvsp[-1].block)}
+#line 207 "parser.y"
+                            { (yyval.block) = (yyvsp[-1].block); }
 #line 1928 "parser.cpp"
     break;
 
   case 50: /* block: stmt_list T_autoend  */
-#line 204 "parser.y"
-                        { (yyval.block) = (yyvsp[-1].block)}
+#line 208 "parser.y"
+                        { (yyval.block) = (yyvsp[-1].block);}
 #line 1934 "parser.cpp"
     break;
 
   case 51: /* stmt_list: %empty  */
-#line 208 "parser.y"
+#line 212 "parser.y"
                      { (yyval.block) = new Block(); }
 #line 1940 "parser.cpp"
     break;
 
   case 52: /* stmt_list: stmt_list stmt  */
-#line 209 "parser.y"
+#line 213 "parser.y"
                      { (yyvsp[-1].block)->append((yyvsp[0].stmt)); (yyval.block) = (yyvsp[-1].block);}
 #line 1946 "parser.cpp"
     break;
 
   case 53: /* comma_expr: expr  */
-#line 213 "parser.y"
-          { (yyval.expr) = new CommaExpr((yyvsp[0].expr)); }
+#line 217 "parser.y"
+          { (yyval.comma_expr) = new CommaExpr((yyvsp[0].expr)); }
 #line 1952 "parser.cpp"
     break;
 
   case 54: /* comma_expr: comma_expr ',' expr  */
-#line 214 "parser.y"
-                         { (yyvsp[-2].expr)->append((yyvsp[0].expr)); (yyval.expr) = (yyvsp[-2].expr); }
+#line 218 "parser.y"
+                         { (yyvsp[-2].comma_expr)->append((yyvsp[0].expr)); (yyval.comma_expr) = (yyvsp[-2].comma_expr); }
 #line 1958 "parser.cpp"
     break;
 
   case 55: /* func_call: T_id '(' comma_expr ')'  */
-#line 218 "parser.y"
-                           { (yyval.expr) = new FunCall((yyvsp[-3].var), (yyvsp[-1].expr)); }
+#line 222 "parser.y"
+                           { (yyval.expr) = new FunCall((yyvsp[-3].var), (yyvsp[-1].comma_expr)); }
 #line 1964 "parser.cpp"
     break;
 
   case 56: /* func_call: T_id '(' ')'  */
-#line 219 "parser.y"
+#line 223 "parser.y"
                  { (yyval.expr) = new FunCall((yyvsp[-2].var)); }
 #line 1970 "parser.cpp"
     break;
 
   case 57: /* l_value: T_id  */
-#line 223 "parser.y"
+#line 227 "parser.y"
             { (yyval.expr) = new Id((yyvsp[0].var)); }
 #line 1976 "parser.cpp"
     break;
 
   case 58: /* l_value: T_string_literal  */
-#line 224 "parser.y"
+#line 228 "parser.y"
                         { (yyval.expr) = new Const_String((yyvsp[0].var)); }
 #line 1982 "parser.cpp"
     break;
 
   case 59: /* l_value: l_value '[' expr ']'  */
-#line 225 "parser.y"
+#line 229 "parser.y"
                             { (yyval.expr) = new Array((yyvsp[-3].expr),(yyvsp[-1].expr)); }
 #line 1988 "parser.cpp"
     break;
 
   case 60: /* expr: T_const_int  */
-#line 229 "parser.y"
+#line 233 "parser.y"
                     { (yyval.expr) = new Const_int((yyvsp[0].num_int)); }
 #line 1994 "parser.cpp"
     break;
 
   case 61: /* expr: T_const_char  */
-#line 230 "parser.y"
+#line 234 "parser.y"
                     { (yyval.expr) = new Const_char((yyvsp[0].char_byte)); }
 #line 2000 "parser.cpp"
     break;
 
   case 62: /* expr: l_value  */
-#line 231 "parser.y"
+#line 235 "parser.y"
                     { (yyval.expr) = (yyvsp[0].expr); }
 #line 2006 "parser.cpp"
     break;
 
   case 63: /* expr: func_call  */
-#line 232 "parser.y"
+#line 236 "parser.y"
                     { (yyval.expr) = (yyvsp[0].expr); }
 #line 2012 "parser.cpp"
     break;
 
   case 64: /* expr: '+' expr  */
-#line 233 "parser.y"
+#line 237 "parser.y"
                             {(yyval.expr) = new UnOp((yyvsp[-1].op),(yyvsp[0].expr));}
 #line 2018 "parser.cpp"
     break;
 
   case 65: /* expr: '-' expr  */
-#line 234 "parser.y"
+#line 238 "parser.y"
                             {(yyval.expr) = new UnOp((yyvsp[-1].op),(yyvsp[0].expr));}
 #line 2024 "parser.cpp"
     break;
 
   case 66: /* expr: expr '+' expr  */
-#line 235 "parser.y"
+#line 239 "parser.y"
                     { (yyval.expr) = new BinOp((yyvsp[-2].expr),(yyvsp[-1].op),(yyvsp[0].expr)); }
 #line 2030 "parser.cpp"
     break;
 
   case 67: /* expr: expr '-' expr  */
-#line 236 "parser.y"
+#line 240 "parser.y"
                     { (yyval.expr) = new BinOp((yyvsp[-2].expr),(yyvsp[-1].op),(yyvsp[0].expr)); }
 #line 2036 "parser.cpp"
     break;
 
   case 68: /* expr: expr '*' expr  */
-#line 237 "parser.y"
+#line 241 "parser.y"
                     { (yyval.expr) = new BinOp((yyvsp[-2].expr),(yyvsp[-1].op),(yyvsp[0].expr)); }
 #line 2042 "parser.cpp"
     break;
 
   case 69: /* expr: expr '/' expr  */
-#line 238 "parser.y"
+#line 242 "parser.y"
                     { (yyval.expr) = new BinOp((yyvsp[-2].expr),(yyvsp[-1].op),(yyvsp[0].expr)); }
 #line 2048 "parser.cpp"
     break;
 
   case 70: /* expr: expr '%' expr  */
-#line 239 "parser.y"
+#line 243 "parser.y"
                     { (yyval.expr) = new BinOp((yyvsp[-2].expr),(yyvsp[-1].op),(yyvsp[0].expr)); }
 #line 2054 "parser.cpp"
     break;
 
   case 71: /* expr: "true"  */
-#line 240 "parser.y"
+#line 244 "parser.y"
                 {(yyval.expr) = new ConstBool(true); }
 #line 2060 "parser.cpp"
     break;
 
   case 72: /* expr: "false"  */
-#line 241 "parser.y"
+#line 245 "parser.y"
                 {(yyval.expr) = new ConstBool(false); }
 #line 2066 "parser.cpp"
     break;
 
   case 73: /* expr: '!' expr  */
-#line 242 "parser.y"
+#line 246 "parser.y"
                         {(yyval.expr) = new UnOp((yyvsp[-1].op),(yyvsp[0].expr));}
 #line 2072 "parser.cpp"
     break;
 
   case 74: /* expr: expr '&' expr  */
-#line 243 "parser.y"
+#line 247 "parser.y"
                     { (yyval.expr) = new BinOp((yyvsp[-2].expr),(yyvsp[-1].op),(yyvsp[0].expr)); }
 #line 2078 "parser.cpp"
     break;
 
   case 75: /* expr: expr '|' expr  */
-#line 244 "parser.y"
+#line 248 "parser.y"
                     { (yyval.expr) = new BinOp((yyvsp[-2].expr),(yyvsp[-1].op),(yyvsp[0].expr)); }
 #line 2084 "parser.cpp"
     break;
 
   case 76: /* expr: '(' expr ')'  */
-#line 245 "parser.y"
+#line 249 "parser.y"
                     { (yyval.expr) = (yyvsp[-1].expr); }
 #line 2090 "parser.cpp"
     break;
 
   case 77: /* cond: expr  */
-#line 248 "parser.y"
+#line 252 "parser.y"
                     { (yyval.expr) = (yyvsp[0].expr); }
 #line 2096 "parser.cpp"
     break;
 
   case 78: /* cond: '(' cond ')'  */
-#line 249 "parser.y"
+#line 253 "parser.y"
                     { (yyval.expr) = (yyvsp[-1].expr); }
 #line 2102 "parser.cpp"
     break;
 
   case 79: /* cond: "not" cond  */
-#line 250 "parser.y"
+#line 254 "parser.y"
                     { (yyval.expr) = new UnOp((yyvsp[-1].op),(yyvsp[0].expr)); }
 #line 2108 "parser.cpp"
     break;
 
   case 80: /* cond: cond "and" cond  */
-#line 251 "parser.y"
+#line 255 "parser.y"
                     { (yyval.expr) = new BinOp((yyvsp[-2].expr),(yyvsp[-1].op),(yyvsp[0].expr)); }
 #line 2114 "parser.cpp"
     break;
 
   case 81: /* cond: cond "or" cond  */
-#line 252 "parser.y"
+#line 256 "parser.y"
                     { (yyval.expr) = new BinOp((yyvsp[-2].expr),(yyvsp[-1].op),(yyvsp[0].expr)); }
 #line 2120 "parser.cpp"
     break;
 
   case 82: /* cond: expr '=' expr  */
-#line 253 "parser.y"
+#line 257 "parser.y"
                     { (yyval.expr) = new BinOp((yyvsp[-2].expr),(yyvsp[-1].op),(yyvsp[0].expr)); }
 #line 2126 "parser.cpp"
     break;
 
   case 83: /* cond: expr T_neq expr  */
-#line 254 "parser.y"
+#line 258 "parser.y"
                     { (yyval.expr) = new BinOp((yyvsp[-2].expr),(yyvsp[-1].op),(yyvsp[0].expr)); }
 #line 2132 "parser.cpp"
     break;
 
   case 84: /* cond: expr '<' expr  */
-#line 255 "parser.y"
+#line 259 "parser.y"
                     { (yyval.expr) = new BinOp((yyvsp[-2].expr),(yyvsp[-1].op),(yyvsp[0].expr)); }
 #line 2138 "parser.cpp"
     break;
 
   case 85: /* cond: expr '>' expr  */
-#line 256 "parser.y"
+#line 260 "parser.y"
                     { (yyval.expr) = new BinOp((yyvsp[-2].expr),(yyvsp[-1].op),(yyvsp[0].expr)); }
 #line 2144 "parser.cpp"
     break;
 
   case 86: /* cond: expr T_lesEq expr  */
-#line 257 "parser.y"
+#line 261 "parser.y"
                         { (yyval.expr) = new BinOp((yyvsp[-2].expr),(yyvsp[-1].op),(yyvsp[0].expr)); }
 #line 2150 "parser.cpp"
     break;
 
   case 87: /* cond: expr T_grEq expr  */
-#line 258 "parser.y"
+#line 262 "parser.y"
                         { (yyval.expr) = new BinOp((yyvsp[-2].expr),(yyvsp[-1].op),(yyvsp[0].expr)); }
 #line 2156 "parser.cpp"
     break;
@@ -2385,7 +2385,7 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 261 "parser.y"
+#line 265 "parser.y"
 
 
 
