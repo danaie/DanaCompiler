@@ -30,7 +30,7 @@ class LValue: public Expr {
 
 class Id : public AST {
 public:
-    Id(std::string s) : var(s) {}
+    Id(char* s) : var(s) {}
     ~Id() {}
 private:
     std::string var;
@@ -45,15 +45,15 @@ private:
 
 class DataType: public AST {
 public:    
-    DataType(std::string s) : type(s) {}
+    DataType(char *s) : type(s) {}
 private:
     std::string type;
 };
 
 class IdList : public AST {
 public:
-    IdList(std::string s): ids() {ids.push_back(s);}
-    void append(std::string s) {ids.push_back(s);}
+    IdList(char* s): ids() {ids.push_back(s);}
+    void append(char* s) {ids.push_back(s);}
 private:
     std::vector<std::string> ids;
 };
@@ -171,7 +171,7 @@ private:
 
 class Const_string: public LValue {
 public:
-    Const_string(std::string s) : str(s) {}
+    Const_string(char* s) : str(s) {}
 private:
     std::string str;
 };
@@ -221,7 +221,7 @@ private:
 
 class Loop: public Stmt {
 public:
-    Loop(Stmt *s, std::string v = "") : id(v), stmt(s) {}
+    Loop(Stmt *s, char* v = nullptr) : stmt(s) {if (v != nullptr) id = v;}
     ~Loop() { delete stmt; }
 private:
     std::string id;
@@ -230,7 +230,7 @@ private:
 
 class Break: public Stmt {
 public:
-    Break(std::string v=""): id(v) {}
+    Break(char* v = nullptr) {if (v != nullptr) id = v;}
     ~Break() {}
 private:
     std::string id;
@@ -238,7 +238,7 @@ private:
 
 class Continue: public Stmt {
 public:
-    Continue(std::string v=""): id(v) {}
+    Continue(char* v = nullptr) {if (v != nullptr) id = v;}
     ~Continue() {}
 private:
     std::string id;
@@ -277,7 +277,7 @@ private:
 
 class ProCall: public Stmt {
 public:
-    ProCall(std::string s, CommaExpr *e = nullptr) : id(s), expr(e) {}
+    ProCall(char* s, CommaExpr *e = nullptr) : id(s), expr(e) {}
     ~ProCall() { delete expr; }
 private:
     std::string id;
@@ -300,7 +300,7 @@ private:
 
 class BinOp: public Expr {
 public:
-    BinOp(Expr *l, std::string o, Expr *r) : left(l), right(r), op(o) {}
+    BinOp(Expr *l, char* o, Expr *r) : left(l), right(r), op(o) {}
     ~BinOp() { delete left; delete right; }
 private:
     Expr *left, *right;
@@ -309,7 +309,7 @@ private:
 
 class UnOp: public Expr {
 public:
-    UnOp(std::string o, Expr *e) :  expr(e), op(o) {}
+    UnOp(char *o, Expr *e) :  expr(e), op(o) {}
     ~UnOp() { delete expr;  }
 private:
     Expr *expr;
@@ -318,7 +318,7 @@ private:
 
 class FunCall: public Expr {
 public:    
-    FunCall(std::string s, CommaExpr *e) : id(s), expr(e)  {}
+    FunCall(char* s, CommaExpr *e) : id(s), expr(e)  {}
     ~FunCall() { delete expr; }
 private:
     std::string id;
