@@ -73,7 +73,7 @@
 #include <cstdlib>
 #include <string>
 #include "lexer.hpp"
-#include "ast/ast.hpp"
+#include "ast.hpp"
 
 extern int lineno;
 extern char *yytext;
@@ -1647,7 +1647,7 @@ yyreduce:
     {
   case 3: /* func_def: "def" header local_def_plus block  */
 #line 107 "parser.y"
-                                      { (yyval.localDef) = new FuncDef((yyvsp[-2].header),(yyvsp[-1].localDef),(yyvsp[0].block)); }
+                                      { (yyval.localDef) = new FuncDef((yyvsp[-2].header),(yyvsp[0].block),(yyvsp[-1].localDef)); }
 #line 1652 "parser.cpp"
     break;
 
@@ -1743,7 +1743,7 @@ yyreduce:
 
   case 19: /* type: data_type int_const_plus  */
 #line 146 "parser.y"
-                                { (yyval.type) = new Type((yyvsp[-1].type),(yyvsp[0].multiDa));}
+                                { (yyval.type) = new Type((yyvsp[-1].type),(yyvsp[0].expr));}
 #line 1748 "parser.cpp"
     break;
 
@@ -1755,13 +1755,13 @@ yyreduce:
 
   case 21: /* int_const_plus: int_const_plus '[' T_const_int ']'  */
 #line 151 "parser.y"
-                                       { (yyvsp[-3].multiDa)->append((yyvsp[-1].num_int)); (yyval.multiDa) = (yyvsp[-3].multiDa); }
+                                       { (yyvsp[-3].expr)->append((yyvsp[-1].num_int)); (yyval.expr) = (yyvsp[-3].expr); }
 #line 1760 "parser.cpp"
     break;
 
   case 22: /* int_const_plus: '[' T_const_int ']'  */
 #line 152 "parser.y"
-                        { (yyval.multiDa) = new ConstIntPlus((yyvsp[-1].num_int)); }
+                        { (yyval.expr) = new ConstIntPlus((yyvsp[-1].num_int)); }
 #line 1766 "parser.cpp"
     break;
 
@@ -1779,7 +1779,7 @@ yyreduce:
 
   case 25: /* fpar_type: data_type '[' ']' int_const_plus  */
 #line 158 "parser.y"
-                                     { (yyval.type) = new FParType((yyvsp[-3].type),false,(yyvsp[0].multiDa)); }
+                                     { (yyval.type) = new FParType((yyvsp[-3].type),false,(yyvsp[0].expr)); }
 #line 1784 "parser.cpp"
     break;
 
@@ -1875,7 +1875,7 @@ yyreduce:
 
   case 41: /* stmt: "loop" T_id ':' block  */
 #line 189 "parser.y"
-                            { (yyval.stmt) = new Loop((yyvsp[-2].var),(yyvsp[0].block)); }
+                            { (yyval.stmt) = new Loop((yyvsp[0].block),(yyvsp[-2].var)); }
 #line 1880 "parser.cpp"
     break;
 
@@ -2055,13 +2055,13 @@ yyreduce:
 
   case 71: /* expr: "true"  */
 #line 240 "parser.y"
-                {(yyval.expr) = new Const_bool('true'); }
+                {(yyval.expr) = new ConstBool(true); }
 #line 2060 "parser.cpp"
     break;
 
   case 72: /* expr: "false"  */
 #line 241 "parser.y"
-                {(yyval.expr) = new Const_bool('false'); }
+                {(yyval.expr) = new ConstBool(false); }
 #line 2066 "parser.cpp"
     break;
 
@@ -2401,8 +2401,8 @@ void yyerror(YYLTYPE *loc, const char *msg) {
             loc->first_column,
             msg);
 
-    if (yytext && *yytext)
-        fprintf(stderr, "  near token: '%s'\n", yytext);
+    /* if (yytext && *yytext)
+        fprintf(stderr, "  near token: '%s'\n", yytext); */
 }
 
 void yyerror(const char *msg) {

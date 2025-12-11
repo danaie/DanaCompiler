@@ -110,16 +110,16 @@ union YYSTYPE
     Stmt *stmt;
     Expr *expr;
     Block *block;
-    std::string var;
+    char* var;
     short int num_int;
     unsigned char char_byte;
-    std::string op;
+    char* op;
     IdList *idList;
-    std::string type;
+    char* type;
     Header *header;
     Elif *elif;
     LocalDef *localDef;
-    MultiDArray *multiDa;
+    //MultiDArray *multiDa;
     FParDef *fpar_def;
 
 #line 126 "parser.hpp"

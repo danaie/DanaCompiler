@@ -3,7 +3,7 @@
 #include <cstdlib>
 #include <string>
 #include "lexer.hpp"
-#include "ast/ast.hpp"
+#include "ast.hpp"
 
 extern int lineno;
 extern char *yytext;
@@ -51,16 +51,16 @@ extern char *yytext;
     Stmt *stmt;
     Expr *expr;
     Block *block;
-    std::string var;
+    char* var;
     short int num_int;
     unsigned char char_byte;
-    std::string op;
+    char* op;
     IdList *idList;
-    std::string type;
+    char* type;
     Header *header;
     Elif *elif;
     LocalDef *localDef;
-    MultiDArray *multiDa;
+    //MultiDArray *multiDa;
     FParDef *fpar_def;
 }
 
@@ -87,13 +87,13 @@ extern char *yytext;
 %expect 2
 
 %type<stmt> stmt proc_call
-%type<expr> expr cond l_value func_call comma_expr
+%type<expr> expr cond l_value func_call comma_expr int_const_plus
 %type<block> stmt_list block
 %type<idList> id_plus
 %type<type> data_type type fpar_type 
 %type<localDef> func_decl var_def local_def_plus func_def local_def
 %type<elif> elif_list
-%type<multiDa> int_const_plus
+//%type<multiDa> int_const_plus
 %type<fpar_def> fpar_def param_section
 %type<header> header
 
@@ -104,7 +104,7 @@ program:
 ;
 
 func_def:
-    "def" header local_def_plus block { $$ = new FuncDef($2,$3,$4); }
+    "def" header local_def_plus block { $$ = new FuncDef($2,$4,$3); }
 |   "def" header block { $$ = new FuncDef($2,$3); }
    
 ;
@@ -186,7 +186,7 @@ stmt:
 |   "return" ':' expr { $$ = new Return($3); }
 |   "if" cond ':' block elif_list { $$ = new If($2,$4,$5); }
 |   "if" cond ':' block elif_list "else" ':' block { $$ = new If($2,$4,$8); }
-|   "loop" T_id ':' block   { $$ = new Loop($2,$4); }
+|   "loop" T_id ':' block   { $$ = new Loop($4,$2); }
 |   "loop" ':' block { $$ = new Loop($3); }
 |   "break" ':' T_id    { $$ = new Break($3); }
 |   "break"     { $$ = new Break(); }
@@ -237,8 +237,8 @@ expr:
 |   expr '*' expr   { $$ = new BinOp($1,$2,$3); }
 |   expr '/' expr   { $$ = new BinOp($1,$2,$3); }
 |   expr '%' expr   { $$ = new BinOp($1,$2,$3); }
-|   "true"      {$$ = new Const_bool('true'); }
-|   "false"     {$$ = new Const_bool('false'); }
+|   "true"      {$$ = new ConstBool(true); }
+|   "false"     {$$ = new ConstBool(false); }
 |   '!' expr %prec '!'  {$$ = new UnOp($1,$2);}
 |   expr '&' expr   { $$ = new BinOp($1,$2,$3); }
 |   expr '|' expr   { $$ = new BinOp($1,$2,$3); }
@@ -273,8 +273,8 @@ void yyerror(YYLTYPE *loc, const char *msg) {
             loc->first_column,
             msg);
 
-    if (yytext && *yytext)
-        fprintf(stderr, "  near token: '%s'\n", yytext);
+    /* if (yytext && *yytext)
+        fprintf(stderr, "  near token: '%s'\n", yytext); */
 }
 
 void yyerror(const char *msg) {

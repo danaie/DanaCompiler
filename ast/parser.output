@@ -206,7 +206,7 @@ Nonterminals, with rules where they appear
     type <type> (64)
         on left: 18 19
         on right: 22 30
-    int_const_plus <multiDa> (65)
+    int_const_plus <expr> (65)
         on left: 20 21
         on right: 18 20 24
     fpar_type <type> (66)
