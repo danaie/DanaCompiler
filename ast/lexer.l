@@ -1,7 +1,9 @@
 %{
 #include "lexer.hpp"
 #include "parser.hpp"
+#include "ast.hpp"
 #include <stack>
+#include <string>
 
 #define T_eof 0
 

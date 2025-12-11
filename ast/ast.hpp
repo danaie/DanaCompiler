@@ -3,8 +3,8 @@
 
 #include <iostream>
 #include <vector>
-#include <string>
 #include <utility>
+
 
 class AST {
 public:
@@ -47,7 +47,7 @@ private:
 class ParamSection : public AST {
 public:
     ParamSection(FParDef *f) :params() {params.push_back(f);}
-    ~ParamSection() { for (FParDef f : params) delete f; }
+    ~ParamSection() { for (FParDef* f : params) delete f; }
     void append(FParDef *f) {params.push_back(f);}
 private:
     std::vector<FParDef*> params;
@@ -62,25 +62,6 @@ private:
     FParType *fpar_type;
 };
 
-
-class Type: public AST {
-public:
-    Type(DataType d, ConstIntPlus *c = nullptr) : type(d), nums(c) {}
-    ~Tyoe() {delete Type; delete nums;}
-private:
-    DataType type;
-    ConstIntPlus nums;    
-};
-
-class ConstIntPlus: public AST {
-public:
-    ConstIntPlus(Const_int n): nums(){ nums.push_back(n); }
-    ~ConstIntPlus() { for (Const_int n : nums) delete n;}
-    void append(Const_int n) { nums.push_back(n); }
-private:
-    std::vector<Const_int> nums;
-};
-
 class DataType: public AST {
 public:    
     DataType(std::string s) : type(s) {}
@@ -88,17 +69,38 @@ private:
     std::string type;
 };
 
+class ConstIntPlus: public AST {
+public:
+    ConstIntPlus(Const_int n): nums() { nums.push_back(n); }
+    ~ConstIntPlus() { /* for (Const_int n : nums) delete n; */}
+    void append(Const_int n) { nums.push_back(n); }
+private:
+    std::vector<Const_int> nums;
+};
+
+
+class Type: public AST {
+public:
+    Type(DataType *d, ConstIntPlus *c = nullptr) : type(d), nums(c) {}
+    ~Type() { delete type; delete nums; }
+private:
+    DataType *type;
+    ConstIntPlus *nums;    
+};
+
+
 // --------------- Type -----------------------
 
-class FParType: public Type {
+class FParType: public AST {
 public:
     FParType(DataType *d, bool f, ConstIntPlus *c=nullptr): data_type(d), isRef(f), dim(c) {}
+    //FParType(DataType *d, bool f, ConstIntPlus *c=nullptr): Type(d, c), data_type(d), isRef(f), dim(c) {}
     ~FParType() { delete data_type, delete dim;}
 private:
     DataType *data_type;
     bool isRef;
-    ConstIntPlus dim;
-}
+    ConstIntPlus *dim;
+};
 
 // -------------- Local Def -------------------
 
@@ -131,7 +133,7 @@ private:
 
 class LocalDefPlus: LocalDef {
 public:
-    LocalDefPlus(LocalDef *l) : def_list() { defList.push_back(l); }
+    LocalDefPlus(LocalDef *l) : def_list() { def_list.push_back(l); }
     ~LocalDefPlus() { 
         for (LocalDef *s : def_list) {
             delete s;
@@ -140,7 +142,7 @@ public:
     void append(LocalDef *l) { def_list.push_back(l); }
 private:
     std::vector<LocalDef*> def_list;
-}
+};
 
 // ---------- STMT ---------------------
  

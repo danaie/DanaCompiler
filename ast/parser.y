@@ -40,6 +40,13 @@ extern char *yytext;
 %token T_true  "true"
 %token T_var   "var"
 
+
+%code requires {
+    #include <string>
+    #include <vector>
+    #include "ast.hpp"
+}
+
 %union {
     Stmt *stmt;
     Expr *expr;
@@ -60,7 +67,7 @@ extern char *yytext;
 %token<num_int> T_const_int     
 %token<char_byte> T_const_char    
 %token<var> T_id            
-%token T_string_literal  
+%token<var> T_string_literal  
 %token T_neq           
 %token T_grEq          
 %token T_lesEq         
@@ -178,7 +185,7 @@ stmt:
 |   "exit"      { $$ = new Exit(); }
 |   "return" ':' expr { $$ = new Return($3); }
 |   "if" cond ':' block elif_list { $$ = new If($2,$4,$5); }
-|   "if" cond ':' block elif_list "else" ':' block { $$ = new If($2,$4,$7); }
+|   "if" cond ':' block elif_list "else" ':' block { $$ = new If($2,$4,$8); }
 |   "loop" T_id ':' block   { $$ = new Loop($2,$4); }
 |   "loop" ':' block { $$ = new Loop($3); }
 |   "break" ':' T_id    { $$ = new Break($3); }
@@ -188,8 +195,8 @@ stmt:
 ;
 
 elif_list:
-|   /* nothing */   { $$ = new Elif_list(); }
-    elif_list "elif" cond ':' block { $1->append($3,$5); } 
+   /* nothing */   { $$ = new Elif_list(); }
+|    elif_list "elif" cond ':' block { $1->append($3,$5); } 
 ;
 
 block:
@@ -230,8 +237,8 @@ expr:
 |   expr '*' expr   { $$ = new BinOp($1,$2,$3); }
 |   expr '/' expr   { $$ = new BinOp($1,$2,$3); }
 |   expr '%' expr   { $$ = new BinOp($1,$2,$3); }
-|   "true"      {$$ = new Const_bool($1); }
-|   "false"     {$$ = new Const_bool($1); }
+|   "true"      {$$ = new Const_bool('true'); }
+|   "false"     {$$ = new Const_bool('false'); }
 |   '!' expr %prec '!'  {$$ = new UnOp($1,$2);}
 |   expr '&' expr   { $$ = new BinOp($1,$2,$3); }
 |   expr '|' expr   { $$ = new BinOp($1,$2,$3); }
@@ -239,7 +246,7 @@ expr:
 
 cond:
     expr            { $$ = $1; }
-|   '(' cond ')'    { $$ = $1; }
+|   '(' cond ')'    { $$ = $2; }
 |   "not" cond      { $$ = new UnOp($1,$2); }
 |   cond "and" cond { $$ = new BinOp($1,$2,$3); }
 |   cond "or" cond  { $$ = new BinOp($1,$2,$3); }
