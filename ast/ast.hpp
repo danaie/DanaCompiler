@@ -45,17 +45,17 @@ private:
 
 class DataType: public AST {
 public:    
-    DataType(char *s) : type(s) {}
+    DataType(bool b) : isInt(b) {}
 private:
-    std::string type;
+    bool isInt; //true -> int, false -> byte
 };
 
 class IdList : public AST {
 public:
-    IdList(char* s): ids() {ids.push_back(s);}
-    void append(char* s) {ids.push_back(s);}
+    IdList(Id *s): ids() {ids.push_back(s);}
+    void append(Id *s) {ids.push_back(s);}
 private:
-    std::vector<std::string> ids;
+    std::vector<Id*> ids;
 };
 
 class ConstIntPlus: public AST {
@@ -107,12 +107,16 @@ private:
 
 class Header: public AST {
 public:
-    Header(Id *i,DataType *d = nullptr, ParamSection * p = nullptr) : id(i), data_type(d), params(p) {}
+    Header(Id *i,DataType *d, ParamSection * p) : id(i), data_type(d), params(p) {}
+    Header(Id *i, ParamSection * p) : id(i), params(p) {}
+    Header(Id *i,DataType *d) : id(i), data_type(d) {}
+    Header(Id *i) : id(i) {}
+    
     ~Header() { delete id; delete data_type; delete params;}
 private:
     Id *id;
-    DataType *data_type;
-    ParamSection *params;
+    DataType *data_type = nullptr;
+    ParamSection *params = nullptr;
 };
 
 class LocalDefPlus: public LocalDef {

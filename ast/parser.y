@@ -51,11 +51,12 @@ extern char *yytext;
     Expr *expr;
     Block *block;
     char* var;
+    Id *id;
     short int num_int;
     unsigned char char_byte;
     char* op;
     IdList *idList;
-    char* type;
+    Type *type;
     Header *header;
     Elif *elif;
     LocalDef *localDef;
@@ -63,11 +64,15 @@ extern char *yytext;
     FParDef *fpar_def;
     CommaExpr *comma_expr;
     LocalDefPlus *localDefPlus;
+    ParamSection *param_section;
+    DataType *dataType;
+    FParType *fParType;
+    ConstIntPlus *intConstPlus;
 }
 
 %token<num_int> T_const_int     
 %token<char_byte> T_const_char    
-%token<var> T_id            
+%token<id> T_id            
 %token<var> T_string_literal  
 %token T_neq           
 %token T_grEq          
@@ -88,15 +93,19 @@ extern char *yytext;
 %expect 2
 
 %type<stmt> stmt proc_call
-%type<expr> expr cond l_value func_call int_const_plus
+%type<expr> expr cond l_value func_call 
+%type<intConstPlus> int_const_plus
 %type<block> stmt_list block
 %type<idList> id_plus
-%type<type> data_type type fpar_type 
+%type<dataType> data_type
+%type<type> type 
+%type<fParType> fpar_type 
 %type<localDef> func_decl var_def func_def local_def
 %type<localDefPlus> local_def_plus
 %type<elif> elif_list
 //%type<multiDa> int_const_plus
-%type<fpar_def> fpar_def param_section
+%type<fpar_def> fpar_def 
+%type<param_section> param_section
 %type<header> header
 %type<comma_expr> comma_expr
 
@@ -132,17 +141,17 @@ param_section:
 
 fpar_def:
       id_plus "as" fpar_type    { $$ = new FParDef($1,$3); }
-    | id_plus   { $$ new FParDef($1); }
+    | id_plus   { $$ = new FParDef($1); }
 ;
 
 id_plus:
-      id_plus T_id   { $1->apend($2); $$ = $1; }
+      id_plus T_id   { $1->append($2); $$ = $1; }
     | T_id  { $$ = new IdList($1); }
 ;
 
 data_type:
-    "int"   { $$ = new DataType("int"); }
-|   "byte"  { $$ = new DataType("byte"); }
+    "int"   { $$ = new DataType(true); }
+|   "byte"  { $$ = new DataType(false); }
 ;
 
 type:

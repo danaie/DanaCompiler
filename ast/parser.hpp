@@ -45,7 +45,7 @@
 extern int yydebug;
 #endif
 /* "%code requires" blocks.  */
-#line 44 "parser.y"
+#line 43 "parser.y"
 
     #include <string>
     #include <vector>
@@ -105,17 +105,18 @@ extern int yydebug;
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 union YYSTYPE
 {
-#line 50 "parser.y"
+#line 49 "parser.y"
 
     Stmt *stmt;
     Expr *expr;
     Block *block;
-    std::string *var;
+    char* var;
+    Id *id;
     short int num_int;
     unsigned char char_byte;
-    std::string *op;
+    char* op;
     IdList *idList;
-    std::string *type;
+    Type *type;
     Header *header;
     Elif *elif;
     LocalDef *localDef;
@@ -123,8 +124,12 @@ union YYSTYPE
     FParDef *fpar_def;
     CommaExpr *comma_expr;
     LocalDefPlus *localDefPlus;
+    ParamSection *param_section;
+    DataType *dataType;
+    FParType *fParType;
+    ConstIntPlus *intConstPlus;
 
-#line 128 "parser.hpp"
+#line 133 "parser.hpp"
 
 };
 typedef union YYSTYPE YYSTYPE;
