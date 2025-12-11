@@ -110,12 +110,12 @@ union YYSTYPE
     Stmt *stmt;
     Expr *expr;
     Block *block;
-    char* var;
+    std::string *var;
     short int num_int;
     unsigned char char_byte;
-    char* op;
+    std::string *op;
     IdList *idList;
-    char* type;
+    std::string *type;
     Header *header;
     Elif *elif;
     LocalDef *localDef;

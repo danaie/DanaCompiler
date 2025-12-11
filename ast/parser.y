@@ -40,7 +40,6 @@ extern char *yytext;
 %token T_true  "true"
 %token T_var   "var"
 
-
 %code requires {
     #include <string>
     #include <vector>
