@@ -128,8 +128,9 @@ union YYSTYPE
     DataType *dataType;
     FParType *fParType;
     ConstIntPlus *intConstPlus;
+    LValue* lValue;
 
-#line 133 "parser.hpp"
+#line 134 "parser.hpp"
 
 };
 typedef union YYSTYPE YYSTYPE;

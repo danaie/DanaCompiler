@@ -28,10 +28,17 @@ class LocalDef: public AST {
 class LValue: public Expr {
 };
 
-class Id : public AST {
+class Id : public LValue {
 public:
-    Id(char* s) : var(s) {}
+    Id(char* s) {
+        if (s == nullptr) {
+        std::cerr << "Error: Attempted to create Id with null string!" << std::endl;
+        return;
+        }
+        var = s;
+    }
     ~Id() {}
+    const char* getName() const { return var.c_str(); }
 private:
     std::string var;
 };
@@ -67,10 +74,25 @@ private:
     std::vector<Const_int> nums;
 };
 
+class Type: public AST {
+public:
+    Type(DataType *d, ConstIntPlus *c = nullptr) : type(d), nums(c) {}
+    ~Type() { delete type; delete nums; }
+    
+
+    DataType* getDataType() { return type; }
+    ConstIntPlus* getNums() { return nums; }
+
+private:
+    DataType *type;
+    ConstIntPlus *nums;    
+};
+
 class FParType: public AST {
 public:
     FParType(DataType *d, bool f, ConstIntPlus *c=nullptr): data_type(d), isRef(f), dim(c) {}
-    //FParType(DataType *d, bool f, ConstIntPlus *c=nullptr): Type(d, c), data_type(d), isRef(f), dim(c) {}
+    // fpar_type can be type
+    FParType(Type *t) : data_type(t->getDataType()), isRef(false), dim(t->getNums()) {}
     ~FParType() { delete data_type, delete dim;}
 private:
     DataType *data_type;
@@ -96,14 +118,6 @@ private:
     std::vector<FParDef*> params;
 };
 
-class Type: public AST {
-public:
-    Type(DataType *d, ConstIntPlus *c = nullptr) : type(d), nums(c) {}
-    ~Type() { delete type; delete nums; }
-private:
-    DataType *type;
-    ConstIntPlus *nums;    
-};
 
 class Header: public AST {
 public:
@@ -191,10 +205,10 @@ private:
 
 class Assign: public Stmt {
 public:
-    Assign(LValue left, Expr *right): var(left), expr(right) {}
+    Assign(LValue* left, Expr *right): var(left), expr(right) {}
     ~Assign() { delete expr; }
 private:
-    LValue var;
+    LValue* var;
     Expr *expr;
 };
 
@@ -225,7 +239,12 @@ private:
 
 class Loop: public Stmt {
 public:
-    Loop(Stmt *s, char* v = nullptr) : stmt(s) {if (v != nullptr) id = v;}
+    Loop(Stmt *s, Id* v = nullptr) : stmt(s) {
+        if (v != nullptr) {
+            id = v->getName(); 
+            delete v;
+        }
+       }
     ~Loop() { delete stmt; }
 private:
     std::string id;
@@ -234,7 +253,12 @@ private:
 
 class Break: public Stmt {
 public:
-    Break(char* v = nullptr) {if (v != nullptr) id = v;}
+    Break(Id* v = nullptr) {
+        if (v != nullptr) {
+            id = v->getName(); 
+            delete v;
+        }
+    }
     ~Break() {}
 private:
     std::string id;
@@ -242,7 +266,12 @@ private:
 
 class Continue: public Stmt {
 public:
-    Continue(char* v = nullptr) {if (v != nullptr) id = v;}
+    Continue(Id* v = nullptr) {
+        if (v != nullptr) {
+            id = v->getName(); 
+            delete v;
+        }
+    }
     ~Continue() {}
 private:
     std::string id;
@@ -281,7 +310,11 @@ private:
 
 class ProCall: public Stmt {
 public:
-    ProCall(char* s, CommaExpr *e = nullptr) : id(s), expr(e) {}
+   // ProCall(char* s, CommaExpr *e = nullptr) : id(s), expr(e) {}
+    ProCall(Id* i, CommaExpr *e = nullptr) : expr(e) {
+        this->id = i->getName(); 
+        delete i; 
+    }
     ~ProCall() { delete expr; }
 private:
     std::string id;
@@ -322,7 +355,13 @@ private:
 
 class FunCall: public Expr {
 public:    
-    FunCall(char* s, CommaExpr *e) : id(s), expr(e)  {}
+    //FunCall(char* s, CommaExpr *e) : id(s), expr(e)  {}
+    FunCall(Id* i, CommaExpr *e = nullptr) : expr(e) {
+        if (i != nullptr) {
+            this->id = i->getName();
+            delete i;
+        }
+    }
     ~FunCall() { delete expr; }
 private:
     std::string id;

@@ -68,6 +68,7 @@ extern char *yytext;
     DataType *dataType;
     FParType *fParType;
     ConstIntPlus *intConstPlus;
+    LValue* lValue;
 }
 
 %token<num_int> T_const_int     
@@ -93,7 +94,8 @@ extern char *yytext;
 %expect 2
 
 %type<stmt> stmt proc_call
-%type<expr> expr cond l_value func_call 
+%type<expr> expr cond func_call 
+%type<lValue> l_value
 %type<intConstPlus> int_const_plus
 %type<block> stmt_list block
 %type<idList> id_plus
@@ -165,7 +167,7 @@ int_const_plus:
 ;
 
 fpar_type:
-    type    { $$ = $1; }
+    type    { $$ = new FParType($1); }
 |   "ref" data_type { $$ = new FParType($2,true); }
 |   data_type '[' ']' int_const_plus { $$ = new FParType($1,false,$4); }
 |   data_type '[' ']' { $$ = new FParType($1,false); }
@@ -197,7 +199,7 @@ stmt:
 |   "exit"      { $$ = new Exit(); }
 |   "return" ':' expr { $$ = new Return($3); }
 |   "if" cond ':' block elif_list { $$ = new If($2,$4,$5); }
-|   "if" cond ':' block elif_list "else" ':' block { $$ = new If($2,$4,$8); }
+|   "if" cond ':' block elif_list "else" ':' block { $$ = new If($2,$4, $5, $8); }
 |   "loop" T_id ':' block   { $$ = new Loop($4,$2); }
 |   "loop" ':' block { $$ = new Loop($3); }
 |   "break" ':' T_id    { $$ = new Break($3); }
@@ -207,7 +209,7 @@ stmt:
 ;
 
 elif_list:
-   /* nothing */   { $$ = new Elif_list(); }
+   /* nothing */   { $$ = new Elif(); }
 |    elif_list "elif" cond ':' block { $1->append($3,$5); } 
 ;
 
@@ -232,8 +234,8 @@ func_call:
 ;
 
 l_value:
-    T_id    { $$ = new Id($1); }
-|   T_string_literal    { $$ = new Const_String($1); }
+    T_id    { $$ = $1; }
+|   T_string_literal    { $$ = new Const_string($1); }
 |   l_value '[' expr ']'    { $$ = new Array($1,$3); }
 ;
 

@@ -242,7 +242,7 @@ Nonterminals, with rules where they appear
     func_call <expr> (76)
         on left: 54 55
         on right: 62
-    l_value <expr> (77)
+    l_value <lValue> (77)
         on left: 56 57 58
         on right: 34 58 61
     expr <expr> (78)
