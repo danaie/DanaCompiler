@@ -1045,27 +1045,27 @@ YY_RULE_SETUP
 case 26:
 YY_RULE_SETUP
 #line 125 "lexer.l"
-{ SET_YYLLOC(); return T_neq; }
+{ SET_YYLLOC(); yylval.op = new std::string(yytext); return T_neq; }
 	YY_BREAK
 case 27:
 YY_RULE_SETUP
 #line 126 "lexer.l"
-{ SET_YYLLOC(); return T_lesEq; }
+{ SET_YYLLOC(); yylval.op = new std::string(yytext); return T_lesEq; }
 	YY_BREAK
 case 28:
 YY_RULE_SETUP
 #line 127 "lexer.l"
-{ SET_YYLLOC(); return T_grEq; }
+{ SET_YYLLOC(); yylval.op = new std::string(yytext); return T_grEq; }
 	YY_BREAK
 case 29:
 YY_RULE_SETUP
 #line 128 "lexer.l"
-{ SET_YYLLOC(); return T_assign; }
+{ SET_YYLLOC(); yylval.op = new std::string(yytext); return T_assign; }
 	YY_BREAK
 case 30:
 YY_RULE_SETUP
 #line 130 "lexer.l"
-{ SET_YYLLOC(); return yytext[0]; }
+{ SET_YYLLOC(); yylval.op = new std::string(yytext); return yytext[0]; }
 	YY_BREAK
 case 31:
 YY_RULE_SETUP

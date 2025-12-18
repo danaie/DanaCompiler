@@ -7,14 +7,14 @@
 
 class AST {
 public:
-    // virtual void print(std::ostream &out) const = 0;
+    virtual void print(std::ostream &out) const = 0;
     virtual ~AST() {}
 };
 
-// inline std::ostream & operator<< (std::ostream &out, const AST &ast) {
-//     ast.print(out);
-//     return out;
-// };
+inline std::ostream & operator<< (std::ostream &out, const AST &ast) {
+    ast.print(out);
+    return out;
+ };
 
 class Stmt: public AST {
 };
@@ -31,19 +31,14 @@ class LValue: public Expr {
 class Id : public LValue {
 public:
     Id(std::string* s) {
-        // if (s == nullptr) {
-        // std::cerr << "Error: Attempted to create Id with null string!" << std::endl;
-        // return;
-        // }
         var = *s;
-        std::cout << "Id run" << std::endl;
-
+        //std::cout << "Id run" << var << std::endl;
     }
     ~Id() {}
-    // virtual void print(std::ostream &out) const override {
-    //     out << "Id(" << var << ")";
-    // }
-    const std::string getName() const { return var.c_str(); }
+    virtual void print(std::ostream &out) const override {
+        out << "Id(" << var << ")";
+    }
+    const std::string getName() const { return var; }
 private:
     std::string var;
 };
@@ -51,8 +46,10 @@ private:
 class Const_int: public Expr {
 public:
     Const_int(short int n): num(n) {
-        std::cout << "Const_int run" << std::endl;
-
+        //std::cout << "Const_int run" << std::endl;
+    }
+    virtual void print(std::ostream &out) const override {
+        out << "Const_int(" << num << ")";
     }
 private:
     short int num;
@@ -61,8 +58,11 @@ private:
 class DataType: public AST {
 public:    
     DataType(bool b) : isInt(b) {
-        std::cout << "DataType run" << std::endl;
-
+        //std::cout << "DataType run" << std::endl;
+    }
+    // ~DataType() {}
+    virtual void print(std::ostream &out) const override {
+        out << "DataType(" << (isInt ? "int" : "byte") << ")";
     }
 private:
     bool isInt; //true -> int, false -> byte
@@ -71,12 +71,22 @@ private:
 class IdList : public AST {
 public:
     IdList(Id *s): ids() {ids.push_back(s);
-        std::cout << "IdList run" << std::endl;
+        //std::cout << "IdList run" << std::endl;
     }
     // ~IdList() {
     //     for (Id* i : ids) delete i;
     // }
-    void append(Id *s) {ids.push_back(s);}
+    void append(Id *s) {ids.push_back(s); }
+    virtual void print(std::ostream &out) const override {
+        out << "IdList(";
+        for (size_t i = 0; i < ids.size(); ++i) {
+            ids[i]->print(out);
+            if (i != ids.size() - 1) {
+                out << ", ";
+            }
+        }
+        out << ")";
+    }
 private:
     std::vector<Id*> ids;
 };
@@ -84,10 +94,20 @@ private:
 class ConstIntPlus: public AST {
 public:
     ConstIntPlus(Const_int n): nums() { nums.push_back(n); 
-        std::cout << "ConstIntPlus run" << std::endl;
+        //std::cout << "ConstIntPlus run" << std::endl;
     }
     // ~ConstIntPlus() { /* for (Const_int n : nums) delete n; */}
     void append(Const_int n) { nums.push_back(n); }
+    virtual void print(std::ostream &out) const override {
+        out << "ConstIntPlus(";
+        for (size_t i = 0; i < nums.size(); ++i) {
+            nums[i].print(out);
+            if (i != nums.size() - 1) {
+                out << ", ";
+            }
+        }
+        out << ")";
+    }
 private:
     std::vector<Const_int> nums;
 };
@@ -95,14 +115,22 @@ private:
 class Type: public AST {
 public:
     Type(DataType *d, ConstIntPlus *c = nullptr) : type(d), nums(c) {
-        std::cout << "Type run" << std::endl;
-
+        //std::cout << "Type run" << std::endl;
     }
     // ~Type() { delete type; delete nums; }
     
-
     DataType* getDataType() { return type; }
     ConstIntPlus* getNums() { return nums; }
+
+    virtual void print(std::ostream &out) const override {
+        out << "Type(";
+        type->print(out);
+        if (nums != nullptr) {
+            out << ", ";
+            nums->print(out);
+        }
+        out << ")";
+    }
 
 private:
     DataType *type;
@@ -112,7 +140,7 @@ private:
 class FParType: public AST {
 public:
     FParType(DataType *d, bool f, ConstIntPlus *c=nullptr): data_type(d), isRef(f), dim(c) {
-        std::cout << "FParType run" << std::endl;
+        //std::cout << "FParType run" << std::endl;
 
     }
     // fpar_type can be type
@@ -120,6 +148,16 @@ public:
         delete t;
     }
     // ~FParType() { delete data_type, delete dim;}
+    virtual void print(std::ostream &out) const override {
+        out << "FParType(";
+        data_type->print(out);
+        out << ", isRef: " << (isRef ? "true" : "false");
+        if (dim != nullptr) {
+            out << ", ";
+            dim->print(out);
+        }
+        out << ")";
+    }
 private:
     DataType *data_type;
     bool isRef;
@@ -129,10 +167,19 @@ private:
 class FParDef : public AST {
 public:
     FParDef(IdList *i, FParType *f = nullptr) : id_list(i), fpar_type(f) {
-        std::cout << "FParDef run" << std::endl;
+        //std::cout << "FParDef run" << std::endl;
 
     }
     // ~FParDef() { delete id_list; delete fpar_type; } 
+    virtual void print(std::ostream &out) const override {
+        out << "FParDef(";
+        id_list->print(out);
+        if (fpar_type != nullptr) {
+            out << ", ";
+            fpar_type->print(out);
+        }
+        out << ")";
+    }
 private:
     IdList *id_list;
     FParType *fpar_type;
@@ -141,10 +188,20 @@ private:
 class ParamSection : public AST {
 public:
     ParamSection(FParDef *f) :params() {params.push_back(f);
-        std::cout << "ParamSection run" << std::endl;
+        //std::cout << "ParamSection run" << std::endl;
     }
     // ~ParamSection() { for (FParDef* f : params) delete f; }
     void append(FParDef *f) {params.push_back(f);}
+    virtual void print(std::ostream &out) const override {
+        out << "ParamSection(";
+        for (size_t i = 0; i < params.size(); ++i) {
+            params[i]->print(out);
+            if (i != params.size() - 1) {
+                out << ", ";
+            }
+        }
+        out << ")";
+    }
 private:
     std::vector<FParDef*> params;
 };
@@ -153,17 +210,31 @@ private:
 class Header: public AST {
 public:
     Header(Id *i,DataType *d, ParamSection * p) : id(i), data_type(d), params(p) {
-        std::cout << "Header run" << std::endl;
+        //std::cout << "Header run" << std::endl;
 
     }
     Header(Id *i, ParamSection * p) : id(i), params(p) {
-        std::cout << "Header run" << std::endl;
+        //std::cout << "Header run" << std::endl;
     }
     Header(Id *i,DataType *d) : id(i), data_type(d) {
-        std::cout << "Header run" << std::endl;
+        //std::cout << "Header run" << std::endl;
     }
     Header(Id *i) : id(i) {
-        std::cout << "Header run" << std::endl;
+        //std::cout << "Header run" << std::endl;
+    }
+
+    virtual void print(std::ostream &out) const override {
+        out << "Header(";
+        id->print(out);
+        if (data_type != nullptr) {
+            out << ", ";
+            data_type->print(out);
+        }
+        if (params != nullptr) {
+            out << ", ";
+            params->print(out);
+        }
+        out << ")";
     }
     
     // ~Header() { delete id; delete data_type; delete params;}
@@ -176,7 +247,7 @@ private:
 class LocalDefPlus: public LocalDef {
 public:
     LocalDefPlus(LocalDef *l) : def_list() { def_list.push_back(l); 
-        std::cout << "LocalDefPlus run" << std::endl;
+        //std::cout << "LocalDefPlus run" << std::endl;
     }
     // ~LocalDefPlus() { 
     //     for (LocalDef *s : def_list) {
@@ -184,6 +255,16 @@ public:
     //     }
     // }
     void append(LocalDef *l) { def_list.push_back(l); }
+    virtual void print(std::ostream &out) const override {
+        out << "LocalDefPlus(";
+        for (size_t i = 0; i < def_list.size(); ++i) {
+            def_list[i]->print(out);
+            if (i != def_list.size() - 1) {
+                out << ", ";
+            }
+        }
+        out << ")";
+    }
 private:
     std::vector<LocalDef*> def_list;
 };
@@ -191,7 +272,7 @@ private:
 class Block: public Stmt {
 public:
     Block() : stmt_list() {
-        std::cout << "Block run" << std::endl;
+        //std::cout << "Block run" << std::endl;
     }
     // ~Block() {  
     //     for (Stmt *s : stmt_list) {
@@ -199,6 +280,16 @@ public:
     //     }
     // }
     void append(Stmt *s) { stmt_list.push_back(s); }
+    virtual void print(std::ostream &out) const override {
+        out << "Block(";
+        for (size_t i = 0; i < stmt_list.size(); ++i) {
+            stmt_list[i]->print(out);
+            if (i != stmt_list.size() - 1) {
+                out << ", ";
+            }
+        }
+        out << ")";
+    }
 private:
     std::vector<Stmt *> stmt_list;
 };
@@ -206,10 +297,21 @@ private:
 class FuncDef: public LocalDef {
 public:
     FuncDef(Header *h, Block *b, LocalDefPlus *l=nullptr) : head(h), local_def(l), block(b) {
-        std::cout << "FuncDef run" << std::endl;
+        //std::cout << "FuncDef run" << std::endl;
 
     }
     // ~FuncDef() { delete head; delete local_def; delete block; }
+    virtual void print(std::ostream &out) const override {
+        out << "FuncDef(";
+        head->print(out);
+        if (local_def != nullptr) {
+            out << ", ";
+            local_def->print(out);
+        }
+        out << ", ";
+        block->print(out);
+        out << ")";
+    }
 private:
     Header *head;
     LocalDefPlus *local_def;
@@ -219,10 +321,15 @@ private:
 class FuncDecl: public LocalDef {
 public:
     FuncDecl(Header *h) : head(h) {
-        std::cout << "FunDecl run" << std::endl;
+        //std::cout << "FunDecl run" << std::endl;
 
     }
     // ~FuncDecl() { delete head; }
+    virtual void print(std::ostream &out) const override {
+        out << "FuncDecl(";
+        head->print(out);
+        out << ")";
+    }
 private:
     Header *head;
 };
@@ -230,10 +337,17 @@ private:
 class VarDef: public LocalDef {
 public:
     VarDef(IdList *i, Type *t) : ids(i), type(t) {
-        std::cout << "VarDef run" << std::endl;
+        //std::cout << "VarDef run" << std::endl;
 
     }
     // ~VarDef() { delete ids; delete type; }
+    virtual void print(std::ostream &out) const override {
+        out << "VarDef(";
+        ids->print(out);
+        out << ", ";
+        type->print(out);
+        out << ")";
+    }
 private:
     IdList *ids;
     Type *type;
@@ -247,8 +361,11 @@ public:
         // std::cerr << "Error: Attempted to create String literal with null string!" << std::endl;
         // return;
         // }
-        std::cout << "Const_string run" << std::endl;
+        //std::cout << "Const_string run" << std::endl;
         str = *s;
+    }
+    virtual void print(std::ostream &out) const override {
+        out << "Const_string(" << str << ")";
     }
 private:
     std::string str;
@@ -257,10 +374,17 @@ private:
 class Array: public LValue {
 public:
     Array(LValue *lv, Expr *e) : id(lv), expr(e) {
-        std::cout << "Array run" << std::endl;
+        //std::cout << "Array run" << std::endl;
 
     }
     // ~Array() { delete id; delete expr; }
+    virtual void print(std::ostream &out) const override {
+        out << "Array(";
+        id->print(out);
+        out << ", ";
+        expr->print(out);
+        out << ")";
+    }
 private:
     LValue *id;
     Expr *expr;
@@ -269,10 +393,17 @@ private:
 class Assign: public Stmt {
 public:
     Assign(LValue* left, Expr *right): var(left), expr(right) {
-        std::cout << "Assign run" << std::endl;
+        //std::cout << "Assign run" << std::endl;
 
     }
     // ~Assign() { delete expr; delete var;}
+    virtual void print(std::ostream &out) const override {
+        out << "Assign(";
+        var->print(out);
+        out << ", ";
+        expr->print(out);
+        out << ")";
+    }
 private:
     LValue* var;
     Expr *expr;
@@ -282,7 +413,7 @@ private:
 class Elif: public AST {
 public:
     Elif() : elif_list() {
-        std::cout << "Elif run" << std::endl;
+        //std::cout << "Elif run" << std::endl;
     }
     // ~Elif() { 
     //     for (auto& p : elif_list) {
@@ -291,6 +422,18 @@ public:
     //     } 
     // }
     void append(Expr *c, Stmt *s) { elif_list.push_back(std::make_pair(c,s)); }
+    virtual void print(std::ostream &out) const override {
+        out << "Elif(";
+        for (size_t i = 0; i < elif_list.size(); ++i) {
+            elif_list[i].first->print(out);
+            out << ", ";
+            elif_list[i].second->print(out);
+            if (i != elif_list.size() - 1) {
+                out << ", ";
+            }
+        }
+        out << ")";
+    }
 private:
     std::vector<std::pair<Expr *,Stmt *>> elif_list;
 };
@@ -298,10 +441,25 @@ private:
 class If: public Stmt {
 public:
     If(Expr *c, Stmt *stmt1, Elif *stmt2 = nullptr, Stmt *stmt3= nullptr) : cond(c), stmt_if(stmt1), stmt_else(stmt3), stmt_elif(stmt2) {
-        std::cout << "If run" << std::endl;
+        //std::cout << "If run" << std::endl;
 
     }
     // ~If() { delete cond; delete stmt_if; delete stmt_elif; delete stmt_else; }
+    virtual void print(std::ostream &out) const override {
+        out << "If(";
+        cond->print(out);
+        out << ", ";
+        stmt_if->print(out);
+        if (stmt_elif != nullptr) {
+            out << ", ";
+            stmt_elif->print(out);
+        }
+        if (stmt_else != nullptr) {
+            out << ", ";
+            stmt_else->print(out);
+        }
+        out << ")";
+    }
 private:
     Expr *cond;
     Stmt *stmt_if, *stmt_else;
@@ -315,9 +473,17 @@ public:
             id = v->getName(); 
             // delete v;
         }
-        std::cout << "Loop run" << std::endl;
+        //std::cout << "Loop run" << std::endl;
        }
     // ~Loop() { delete stmt; }
+    virtual void print(std::ostream &out) const override {
+        out << "Loop(";
+        if (!id.empty()) {
+            out << "id: " << id << ", ";
+        }
+        stmt->print(out);
+        out << ")";
+    }
 private:
     std::string id;
     Stmt *stmt;
@@ -330,9 +496,16 @@ public:
             id = v->getName(); 
             // delete v;
         }
-        std::cout << "Break run" << std::endl;
+        //std::cout << "Break run" << std::endl;
     }
     ~Break() {}
+    virtual void print(std::ostream &out) const override {
+        out << "Break(";
+        if (!id.empty()) {
+            out << "id: " << id;
+        }
+        out << ")";
+    }
 private:
     std::string id;
 };
@@ -344,9 +517,16 @@ public:
             id = v->getName(); 
             // delete v;
         }
-        std::cout << "Continue run" << std::endl;
+        //std::cout << "Continue run" << std::endl;
     }
     ~Continue() {}
+    virtual void print(std::ostream &out) const override {
+        out << "Continue(";
+        if (!id.empty()) {
+            out << "id: " << id;
+        }
+        out << ")";
+    }
 private:
     std::string id;
 };
@@ -354,23 +534,34 @@ private:
 class Skip: public Stmt {
 public:
     Skip() {
-        std::cout << "Skip run" << std::endl;
+        //std::cout << "Skip run" << std::endl;
+    }
+    virtual void print(std::ostream &out) const override {
+        out << "Skip()";
     }
 };
 
 class Exit: public Stmt {
 public:    
     Exit() {
-        std::cout << "Exit run" << std::endl;
+        //std::cout << "Exit run" << std::endl;
+    }
+    virtual void print(std::ostream &out) const override {
+        out << "Exit()";
     }
 };
 
 class Return: public Stmt {
 public:
     Return(Expr *e) : expr(e) {
-        std::cout << "Return run" << std::endl;
+        //std::cout << "Return run" << std::endl;
     }
     // ~Return() {delete expr;}
+    virtual void print(std::ostream &out) const override {
+        out << "Return(";
+        expr->print(out);
+        out << ")";
+    }
 private:
     Expr *expr;
 };
@@ -378,7 +569,7 @@ private:
 class CommaExpr: public Expr {
 public:
     CommaExpr(Expr *e) : v() { v.push_back(e); 
-        std::cout << "CommaExpr run" << std::endl;
+        //std::cout << "CommaExpr run" << std::endl;
     }
     // ~CommaExpr() {
     //     for (Expr *s : v) {
@@ -386,6 +577,16 @@ public:
     //     }
     // }
     void append (Expr *e) {v.push_back(e);}
+    virtual void print(std::ostream &out) const override {
+        out << "CommaExpr(";
+        for (size_t i = 0; i < v.size(); ++i) {
+            v[i]->print(out);
+            if (i != v.size() - 1) {
+                out << ", ";
+            }
+        }
+        out << ")";
+    }
 private:
     std::vector<Expr*> v;
 };
@@ -396,9 +597,18 @@ public:
     ProCall(Id* i, CommaExpr *e = nullptr) : expr(e) {
         this->id = i->getName(); 
         // delete i; 
-        std::cout << "ProCall run" << std::endl;
+        //std::cout << "ProCall run" << std::endl;
     }
     // ~ProCall() { delete expr; }
+    virtual void print(std::ostream &out) const override {
+        out << "ProCall(";
+        out << "id: " << id;
+        if (expr != nullptr) {
+            out << ", ";
+            expr->print(out);
+        }
+        out << ")";
+    }
 private:
     std::string id;
     CommaExpr *expr;
@@ -407,7 +617,10 @@ private:
 class Const_char: public Expr {
 public:
     Const_char(unsigned char c): ch(c) {
-        std::cout << "Const_char run" << std::endl;
+        //std::cout << "Const_char run" << std::endl;
+    }
+    virtual void print(std::ostream &out) const override {
+        out << "Const_char(" << ch << ")";
     }
 private:
     unsigned char ch;
@@ -416,16 +629,26 @@ private:
 class ConstBool: public Expr {
 public:
     ConstBool(bool s) : b(s) {
-        std::cout << "ConstBool run" << std::endl;
+        //std::cout << "ConstBool run" << std::endl;
     }
+    virtual void print(std::ostream &out) const override {
+        out << "ConstBool(" << (b ? "true" : "false") << ")";
+    }   
 private:
     bool b;
 };
 
 class BinOp: public Expr {
 public:
-    BinOp(Expr *l, char* o, Expr *r) : left(l), right(r), op(o) {
-        std::cout << "BinOp run" << std::endl;
+    BinOp(Expr *l, std::string* o, Expr *r) : left(l), right(r), op(*o) {
+        //std::cout << "BinOp run:" << op <<std::endl;
+    }
+    virtual void print(std::ostream &out) const override {
+        out << "BinOp(";
+        left->print(out);
+        out << ", op: " << op << ", ";
+        right->print(out);
+        out << ")";
     }
     // ~BinOp() { delete left; delete right; }
 private:
@@ -435,8 +658,14 @@ private:
 
 class UnOp: public Expr {
 public:
-    UnOp(char *o, Expr *e) :  expr(e), op(o) {
-        std::cout << "UnOp run" << std::endl;
+    UnOp(std::string* o, Expr *e) :  expr(e), op(*o) {
+        //std::cout << "UnOp run:" << op << std::endl;
+    }
+    virtual void print(std::ostream &out) const override {
+        out << "UnOp(";
+        out << "op: " << op << ", ";
+        expr->print(out);
+        out << ")";
     }
     // ~UnOp() { delete expr;  }
 private:
@@ -452,7 +681,16 @@ public:
             this->id = i->getName();
             // delete i;
         }
-        std::cout << "FunCall run" << std::endl;
+        ////std::cout << "FunCall run" << std::endl;
+    }
+    virtual void print(std::ostream &out) const override {
+        out << "FunCall(";
+        out << "id: " << id;
+        if (expr != nullptr) {
+            out << ", ";
+            expr->print(out);
+        }
+        out << ")";
     }
     // ~FunCall() { delete expr; }
 private:

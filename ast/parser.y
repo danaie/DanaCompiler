@@ -46,6 +46,7 @@ extern char *yytext;
     #include "ast.hpp"
 }
 
+
 %union {
     Stmt *stmt;
     Expr *expr;
@@ -54,7 +55,7 @@ extern char *yytext;
     Id *id;
     short int num_int;
     unsigned char char_byte;
-    char* op;
+    std::string* op;
     IdList *idList;
     Type *type;
     Header *header;
@@ -114,7 +115,7 @@ extern char *yytext;
 %%
 
 program:
-    func_def   
+    func_def { std::cout << "AST: " << *$1 << std::endl; }
 ;
 
 func_def:
