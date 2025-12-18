@@ -34,7 +34,7 @@ public:
         var = *s;
         //std::cout << "Id run" << var << std::endl;
     }
-    ~Id() {}
+    ~Id() { /* delete &var; */ }
     virtual void print(std::ostream &out) const override {
         out << "Id(" << var << ")";
     }
@@ -48,6 +48,7 @@ public:
     Const_int(short int n): num(n) {
         //std::cout << "Const_int run" << std::endl;
     }
+    ~Const_int() {}
     virtual void print(std::ostream &out) const override {
         out << "Const_int(" << num << ")";
     }
@@ -60,7 +61,7 @@ public:
     DataType(bool b) : isInt(b) {
         //std::cout << "DataType run" << std::endl;
     }
-    // ~DataType() {}
+    ~DataType() {}
     virtual void print(std::ostream &out) const override {
         out << "DataType(" << (isInt ? "int" : "byte") << ")";
     }
@@ -73,9 +74,9 @@ public:
     IdList(Id *s): ids() {ids.push_back(s);
         //std::cout << "IdList run" << std::endl;
     }
-    // ~IdList() {
-    //     for (Id* i : ids) delete i;
-    // }
+    ~IdList() {
+        for (Id* i : ids) delete i;
+    }
     void append(Id *s) {ids.push_back(s); }
     virtual void print(std::ostream &out) const override {
         out << "IdList(";
@@ -96,7 +97,7 @@ public:
     ConstIntPlus(Const_int n): nums() { nums.push_back(n); 
         //std::cout << "ConstIntPlus run" << std::endl;
     }
-    // ~ConstIntPlus() { /* for (Const_int n : nums) delete n; */}
+    ~ConstIntPlus() { /* for (Const_int n : nums) delete n; */}
     void append(Const_int n) { nums.push_back(n); }
     virtual void print(std::ostream &out) const override {
         out << "ConstIntPlus(";
@@ -117,7 +118,10 @@ public:
     Type(DataType *d, ConstIntPlus *c = nullptr) : type(d), nums(c) {
         //std::cout << "Type run" << std::endl;
     }
-    // ~Type() { delete type; delete nums; }
+    ~Type() { 
+        delete type;
+        delete nums; 
+    }
     
     DataType* getDataType() { return type; }
     ConstIntPlus* getNums() { return nums; }
@@ -145,7 +149,7 @@ public:
     }
     // fpar_type can be type
     FParType(Type *t) : data_type(t->getDataType()), isRef(false), dim(t->getNums()) {
-        delete t;
+        //delete t;
     }
     // ~FParType() { delete data_type, delete dim;}
     virtual void print(std::ostream &out) const override {
@@ -170,7 +174,7 @@ public:
         //std::cout << "FParDef run" << std::endl;
 
     }
-    // ~FParDef() { delete id_list; delete fpar_type; } 
+    ~FParDef() { delete id_list; delete fpar_type; } 
     virtual void print(std::ostream &out) const override {
         out << "FParDef(";
         id_list->print(out);
@@ -190,7 +194,7 @@ public:
     ParamSection(FParDef *f) :params() {params.push_back(f);
         //std::cout << "ParamSection run" << std::endl;
     }
-    // ~ParamSection() { for (FParDef* f : params) delete f; }
+    ~ParamSection() { for (FParDef* f : params) delete f; }
     void append(FParDef *f) {params.push_back(f);}
     virtual void print(std::ostream &out) const override {
         out << "ParamSection(";
@@ -237,7 +241,7 @@ public:
         out << ")";
     }
     
-    // ~Header() { delete id; delete data_type; delete params;}
+    ~Header() { delete id; delete data_type; delete params;}
 private:
     Id *id;
     DataType *data_type = nullptr;
@@ -249,11 +253,11 @@ public:
     LocalDefPlus(LocalDef *l) : def_list() { def_list.push_back(l); 
         //std::cout << "LocalDefPlus run" << std::endl;
     }
-    // ~LocalDefPlus() { 
-    //     for (LocalDef *s : def_list) {
-    //         delete s;
-    //     }
-    // }
+    ~LocalDefPlus() { 
+        for (LocalDef *s : def_list) {
+            delete s;
+        }
+    }
     void append(LocalDef *l) { def_list.push_back(l); }
     virtual void print(std::ostream &out) const override {
         out << "LocalDefPlus(";
@@ -274,11 +278,11 @@ public:
     Block() : stmt_list() {
         //std::cout << "Block run" << std::endl;
     }
-    // ~Block() {  
-    //     for (Stmt *s : stmt_list) {
-    //         delete s;
-    //     }
-    // }
+    ~Block() {  
+        for (Stmt *s : stmt_list) {
+            delete s;
+        }
+    }
     void append(Stmt *s) { stmt_list.push_back(s); }
     virtual void print(std::ostream &out) const override {
         out << "Block(";
@@ -300,7 +304,7 @@ public:
         //std::cout << "FuncDef run" << std::endl;
 
     }
-    // ~FuncDef() { delete head; delete local_def; delete block; }
+    ~FuncDef() { delete head; delete local_def; delete block; }
     virtual void print(std::ostream &out) const override {
         out << "FuncDef(";
         head->print(out);
@@ -324,7 +328,7 @@ public:
         //std::cout << "FunDecl run" << std::endl;
 
     }
-    // ~FuncDecl() { delete head; }
+    ~FuncDecl() { delete head; }
     virtual void print(std::ostream &out) const override {
         out << "FuncDecl(";
         head->print(out);
@@ -340,7 +344,7 @@ public:
         //std::cout << "VarDef run" << std::endl;
 
     }
-    // ~VarDef() { delete ids; delete type; }
+    ~VarDef() { delete ids; delete type; }
     virtual void print(std::ostream &out) const override {
         out << "VarDef(";
         ids->print(out);
@@ -377,7 +381,7 @@ public:
         //std::cout << "Array run" << std::endl;
 
     }
-    // ~Array() { delete id; delete expr; }
+    ~Array() { delete id; delete expr; }
     virtual void print(std::ostream &out) const override {
         out << "Array(";
         id->print(out);
@@ -396,7 +400,7 @@ public:
         //std::cout << "Assign run" << std::endl;
 
     }
-    // ~Assign() { delete expr; delete var;}
+    ~Assign() { delete expr; delete var;}
     virtual void print(std::ostream &out) const override {
         out << "Assign(";
         var->print(out);
@@ -415,12 +419,12 @@ public:
     Elif() : elif_list() {
         //std::cout << "Elif run" << std::endl;
     }
-    // ~Elif() { 
-    //     for (auto& p : elif_list) {
-    //         delete p.first;   
-    //         delete p.second;
-    //     } 
-    // }
+    ~Elif() { 
+        for (auto& p : elif_list) {
+            delete p.first;   
+            delete p.second;
+        } 
+    }
     void append(Expr *c, Stmt *s) { elif_list.push_back(std::make_pair(c,s)); }
     virtual void print(std::ostream &out) const override {
         out << "Elif(";
@@ -444,7 +448,7 @@ public:
         //std::cout << "If run" << std::endl;
 
     }
-    // ~If() { delete cond; delete stmt_if; delete stmt_elif; delete stmt_else; }
+    ~If() { delete cond; delete stmt_if; delete stmt_elif; delete stmt_else; }
     virtual void print(std::ostream &out) const override {
         out << "If(";
         cond->print(out);
@@ -475,7 +479,7 @@ public:
         }
         //std::cout << "Loop run" << std::endl;
        }
-    // ~Loop() { delete stmt; }
+    ~Loop() { delete stmt; }
     virtual void print(std::ostream &out) const override {
         out << "Loop(";
         if (!id.empty()) {
@@ -556,7 +560,7 @@ public:
     Return(Expr *e) : expr(e) {
         //std::cout << "Return run" << std::endl;
     }
-    // ~Return() {delete expr;}
+    ~Return() {delete expr;}
     virtual void print(std::ostream &out) const override {
         out << "Return(";
         expr->print(out);
@@ -571,11 +575,11 @@ public:
     CommaExpr(Expr *e) : v() { v.push_back(e); 
         //std::cout << "CommaExpr run" << std::endl;
     }
-    // ~CommaExpr() {
-    //     for (Expr *s : v) {
-    //         delete s;
-    //     }
-    // }
+    ~CommaExpr() {
+        for (Expr *s : v) {
+            delete s;
+        }
+    }
     void append (Expr *e) {v.push_back(e);}
     virtual void print(std::ostream &out) const override {
         out << "CommaExpr(";
@@ -599,7 +603,7 @@ public:
         // delete i; 
         //std::cout << "ProCall run" << std::endl;
     }
-    // ~ProCall() { delete expr; }
+    ~ProCall() { delete expr; }
     virtual void print(std::ostream &out) const override {
         out << "ProCall(";
         out << "id: " << id;
@@ -650,7 +654,7 @@ public:
         right->print(out);
         out << ")";
     }
-    // ~BinOp() { delete left; delete right; }
+    ~BinOp() { delete left; delete right; }
 private:
     Expr *left, *right;
     std::string op;
@@ -667,7 +671,7 @@ public:
         expr->print(out);
         out << ")";
     }
-    // ~UnOp() { delete expr;  }
+    ~UnOp() { delete expr;  }
 private:
     Expr *expr;
     std::string op;
@@ -679,9 +683,9 @@ public:
     FunCall(Id* i, CommaExpr *e = nullptr) : expr(e) {
         if (i != nullptr) {
             this->id = i->getName();
-            // delete i;
+                delete i;
         }
-        ////std::cout << "FunCall run" << std::endl;
+        //std::cout << "FunCall run" << std::endl;
     }
     virtual void print(std::ostream &out) const override {
         out << "FunCall(";
@@ -692,7 +696,7 @@ public:
         }
         out << ")";
     }
-    // ~FunCall() { delete expr; }
+    ~FunCall() { delete expr; }
 private:
     std::string id;
     CommaExpr *expr;

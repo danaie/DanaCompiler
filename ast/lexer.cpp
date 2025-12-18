@@ -1064,37 +1064,37 @@ YY_RULE_SETUP
 	YY_BREAK
 case 30:
 YY_RULE_SETUP
-#line 130 "lexer.l"
+#line 129 "lexer.l"
 { SET_YYLLOC(); yylval.op = new std::string(yytext); return yytext[0]; }
 	YY_BREAK
 case 31:
 YY_RULE_SETUP
-#line 132 "lexer.l"
+#line 131 "lexer.l"
 { SET_YYLLOC(); yylval.num_int = (short int)atoi(yytext); return T_const_int; }
 	YY_BREAK
 case 32:
 YY_RULE_SETUP
-#line 134 "lexer.l"
+#line 133 "lexer.l"
 { SET_YYLLOC(); yylval.id = new Id(new std::string(yytext)); return T_id; }
 	YY_BREAK
 case 33:
 YY_RULE_SETUP
-#line 136 "lexer.l"
+#line 135 "lexer.l"
 { /* comment until end of line */ }
 	YY_BREAK
 case 34:
 YY_RULE_SETUP
-#line 138 "lexer.l"
+#line 137 "lexer.l"
 { comment_depth = 1; BEGIN(COMMENT); }
 	YY_BREAK
 case 35:
 YY_RULE_SETUP
-#line 140 "lexer.l"
+#line 139 "lexer.l"
 { comment_depth++; }
 	YY_BREAK
 case 36:
 YY_RULE_SETUP
-#line 141 "lexer.l"
+#line 140 "lexer.l"
 {
                     comment_depth--;
                     if (comment_depth == 0) BEGIN(INITIAL);
@@ -1103,11 +1103,11 @@ YY_RULE_SETUP
 case 37:
 /* rule 37 can match eol */
 YY_RULE_SETUP
-#line 145 "lexer.l"
+#line 144 "lexer.l"
 { lineno++; colno = 1; }
 	YY_BREAK
 case YY_STATE_EOF(COMMENT):
-#line 146 "lexer.l"
+#line 145 "lexer.l"
 {
                     snprintf(error_msg, sizeof(error_msg),
                              "Error: Unfinished comment at line %d", lineno);
@@ -1116,24 +1116,24 @@ case YY_STATE_EOF(COMMENT):
 	YY_BREAK
 case 38:
 YY_RULE_SETUP
-#line 151 "lexer.l"
+#line 150 "lexer.l"
 { /* consume comment content */ }
 	YY_BREAK
 case 39:
 /* rule 39 can match eol */
 YY_RULE_SETUP
-#line 153 "lexer.l"
+#line 152 "lexer.l"
 { lineno++; colno = 1; white_counter = 0; }
 	YY_BREAK
 case 40:
 /* rule 40 can match eol */
 YY_RULE_SETUP
-#line 154 "lexer.l"
+#line 153 "lexer.l"
 { lineno++; colno = 1; white_counter = 0; }
 	YY_BREAK
 case 41:
 YY_RULE_SETUP
-#line 157 "lexer.l"
+#line 156 "lexer.l"
 {
                 white_counter = 0;
                 for (int i = 0; i < yyleng; i++) {
@@ -1158,25 +1158,25 @@ YY_RULE_SETUP
 	YY_BREAK
 case 42:
 YY_RULE_SETUP
-#line 180 "lexer.l"
+#line 179 "lexer.l"
 { colno += yyleng; /* skip whitespace */ }
 	YY_BREAK
 case 43:
 /* rule 43 can match eol */
 YY_RULE_SETUP
-#line 182 "lexer.l"
+#line 181 "lexer.l"
 { SET_YYLLOC(); yylval.char_byte = yytext[1]; return T_const_char; }
 	YY_BREAK
 case 44:
 /* rule 44 can match eol */
 YY_RULE_SETUP
-#line 183 "lexer.l"
+#line 182 "lexer.l"
 { SET_YYLLOC(); yylval.var = new std::string(yytext); return T_string_literal; }
 	YY_BREAK
 case 45:
 /* rule 45 can match eol */
 YY_RULE_SETUP
-#line 185 "lexer.l"
+#line 184 "lexer.l"
 {
                     snprintf(error_msg, sizeof(error_msg),
                              "Error: Multiline string not allowed at line %d", lineno);
@@ -1186,7 +1186,7 @@ YY_RULE_SETUP
 case 46:
 /* rule 46 can match eol */
 YY_RULE_SETUP
-#line 191 "lexer.l"
+#line 190 "lexer.l"
 {
                     snprintf(error_msg, sizeof(error_msg),
                              "Error: Invalid character literal at line %d", lineno);
@@ -1194,7 +1194,7 @@ YY_RULE_SETUP
                 }
 	YY_BREAK
 case YY_STATE_EOF(INITIAL):
-#line 197 "lexer.l"
+#line 196 "lexer.l"
 {
                 if (pending_autoends > 0) {
                     pending_autoends--;
@@ -1215,7 +1215,7 @@ case YY_STATE_EOF(INITIAL):
 	YY_BREAK
 case 47:
 YY_RULE_SETUP
-#line 217 "lexer.l"
+#line 216 "lexer.l"
 {
                     snprintf(error_msg, sizeof(error_msg),
                              "Error: Illegal character '%c' at line %d, column %d",
@@ -1225,7 +1225,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 48:
 YY_RULE_SETUP
-#line 224 "lexer.l"
+#line 223 "lexer.l"
 YY_FATAL_ERROR( "flex scanner jammed" );
 	YY_BREAK
 #line 1232 "lexer.cpp"
@@ -2234,7 +2234,7 @@ void yyfree (void * ptr )
 
 #define YYTABLES_NAME "yytables"
 
-#line 224 "lexer.l"
+#line 223 "lexer.l"
 
 
 
