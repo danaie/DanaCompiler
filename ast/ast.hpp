@@ -30,15 +30,20 @@ class LValue: public Expr {
 
 class Id : public LValue {
 public:
-    Id(char* s) {
-        if (s == nullptr) {
-        std::cerr << "Error: Attempted to create Id with null string!" << std::endl;
-        return;
-        }
-        var = s;
+    Id(std::string* s) {
+        // if (s == nullptr) {
+        // std::cerr << "Error: Attempted to create Id with null string!" << std::endl;
+        // return;
+        // }
+        var = *s;
+        std::cout << "Id run" << std::endl;
+
     }
     ~Id() {}
-    const char* getName() const { return var.c_str(); }
+    // virtual void print(std::ostream &out) const override {
+    //     out << "Id(" << var << ")";
+    // }
+    const std::string getName() const { return var.c_str(); }
 private:
     std::string var;
 };
@@ -161,7 +166,10 @@ private:
 
 class FuncDef: public LocalDef {
 public:
-    FuncDef(Header *h, Block *b, LocalDefPlus *l=nullptr) : head(h), local_def(l), block(b) {}
+    FuncDef(Header *h, Block *b, LocalDefPlus *l=nullptr) : head(h), local_def(l), block(b) {
+        std::cout << "FuncDef run" << std::endl;
+
+    }
     ~FuncDef() { delete head; delete local_def; delete block; }
 private:
     Header *head;
@@ -189,7 +197,14 @@ private:
 
 class Const_string: public LValue {
 public:
-    Const_string(char* s) : str(s) {}
+    Const_string(std::string *s) {
+        // if (s == nullptr) {
+        // std::cerr << "Error: Attempted to create String literal with null string!" << std::endl;
+        // return;
+        // }
+        std::cout << "Const_string run" << std::endl;
+        str = *s;
+    }
 private:
     std::string str;
 };

@@ -50,7 +50,7 @@ extern char *yytext;
     Stmt *stmt;
     Expr *expr;
     Block *block;
-    char* var;
+    std::string* var;
     Id *id;
     short int num_int;
     unsigned char char_byte;
