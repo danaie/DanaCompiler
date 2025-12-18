@@ -128,9 +128,9 @@ if (pending_autoends > 0) {
 
 {OP}            { SET_YYLLOC(); return yytext[0]; }
 
-{D}+            { SET_YYLLOC(); return T_const_int; }
+{D}+            { SET_YYLLOC(); yylval.num_int = (short int)atoi(yytext); return T_const_int; }
 
-{L}({L}|{D}|_)* { SET_YYLLOC(); return T_id; }
+{L}({L}|{D}|_)* { SET_YYLLOC(); yylval.id = new Id(new std::string(yytext)); return T_id; }
 
 #.*             { /* comment until end of line */ }
 
@@ -178,8 +178,8 @@ if (pending_autoends > 0) {
 
 {W}+            { colno += yyleng; /* skip whitespace */ }
 
-'([^\'\\]|(\\x{HEX}{HEX})|\\0|\\'|\\\"|\\\\|\\n|\\t)'  { SET_YYLLOC(); return T_const_char; }
-\"([^\"\\]|(\\x{HEX}{HEX})|\\0|\\'|\\\"|\\\\|\\n|\\t)*\"  { SET_YYLLOC(); return T_string_literal; }
+'([^\'\\]|(\\x{HEX}{HEX})|\\0|\\'|\\\"|\\\\|\\n|\\t)'  { SET_YYLLOC(); yylval.char_byte = yytext[1]; return T_const_char; }
+\"([^\"\\]|(\\x{HEX}{HEX})|\\0|\\'|\\\"|\\\\|\\n|\\t)*\"  { SET_YYLLOC(); yylval.var = new std::string(yytext); return T_string_literal; }
 
 \"[^\"]*\n      {
                     snprintf(error_msg, sizeof(error_msg),

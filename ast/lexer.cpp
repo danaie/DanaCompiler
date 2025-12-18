@@ -1070,12 +1070,12 @@ YY_RULE_SETUP
 case 31:
 YY_RULE_SETUP
 #line 132 "lexer.l"
-{ SET_YYLLOC(); return T_const_int; }
+{ SET_YYLLOC(); yylval.num_int = (short int)atoi(yytext); return T_const_int; }
 	YY_BREAK
 case 32:
 YY_RULE_SETUP
 #line 134 "lexer.l"
-{ SET_YYLLOC(); return T_id; }
+{ SET_YYLLOC(); yylval.id = new Id(new std::string(yytext)); return T_id; }
 	YY_BREAK
 case 33:
 YY_RULE_SETUP
@@ -1165,13 +1165,13 @@ case 43:
 /* rule 43 can match eol */
 YY_RULE_SETUP
 #line 182 "lexer.l"
-{ SET_YYLLOC(); return T_const_char; }
+{ SET_YYLLOC(); yylval.char_byte = yytext[1]; return T_const_char; }
 	YY_BREAK
 case 44:
 /* rule 44 can match eol */
 YY_RULE_SETUP
 #line 183 "lexer.l"
-{ SET_YYLLOC(); return T_string_literal; }
+{ SET_YYLLOC(); yylval.var = new std::string(yytext); return T_string_literal; }
 	YY_BREAK
 case 45:
 /* rule 45 can match eol */
