@@ -888,7 +888,7 @@ do_action:	/* This label is used only to access EOF actions. */
 case 1:
 YY_RULE_SETUP
 #line 57 "lexer.l"
-{ SET_YYLLOC(); return T_and; }
+{ SET_YYLLOC(); yylval.op[0] ='&'; yylval.op[1] = '&'; return T_and; }
 	YY_BREAK
 case 2:
 YY_RULE_SETUP
@@ -1010,12 +1010,12 @@ YY_RULE_SETUP
 case 19:
 YY_RULE_SETUP
 #line 117 "lexer.l"
-{ SET_YYLLOC(); return T_not; }
+{ SET_YYLLOC(); yylval.op[0] ='!'; yylval.op[1] = '='; return T_not; }
 	YY_BREAK
 case 20:
 YY_RULE_SETUP
 #line 118 "lexer.l"
-{ SET_YYLLOC(); return T_or; }
+{ SET_YYLLOC(); yylval.op[0] ='|'; yylval.op[1] = '|'; return T_or; }
 	YY_BREAK
 case 21:
 YY_RULE_SETUP

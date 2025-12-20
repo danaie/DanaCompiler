@@ -84,9 +84,9 @@ extern char *yytext;
 %token T_autoend
 
 
-%left<op> "or"
-%left<op> "and"
-%nonassoc<op> "not" 
+%left<op> T_or
+%left<op> T_and
+%nonassoc<op> T_not 
 %nonassoc<op> '=' T_neq '<' '>' T_lesEq T_grEq 
 %left<op> '+' '-' '|'
 %left<op> '*' '/' '%' '&'
@@ -262,9 +262,9 @@ expr:
 cond:
     expr            { $$ = $1; }
 |   '(' cond ')'    { $$ = $2; }
-|   "not" cond      { $$ = new UnOp($1,$2); }
-|   cond "and" cond { $$ = new BinOp($1,$2,$3); }
-|   cond "or" cond  { $$ = new BinOp($1,$2,$3); }
+|   T_not cond      { $$ = new UnOp($1,$2); }
+|   cond T_and cond { $$ = new BinOp($1,$2,$3); }
+|   cond T_or cond  { $$ = new BinOp($1,$2,$3); }
 |   expr '=' expr   { $$ = new BinOp($1,$2,$3); }
 |   expr T_neq expr { $$ = new BinOp($1,$2,$3); }
 |   expr '<' expr   { $$ = new BinOp($1,$2,$3); }

@@ -53,7 +53,7 @@ if (pending_autoends > 0) {
 %}
 
 
-"and"           { SET_YYLLOC(); return T_and; }
+"and"           { SET_YYLLOC(); yylval.op[0] ='&'; yylval.op[1] = '&'; return T_and; }
 "as"            { SET_YYLLOC(); return T_as; }
 ^{W}*"begin"    { SET_YYLLOC(); 
                   // printf("line %d pop driver wh_c %d\n",lineno, drivers.top());
@@ -113,8 +113,8 @@ if (pending_autoends > 0) {
                   // printf("line %d pushed driver loop wh_c %d\n",lineno, white_counter); 
                   return T_loop; }
                   
-"not"           { SET_YYLLOC(); return T_not; }
-"or"            { SET_YYLLOC(); return T_or; }
+"not"           { SET_YYLLOC(); yylval.op[0] ='!'; yylval.op[1] = '='; return T_not; }
+"or"            { SET_YYLLOC(); yylval.op[0] ='|'; yylval.op[1] = '|'; return T_or; }
 "ref"           { SET_YYLLOC(); return T_ref; }
 "return"        { SET_YYLLOC(); return T_return; }
 "skip"          { SET_YYLLOC(); return T_skip; }

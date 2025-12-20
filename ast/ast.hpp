@@ -17,9 +17,13 @@ inline std::ostream & operator<< (std::ostream &out, const AST &ast) {
  };
 
 class Stmt: public AST {
+public:
+    virtual void run() const = 0;
 };
 
 class Expr: public AST {
+public:
+    virtual short int eval() const = 0;
 };
 
 class LocalDef: public AST {
@@ -646,10 +650,45 @@ class BinOp: public Expr {
 public:
     BinOp(Expr *l, char o[2], Expr *r) : left(l), right(r) {
         op[0] = o[0];
-        // if (op[1] != 'n') 
         op[1] = o[1];
         //std::cout << "BinOp run:" << op <<std::endl;
     }
+
+    virtual short int eval() const override {
+        if (op[0] == '+' && op[1] == '\0') 
+                return left->eval() + right->eval();
+        else if (op[0] == '-' && op[1] == '\0')
+                return left->eval() - right->eval();
+        else if (op[0] == '*' && op[1] == '\0')
+                return left->eval() * right->eval();
+        else if (op[0] == '/' && op[1] == '\0')
+                return left->eval() / right->eval();
+        else if (op[0] == '%' && op[1] == '\0')
+                return left->eval() % right->eval();
+        else if (op[0] == '=' && op[1] == '=')
+                return left->eval() == right->eval();
+        else if (op[0] == '<' && op[1] == '>')
+                return left->eval() != right->eval();
+        else if (op[0] == '<' && op[1] == '\0')
+                return left->eval() < right->eval();
+        else if (op[0] == '<' && op[1] == '=')
+                return left->eval() <= right->eval();
+        else if (op[0] == '>' && op[1] == '\0')
+                return left->eval() > right->eval();
+        else if (op[0] == '>' && op[1] == '=')
+                return left->eval() >= right->eval();
+        else if (op[0] == '&' && op[1] == '\0')
+                return left->eval() & right->eval();
+        else if (op[0] == '|' && op[1] == '\0')
+                return left->eval() | right->eval();
+        else if (op[0] == '&' && op[1] == '&')
+                return left->eval() && right->eval();
+        else if (op[0] == '|' && op[1] == '|')
+                return left->eval() || right->eval();
+        else {
+                throw std::runtime_error("Unknown binary operator");
+        }
+    } 
     virtual void print(std::ostream &out) const override {
         out << "BinOp(";
         left->print(out);
@@ -675,6 +714,15 @@ public:
         out << "op: " << op << ", ";
         expr->print(out);
         out << ")";
+    }
+    virtual short int eval() const override {
+        if (op[0] == '-' && op[1] == '\0')
+                return - expr->eval();
+        else if (op[0] == '!')
+                return ! expr->eval();
+        else {
+                throw std::runtime_error("Unknown unary operator");
+        }
     }
     ~UnOp() { delete expr;  }
 private:
