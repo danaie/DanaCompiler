@@ -644,7 +644,10 @@ private:
 
 class BinOp: public Expr {
 public:
-    BinOp(Expr *l, std::string* o, Expr *r) : left(l), right(r), op(*o) {
+    BinOp(Expr *l, char o[2], Expr *r) : left(l), right(r) {
+        op[0] = o[0];
+        // if (op[1] != 'n') 
+        op[1] = o[1];
         //std::cout << "BinOp run:" << op <<std::endl;
     }
     virtual void print(std::ostream &out) const override {
@@ -657,12 +660,14 @@ public:
     ~BinOp() { delete left; delete right; }
 private:
     Expr *left, *right;
-    std::string op;
+    char op[2];
 };
 
 class UnOp: public Expr {
 public:
-    UnOp(std::string* o, Expr *e) :  expr(e), op(*o) {
+    UnOp(char o[2], Expr *e) :  expr(e){
+        op[0] = o[0];
+        op[1] = o[1];
         //std::cout << "UnOp run:" << op << std::endl;
     }
     virtual void print(std::ostream &out) const override {
@@ -674,7 +679,7 @@ public:
     ~UnOp() { delete expr;  }
 private:
     Expr *expr;
-    std::string op;
+    char op[2];
 };
 
 class FunCall: public Expr {

@@ -114,7 +114,7 @@ union YYSTYPE
     Id *id;
     short int num_int;
     unsigned char char_byte;
-    std::string* op;
+    char op[2];
     IdList *idList;
     Type *type;
     Header *header;

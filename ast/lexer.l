@@ -121,11 +121,11 @@ if (pending_autoends > 0) {
 "true"          { SET_YYLLOC(); return T_true; }
 "var"           { SET_YYLLOC(); return T_var; }
 
-"<>"            { SET_YYLLOC(); yylval.op = new std::string(yytext); return T_neq; }
-"<="            { SET_YYLLOC(); yylval.op = new std::string(yytext); return T_lesEq; }
-">="            { SET_YYLLOC(); yylval.op = new std::string(yytext); return T_grEq; }
-":="            { SET_YYLLOC(); yylval.op = new std::string(yytext); return T_assign; }
-{OP}            { SET_YYLLOC(); yylval.op = new std::string(yytext); return yytext[0]; }
+"<>"            { SET_YYLLOC(); yylval.op[0] =yytext[0];yylval.op[1] =yytext[1];  return T_neq; }
+"<="            { SET_YYLLOC(); yylval.op[0] =yytext[0];yylval.op[1] =yytext[1]; return T_lesEq; }
+">="            { SET_YYLLOC(); yylval.op[0] =yytext[0];yylval.op[1] =yytext[1]; return T_grEq; }
+":="            { SET_YYLLOC(); yylval.op[0] =yytext[0];yylval.op[1] =yytext[1]; return T_assign; }
+{OP}            { SET_YYLLOC(); yylval.op[0] =yytext[0];yylval.op[1] = '\0'; return yytext[0]; }
 
 {D}+            { SET_YYLLOC(); yylval.num_int = (short int)atoi(yytext); return T_const_int; }
 
