@@ -45,13 +45,14 @@
 extern int yydebug;
 #endif
 /* "%code requires" blocks.  */
-#line 43 "parser.y"
+#line 44 "parser.y"
 
     #include <string>
     #include <vector>
     #include "ast.hpp"
+    #include "symbol.hpp"
 
-#line 55 "parser.hpp"
+#line 56 "parser.hpp"
 
 /* Token kinds.  */
 #ifndef YYTOKENTYPE
@@ -105,7 +106,7 @@ extern int yydebug;
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 union YYSTYPE
 {
-#line 50 "parser.y"
+#line 52 "parser.y"
 
     Stmt *stmt;
     Expr *expr;
@@ -125,12 +126,12 @@ union YYSTYPE
     CommaExpr *comma_expr;
     LocalDefPlus *localDefPlus;
     ParamSection *param_section;
-    DataType *dataType;
+    DataType dataType;
     FParType *fParType;
     ConstIntPlus *intConstPlus;
     LValue* lValue;
 
-#line 134 "parser.hpp"
+#line 135 "parser.hpp"
 
 };
 typedef union YYSTYPE YYSTYPE;

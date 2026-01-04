@@ -4,6 +4,7 @@
 #include <string>
 #include "lexer.hpp"
 #include "ast.hpp"
+#include "symbol.hpp"
 
 extern int lineno;
 extern char *yytext;
@@ -44,6 +45,7 @@ extern char *yytext;
     #include <string>
     #include <vector>
     #include "ast.hpp"
+    #include "symbol.hpp"
 }
 
 
@@ -66,7 +68,7 @@ extern char *yytext;
     CommaExpr *comma_expr;
     LocalDefPlus *localDefPlus;
     ParamSection *param_section;
-    DataType *dataType;
+    DataType dataType;
     FParType *fParType;
     ConstIntPlus *intConstPlus;
     LValue* lValue;
@@ -115,7 +117,7 @@ extern char *yytext;
 %%
 
 program:
-    func_def { std::cout << "AST: " << *$1 << std::endl; }
+    func_def { sem(); std::cout << "AST: " << *$1 << std::endl; }
 ;
 
 func_def:
@@ -153,8 +155,8 @@ id_plus:
 ;
 
 data_type:
-    "int"   { $$ = new DataType(true); }
-|   "byte"  { $$ = new DataType(false); }
+    "int"   { $$ = TYPE_int; }
+|   "byte"  { $$ = TYPE_byte; }
 ;
 
 type:

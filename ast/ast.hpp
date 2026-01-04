@@ -4,12 +4,24 @@
 #include <iostream>
 #include <vector>
 #include <utility>
+#include "symbol.hpp"
 
+inline std::ostream& operator<<(std::ostream &out, DataType t) {
+  switch (t) {
+  case TYPE_int: out << "int"; break;
+  case TYPE_byte: out << "byte"; break;
+  case TYPE_bool: out << "bool"; break;
+  case UNDEFINED_TYPE: out << "undefined_type"; break;
+  }
+  return out;
+}
 
 class AST {
 public:
     virtual void print(std::ostream &out) const = 0;
     virtual ~AST() {}
+    virtual void sem() {}
+
 };
 
 inline std::ostream & operator<< (std::ostream &out, const AST &ast) {
@@ -24,7 +36,16 @@ public:
 
 class Expr: public AST {
 public:
-    // virtual retType eval() const = 0;
+  virtual int eval() const = 0;
+  void type_check(DataType t) {
+    sem();
+    if (expr_type != t) {
+      std::cerr << "Type mismatch" << std::endl;
+      exit(1);
+    }
+  }
+protected:
+  DataType expr_type;
 };
 
 class LocalDef: public AST {
@@ -57,22 +78,12 @@ public:
     virtual void print(std::ostream &out) const override {
         out << "Const_int(" << num << ")";
     }
+    virtual void sem() override { expr_type = TYPE_int; }
+
 private:
     short int num;
 };
 
-class DataType: public AST {
-public:    
-    DataType(bool b) : isInt(b) {
-        //std::cout << "DataType run" << std::endl;
-    }
-    ~DataType() {}
-    virtual void print(std::ostream &out) const override {
-        out << "DataType(" << (isInt ? "int" : "byte") << ")";
-    }
-private:
-    bool isInt; //true -> int, false -> byte
-};
 
 class IdList : public AST {
 public:
@@ -120,20 +131,19 @@ private:
 
 class Type: public AST {
 public:
-    Type(DataType *d, ConstIntPlus *c = nullptr) : type(d), nums(c) {
+    Type(DataType d, ConstIntPlus *c = nullptr) : type(d), nums(c) {
         //std::cout << "Type run" << std::endl;
     }
     ~Type() { 
-        delete type;
         delete nums; 
     }
     
-    DataType* getDataType() { return type; }
+    DataType getDataType() { return type; }
     ConstIntPlus* getNums() { return nums; }
 
     virtual void print(std::ostream &out) const override {
         out << "Type(";
-        type->print(out);
+        out << type;
         if (nums != nullptr) {
             out << ", ";
             nums->print(out);
@@ -142,13 +152,13 @@ public:
     }
 
 private:
-    DataType *type;
+    DataType type;
     ConstIntPlus *nums;    
 };
 
 class FParType: public AST {
 public:
-    FParType(DataType *d, bool f, ConstIntPlus *c=nullptr): data_type(d), isRef(f), dim(c) {
+    FParType(DataType d, bool f, ConstIntPlus *c=nullptr): data_type(d), isRef(f), dim(c) {
         //std::cout << "FParType run" << std::endl;
 
     }
@@ -159,7 +169,7 @@ public:
     // ~FParType() { delete data_type, delete dim;}
     virtual void print(std::ostream &out) const override {
         out << "FParType(";
-        data_type->print(out);
+        out << data_type;
         out << ", isRef: " << (isRef ? "true" : "false");
         if (dim != nullptr) {
             out << ", ";
@@ -168,7 +178,7 @@ public:
         out << ")";
     }
 private:
-    DataType *data_type;
+    DataType data_type;
     bool isRef;
     ConstIntPlus *dim;
 };
@@ -218,14 +228,14 @@ private:
 
 class Header: public AST {
 public:
-    Header(Id *i,DataType *d, ParamSection * p) : id(i), data_type(d), params(p) {
+    Header(Id *i,DataType d, ParamSection * p) : id(i), data_type(d), params(p) {
         //std::cout << "Header run" << std::endl;
 
     }
     Header(Id *i, ParamSection * p) : id(i), params(p) {
         //std::cout << "Header run" << std::endl;
     }
-    Header(Id *i,DataType *d) : id(i), data_type(d) {
+    Header(Id *i,DataType d) : id(i), data_type(d) {
         //std::cout << "Header run" << std::endl;
     }
     Header(Id *i) : id(i) {
@@ -235,21 +245,22 @@ public:
     virtual void print(std::ostream &out) const override {
         out << "Header(";
         id->print(out);
-        if (data_type != nullptr) {
+        if (data_type != UNDEFINED_TYPE) {
             out << ", ";
-            data_type->print(out);
+            out << data_type;
         }
         if (params != nullptr) {
             out << ", ";
             params->print(out);
+            
         }
         out << ")";
     }
     
-    ~Header() { delete id; delete data_type; delete params;}
+    ~Header() { delete id; delete params;}
 private:
     Id *id;
-    DataType *data_type = nullptr;
+    DataType data_type = UNDEFINED_TYPE;
     ParamSection *params = nullptr;
 };
 
@@ -376,6 +387,7 @@ public:
     virtual void print(std::ostream &out) const override {
         out << "Const_string(" << str << ")";
     }
+    virtual void sem() override { expr_type = TYPE_byte; }
 private:
     std::string str;
 };
@@ -571,6 +583,11 @@ public:
         expr->print(out);
         out << ")";
     }
+    virtual void sem() override {
+        if (expr != nullptr) {
+            expr->sem();
+        }
+    }
 private:
     Expr *expr;
 };
@@ -631,6 +648,7 @@ public:
     virtual void print(std::ostream &out) const override {
         out << "Const_char(" << ch << ")";
     }
+    virtual void sem() override { expr_type = TYPE_byte; }
 private:
     unsigned char ch;
 };
@@ -643,6 +661,7 @@ public:
     virtual void print(std::ostream &out) const override {
         out << "ConstBool(" << (b ? "true" : "false") << ")";
     }   
+    virtual void sem() override { expr_type = TYPE_bool; }
 private:
     bool b;
 };
