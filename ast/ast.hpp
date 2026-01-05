@@ -791,7 +791,7 @@ public:
     virtual void print(std::ostream &out) const override {
         out << "Const_char(" << ch << ")";
     }
-    virtual void sem() override { expr_type = TYPE_byte; }
+    virtual void sem() override { expr_type = TYPE_BYTE; }
 private:
     unsigned char ch;
 };
@@ -804,7 +804,7 @@ public:
     virtual void print(std::ostream &out) const override {
         out << "ConstBool(" << (b ? "true" : "false") << ")";
     }   
-    virtual void sem() override { expr_type = TYPE_bool; }
+    virtual void sem() override { expr_type = TYPE_BOOL; }
 private:
     bool b;
 };
