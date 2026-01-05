@@ -6,6 +6,8 @@
 #include "ast.hpp"
 #include "symbol.hpp"
 
+SymbolTable st;
+
 extern int lineno;
 extern char *yytext;
 

@@ -6,6 +6,8 @@
 #include <utility>
 #include "symbol.hpp"
 
+enum DataType { TYPE_int, TYPE_byte, TYPE_bool, UNDEFINED_TYPE };
+
 inline std::ostream& operator<<(std::ostream &out, DataType t) {
   switch (t) {
   case TYPE_int: out << "int"; break;
@@ -21,7 +23,6 @@ public:
     virtual void print(std::ostream &out) const = 0;
     virtual ~AST() {}
     virtual void sem() {}
-
 };
 
 inline std::ostream & operator<< (std::ostream &out, const AST &ast) {
@@ -37,21 +38,32 @@ public:
 class Expr: public AST {
 public:
   virtual int eval() const = 0;
-  void type_check(DataType t) {
+  void type_check(SymbolType t) {
     sem();
-    if (expr_type != t) {
-      std::cerr << "Type mismatch" << std::endl;
-      exit(1);
-    }
+    if (expr_type != t) 
+      yyerror("type mismatch"); 
+  }
+  SymbolType getType() {
+    return expr_type;
   }
 protected:
-  DataType expr_type;
+  SymbolType expr_type;
 };
 
 class LocalDef: public AST {
 };
 
 class LValue: public Expr {
+public:
+    SymbolType getType() {
+        return someType;
+    }
+    std::string getName() {
+        return name;
+    }
+private: 
+    SymbolType someType;
+    std::string name;
 };
 
 class Id : public LValue {
@@ -65,6 +77,10 @@ public:
         out << "Id(" << var << ")";
     }
     const std::string getName() const { return var; }
+    virtual void sem() override {
+        SymbolEntry *e = st.lookup(var);
+        expr_type = e->sType;
+    }
 private:
     std::string var;
 };
@@ -78,7 +94,7 @@ public:
     virtual void print(std::ostream &out) const override {
         out << "Const_int(" << num << ")";
     }
-    virtual void sem() override { expr_type = TYPE_int; }
+    virtual void sem() override { expr_type = TYPE_INT; }
 
 private:
     short int num;
@@ -104,11 +120,22 @@ public:
         }
         out << ")";
     }
+
+    using iterator = std::vector<Id*>::iterator;
+
+    iterator begin() { return ids.begin(); }
+    iterator end() { return ids.end(); }
+
+    virtual void sem() override {
+        for (size_t i = 0; i < ids.size(); ++i) {
+            ids[i]->sem();
+        }
+    }
 private:
     std::vector<Id*> ids;
 };
 
-class ConstIntPlus: public AST {
+class ConstIntPlus: public Expr {
 public:
     ConstIntPlus(Const_int n): nums() { nums.push_back(n); 
         //std::cout << "ConstIntPlus run" << std::endl;
@@ -124,6 +151,11 @@ public:
             }
         }
         out << ")";
+    }
+    virtual void sem() override {
+        for (size_t i = 0; i < nums.size(); ++i) {
+            nums[i].type_check(TYPE_INT);
+        }
     }
 private:
     std::vector<Const_int> nums;
@@ -150,10 +182,24 @@ public:
         }
         out << ")";
     }
+    // μαλλον κατι εξτρα για τους πινακες?????
+    // ⟨type⟩::= ⟨data-type⟩ (“[” ⟨int-const⟩ “]”)∗
+
+    virtual void sem() override {
+        if (nums != nullptr) 
+            nums->sem();
+/*             if (type == TYPE_int)
+                stypeoftheType = TYPE_INT_ARRAY; */       
+    }
+
+    SymbolType getType() {
+        return stypeoftheType;
+    }
 
 private:
     DataType type;
-    ConstIntPlus *nums;    
+    ConstIntPlus *nums; 
+    SymbolType stypeoftheType;   
 };
 
 class FParType: public AST {
@@ -177,10 +223,16 @@ public:
         }
         out << ")";
     }
+
+    SymbolType getType() {
+        return stypeofFParType;
+    }
+
 private:
     DataType data_type;
     bool isRef;
     ConstIntPlus *dim;
+    SymbolType stypeofFParType;
 };
 
 class FParDef : public AST {
@@ -199,6 +251,11 @@ public:
         }
         out << ")";
     }
+    virtual void sem() override {
+        for (Id* id : *id_list) {
+            st.insert(id->getName(), fpar_type->getType());
+        } 
+    }
 private:
     IdList *id_list;
     FParType *fpar_type;
@@ -206,7 +263,8 @@ private:
 
 class ParamSection : public AST {
 public:
-    ParamSection(FParDef *f) :params() {params.push_back(f);
+    ParamSection(FParDef *f) :params() {
+        params.push_back(f);
         //std::cout << "ParamSection run" << std::endl;
     }
     ~ParamSection() { for (FParDef* f : params) delete f; }
@@ -220,6 +278,10 @@ public:
             }
         }
         out << ")";
+    }
+    virtual void sem() override {
+        for (auto param : params) 
+            param->sem();  
     }
 private:
     std::vector<FParDef*> params;
@@ -256,6 +318,24 @@ public:
         }
         out << ")";
     }
+
+    virtual void sem() override {
+        if (data_type == UNDEFINED_TYPE)
+            st.insert(id->getName(), TYPE_VOID);
+        else
+            switch (data_type)
+            {
+            case TYPE_int:
+                st.insert(id->getName(), TYPE_INT);
+                break;
+            case TYPE_byte:
+                st.insert(id->getName(), TYPE_BYTE);
+                break;
+            }
+        
+        if (params != nullptr)
+            params->sem();
+    }
     
     ~Header() { delete id; delete params;}
 private:
@@ -285,6 +365,12 @@ public:
         }
         out << ")";
     }
+
+    virtual void sem() override {
+        for (LocalDef *def : def_list) {
+            def->sem();
+        }
+    }
 private:
     std::vector<LocalDef*> def_list;
 };
@@ -310,6 +396,12 @@ public:
         }
         out << ")";
     }
+    virtual void sem() override {
+        // propably sta var defs
+        //st.openScope();
+        for (Stmt *s : stmt_list) s->sem();
+        st.closeScope();
+    }
 private:
     std::vector<Stmt *> stmt_list;
 };
@@ -332,6 +424,13 @@ public:
         block->print(out);
         out << ")";
     }
+
+    virtual void sem() override {
+        head->sem();
+        if (local_def != nullptr) 
+            local_def->sem();
+        block->sem();
+    }
 private:
     Header *head;
     LocalDefPlus *local_def;
@@ -350,6 +449,9 @@ public:
         head->print(out);
         out << ")";
     }
+    virtual void sem() override {
+        head->sem();
+    }
 private:
     Header *head;
 };
@@ -367,6 +469,12 @@ public:
         out << ", ";
         type->print(out);
         out << ")";
+    }
+    virtual void sem() override {
+        //st.openScope();
+        for (Id* i : *ids) {
+            st.insert(i->getName(), type->getType());
+        }
     }
 private:
     IdList *ids;
@@ -387,7 +495,7 @@ public:
     virtual void print(std::ostream &out) const override {
         out << "Const_string(" << str << ")";
     }
-    virtual void sem() override { expr_type = TYPE_byte; }
+    virtual void sem() override { expr_type = TYPE_BYTE_ARRAY; }
 private:
     std::string str;
 };
@@ -405,6 +513,11 @@ public:
         out << ", ";
         expr->print(out);
         out << ")";
+    }
+
+    virtual void sem() override {
+        id->sem();
+        expr->type_check(id->getType());
     }
 private:
     LValue *id;
@@ -424,6 +537,10 @@ public:
         out << ", ";
         expr->print(out);
         out << ")";
+    }
+    virtual void sem() override {
+        SymbolEntry *e = st.lookup(var->getName());
+        expr->type_check(e->sType);
     }
 private:
     LValue* var;
@@ -455,6 +572,15 @@ public:
         }
         out << ")";
     }
+    virtual void sem() override {
+        for (auto elif : elif_list) {
+            //expr
+            elif.first->type_check(TYPE_BOOL);
+            //stmt
+            elif.second->sem();
+            
+        }
+    }
 private:
     std::vector<std::pair<Expr *,Stmt *>> elif_list;
 };
@@ -481,6 +607,12 @@ public:
         }
         out << ")";
     }
+    virtual void sem() override {
+        cond->type_check(TYPE_BOOL);
+        stmt_if->sem();
+        if (stmt_elif != nullptr) stmt_elif->sem();
+        if (stmt_else != nullptr) stmt_else->sem();
+    }
 private:
     Expr *cond;
     Stmt *stmt_if, *stmt_else;
@@ -489,67 +621,75 @@ private:
 
 class Loop: public Stmt {
 public:
-    Loop(Stmt *s, Id* v = nullptr) : stmt(s) {
-        if (v != nullptr) {
-            id = v->getName(); 
-            // delete v;
-        }
+    Loop(Stmt *s, Id* v = nullptr) : stmt(s), id(v) {
+
         //std::cout << "Loop run" << std::endl;
        }
     ~Loop() { delete stmt; }
     virtual void print(std::ostream &out) const override {
         out << "Loop(";
-        if (!id.empty()) {
-            out << "id: " << id << ", ";
+        if (id!=nullptr) {
+            out << "id: " << id->getName() << ", ";
         }
         stmt->print(out);
         out << ")";
     }
+    virtual void sem() override {
+        if (id != nullptr) 
+            st.insert(id->getName(), TYPE_LOOP);
+        stmt->sem();
+    }
 private:
-    std::string id;
+    Id *id;
     Stmt *stmt;
 };
 
 class Break: public Stmt {
 public:
-    Break(Id* v = nullptr) {
-        if (v != nullptr) {
-            id = v->getName(); 
-            // delete v;
-        }
+    Break(Id* v = nullptr) : id(v){
         //std::cout << "Break run" << std::endl;
     }
     ~Break() {}
     virtual void print(std::ostream &out) const override {
         out << "Break(";
-        if (!id.empty()) {
-            out << "id: " << id;
-        }
+        if (id!=nullptr) 
+            out << "id: " << id->getName();
         out << ")";
     }
+    virtual void sem() override {
+        if (!st.isInsideLoop()) 
+            yyerror("break outside of loop");
+        if (id != nullptr) {  
+            SymbolEntry *e = st.lookup(id->getName());
+            if (!e || e->sType != TYPE_LOOP) yyerror("invalid name of break");
+        }
+    }
 private:
-    std::string id;
+    Id *id;
 };
 
 class Continue: public Stmt {
 public:
-    Continue(Id* v = nullptr) {
-        if (v != nullptr) {
-            id = v->getName(); 
-            // delete v;
-        }
+    Continue(Id* v = nullptr) : id(v) {
         //std::cout << "Continue run" << std::endl;
     }
     ~Continue() {}
     virtual void print(std::ostream &out) const override {
         out << "Continue(";
-        if (!id.empty()) {
-            out << "id: " << id;
-        }
+        if (id!=nullptr) 
+            out << "id: " << id->getName();
         out << ")";
     }
+    virtual void sem() override {
+        if (!st.isInsideLoop()) 
+            yyerror("continue outside of loop");
+        if (id != nullptr) {  
+            SymbolEntry *e = st.lookup(id->getName());
+            if (!e || e->sType != TYPE_LOOP) yyerror("invalid name of continue");
+        }
+    }
 private:
-    std::string id;
+    Id *id;
 };
 
 class Skip: public Stmt {
@@ -585,13 +725,16 @@ public:
     }
     virtual void sem() override {
         if (expr != nullptr) {
-            expr->sem();
+        // πρεπει να χei το type της συναρτησης που την καλεσε
+        // To scope θα κλεινει με το τελος του block.
+            expr->type_check(st.getCurrentFuncRetType());
         }
     }
 private:
     Expr *expr;
 };
 
+// stuck here
 class CommaExpr: public Expr {
 public:
     CommaExpr(Expr *e) : v() { v.push_back(e); 
