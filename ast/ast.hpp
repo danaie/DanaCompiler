@@ -702,6 +702,7 @@ public:
     }
 };
 
+
 class Exit: public Stmt {
 public:    
     Exit() {
@@ -709,6 +710,9 @@ public:
     }
     virtual void print(std::ostream &out) const override {
         out << "Exit()";
+    }
+    virtual void sem() override {
+    /*CHECK that the function has not return type */
     }
 };
 
@@ -796,6 +800,7 @@ private:
     unsigned char ch;
 };
 
+// Ειναι οι λεξεις true false (αρα ο ειδικός χαρακτήρας)
 class ConstBool: public Expr {
 public:
     ConstBool(bool s) : b(s) {
@@ -804,7 +809,7 @@ public:
     virtual void print(std::ostream &out) const override {
         out << "ConstBool(" << (b ? "true" : "false") << ")";
     }   
-    virtual void sem() override { expr_type = TYPE_BOOL; }
+    virtual void sem() override { expr_type = TYPE_BYTE; }
 private:
     bool b;
 };
@@ -816,41 +821,24 @@ public:
         op[1] = o[1];
         //std::cout << "BinOp run:" << op <<std::endl;
     }
-    // virtual retType eval() const override {
-    //     if (op[0] == '+' && op[1] == '\0') 
-    //             return left->eval() + right->eval();
-    //     else if (op[0] == '-' && op[1] == '\0')
-    //             return left->eval() - right->eval();
-    //     else if (op[0] == '*' && op[1] == '\0')
-    //             return left->eval() * right->eval();
-    //     else if (op[0] == '/' && op[1] == '\0')
-    //             return left->eval() / right->eval();
-    //     else if (op[0] == '%' && op[1] == '\0')
-    //             return left->eval() % right->eval();
-    //     else if (op[0] == '=' && op[1] == '=')
-    //             return left->eval() == right->eval();
-    //     else if (op[0] == '<' && op[1] == '>')
-    //             return left->eval() != right->eval();
-    //     else if (op[0] == '<' && op[1] == '\0')
-    //             return left->eval() < right->eval();
-    //     else if (op[0] == '<' && op[1] == '=')
-    //             return left->eval() <= right->eval();
-    //     else if (op[0] == '>' && op[1] == '\0')
-    //             return left->eval() > right->eval();
-    //     else if (op[0] == '>' && op[1] == '=')
-    //             return left->eval() >= right->eval();
-    //     else if (op[0] == '&' && op[1] == '\0')
-    //             return left->eval() & right->eval();
-    //     else if (op[0] == '|' && op[1] == '\0')
-    //             return left->eval() | right->eval();
-    //     else if (op[0] == '&' && op[1] == '&')
-    //             return left->eval() && right->eval();
-    //     else if (op[0] == '|' && op[1] == '|')
-    //             return left->eval() || right->eval();
-    //     else {
-    //             throw std::runtime_error("Unknown binary operator");
-    //     }
-    // } 
+    virtual void sem() override {
+        /*FIX logical ops*/
+        /* CHECK ME */ 
+        left->sem();
+        right->type_check(left->getType());
+        if (op[1] == '\0') 
+            switch (op[0])
+            {
+            case '+': case '-': case '*': case '/': case '%':
+                expr_type = left->getType();
+                break;
+            case '<': case '>': case '=': case '&': case '|':
+                expr_type = TYPE_BOOL;
+                break;
+            }
+        // μονο η σύγκριση και οι λογικοι τελεστες εχουν 2 op
+        else expr_type = TYPE_BOOL;
+    } 
     virtual void print(std::ostream &out) const override {
         out << "BinOp(";
         left->print(out);
@@ -877,15 +865,21 @@ public:
         expr->print(out);
         out << ")";
     }
-    // virtual short int eval() const override {
-    //     if (op[0] == '-' && op[1] == '\0')
-    //             return - expr->eval();
-    //     else if (op[0] == '!')
-    //             return ! expr->eval();
-    //     else {
-    //             throw std::runtime_error("Unknown unary operator");
-    //     }
-    // }
+    virtual void sem() override {
+        switch (op[0])
+        {
+        case '+': case '-': {
+            expr->type_check(TYPE_INT);
+            expr_type = TYPE_INT;
+            break;
+        }
+        case '!': {
+            expr->type_check(TYPE_BYTE); // the char for true or false
+            expr_type = TYPE_BOOL;
+            break;
+        }
+        }
+    }
     ~UnOp() { delete expr;  }
 private:
     Expr *expr;
