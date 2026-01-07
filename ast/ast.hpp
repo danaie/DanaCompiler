@@ -50,6 +50,8 @@ protected:
   SymbolType expr_type;
 };
 
+/* should call func def or func decl or var-def */
+// NO SEM NEEDED.
 class LocalDef: public AST {
 };
 
@@ -203,6 +205,7 @@ private:
 };
 
 /* SEM ????????????? */
+/* ARRAYS? */
 class FParType: public AST {
 public:
     FParType(DataType d, bool f, ConstIntPlus *c=nullptr): data_type(d), isRef(f), dim(c) {
@@ -428,6 +431,7 @@ private:
     std::vector<Stmt *> stmt_list;
 };
 
+//OPEN SCOPE HERE
 class FuncDef: public LocalDef {
 public:
     FuncDef(Header *h, Block *b, LocalDefPlus *l=nullptr) : head(h), local_def(l), block(b) {
@@ -448,8 +452,12 @@ public:
     }
 
     virtual void sem() override {
+        // we have driver def
+        st.openScope();
         head->sem();
-        if (local_def != nullptr) 
+        if (local_def != nullptr)
+            // we have driver var
+            st.openScope();
             local_def->sem();
         block->sem();
     }
@@ -479,6 +487,7 @@ private:
     Header *head;
 };
 
+/* SCOPES OPEN BEFORE LOCAL DEFS*/
 class VarDef: public LocalDef {
 public:
     VarDef(IdList *i, Type *t) : ids(i), type(t) {
@@ -599,6 +608,8 @@ public:
         for (auto elif : elif_list) {
             //expr
             elif.first->type_check(TYPE_BOOL);
+            // open scope inside driver elif
+            st.openScope();
             //stmt
             elif.second->sem();
             
@@ -632,9 +643,16 @@ public:
     }
     virtual void sem() override {
         cond->type_check(TYPE_BOOL);
+        // OPEN SCOPE DRIVER IF
+        st.openScope();
         stmt_if->sem();
         if (stmt_elif != nullptr) stmt_elif->sem();
-        if (stmt_else != nullptr) stmt_else->sem();
+        if (stmt_else != nullptr) {
+            // OPEN SCOPE DRIVER ELSE
+            st.openScope();
+            stmt_else->sem();
+        }
+
     }
 private:
     Expr *cond;
@@ -658,8 +676,11 @@ public:
         out << ")";
     }
     virtual void sem() override {
+        // OPEN SCOPE DRIVER LOOP
+        st.openScope();
         if (id != nullptr) 
             st.insert(id->getName(), TYPE_LOOP);
+
         stmt->sem();
     }
 private:
@@ -787,28 +808,6 @@ private:
     std::vector<Expr*> v;
 };
 
-class ProCall: public Stmt {
-public:
-   // ProCall(char* s, CommaExpr *e = nullptr) : id(s), expr(e) {}
-    ProCall(Id* i, CommaExpr *e = nullptr) : expr(e) {
-        this->id = i->getName(); 
-        // delete i; 
-        //std::cout << "ProCall run" << std::endl;
-    }
-    ~ProCall() { delete expr; }
-    virtual void print(std::ostream &out) const override {
-        out << "ProCall(";
-        out << "id: " << id;
-        if (expr != nullptr) {
-            out << ", ";
-            expr->print(out);
-        }
-        out << ")";
-    }
-private:
-    std::string id;
-    CommaExpr *expr;
-};
 
 class Const_char: public Expr {
 public:
@@ -919,6 +918,30 @@ private:
     Expr *expr;
     char op[2];
 };
+
+class ProCall: public Stmt {
+public:
+   // ProCall(char* s, CommaExpr *e = nullptr) : id(s), expr(e) {}
+    ProCall(Id* i, CommaExpr *e = nullptr) : expr(e) {
+        this->id = i->getName(); 
+        // delete i; 
+        //std::cout << "ProCall run" << std::endl;
+    }
+    ~ProCall() { delete expr; }
+    virtual void print(std::ostream &out) const override {
+        out << "ProCall(";
+        out << "id: " << id;
+        if (expr != nullptr) {
+            out << ", ";
+            expr->print(out);
+        }
+        out << ")";
+    }
+private:
+    std::string id;
+    CommaExpr *expr;
+};
+
 
 class FunCall: public Expr {
 public:    
