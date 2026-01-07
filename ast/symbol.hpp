@@ -17,20 +17,32 @@ enum SymbolType {
     TYPE_BYTE_ARRAY,
     TYPE_VOID,
     TYPE_LOOP,
+    TYPE_FUNC,
     TYPE_UNDEFINED
 };
 
 struct SymbolEntry {
-    SymbolType sType;
+    SymbolType sType, retType;
+    std::vector<SymbolType> paramTypes;
     SymbolEntry() {}
+
     SymbolEntry(SymbolType st) : sType(st) {}
+    // ONLY FOR TYPE_FUNC
+    SymbolEntry(SymbolType st, std::vector<SymbolType> p, SymbolType r) : sType(st) {  
+        paramTypes = p; 
+        retType = r;
+    }
+    // ONLY FOR TYPE_VOID
+    SymbolEntry(SymbolType st, std::vector<SymbolType> p) : sType(st) {  
+        paramTypes = p; 
+    }
 };
 
 class Scope {
 public:
     Scope() {}
     SymbolEntry * lookup(std::string var) {}
-    void insert(std::string var, SymbolType st) {}
+    void insert(std::string var, SymbolEntry se) {}
 private:
     std::map<std::string, SymbolEntry> locals;
 };
@@ -38,7 +50,7 @@ private:
 class SymbolTable {
 public:
     SymbolEntry * lookup(std::string var) {}
-    void insert(std::string var, SymbolType st) {}
+    void insert(std::string var, SymbolEntry se) {}
     void openScope() {}
     void closeScope() {}
     bool isInsideLoop() {}

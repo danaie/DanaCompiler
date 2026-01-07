@@ -202,6 +202,7 @@ private:
     SymbolType stypeoftheType;   
 };
 
+/* SEM ????????????? */
 class FParType: public AST {
 public:
     FParType(DataType d, bool f, ConstIntPlus *c=nullptr): data_type(d), isRef(f), dim(c) {
@@ -235,6 +236,7 @@ private:
     SymbolType stypeofFParType;
 };
 
+// check SCOPES HERE
 class FParDef : public AST {
 public:
     FParDef(IdList *i, FParType *f = nullptr) : id_list(i), fpar_type(f) {
@@ -251,9 +253,17 @@ public:
         }
         out << ")";
     }
-    virtual void sem() override {
+    // anti gia sem
+    // x, y, z as int
+    std::vector<SymbolType> getListTypeOfParam() {
+        std::vector<SymbolType> ret;
         for (Id* id : *id_list) {
+            // inserts var name and type to st for implementation of function
+            // insert (x, int), insert(y, int), insert(z, int)
             st.insert(id->getName(), fpar_type->getType());
+            // keeps var type for calling function
+            // (int, int, int)
+            ret.push_back(fpar_type->getType());           
         } 
     }
 private:
@@ -279,9 +289,15 @@ public:
         }
         out << ")";
     }
-    virtual void sem() override {
-        for (auto param : params) 
-            param->sem();  
+    // anti gia sem
+    // calls getListTypeOfParam for every fpardef -> () + (int, int, int) + (byte) + (int, byte, byte)
+    std::vector<SymbolType> getVectorOfParams () {
+        std::vector<SymbolType> ret;
+        std::vector<SymbolType> i;
+        for (auto fpardef : params)
+            i = fpardef->getListTypeOfParam();
+            ret.insert(ret.end(), i.begin(), i.end());  
+        return ret;
     }
 private:
     std::vector<FParDef*> params;
@@ -320,30 +336,36 @@ public:
     }
 
     virtual void sem() override {
+        std::vector<SymbolType> p;
+        if (params != nullptr)
+            p = params->getVectorOfParams();
+            // (int, int, int, byte, byte, ...)
+            
         if (data_type == UNDEFINED_TYPE)
-            st.insert(id->getName(), TYPE_VOID);
+            st.insert(id->getName(), SymbolEntry(TYPE_VOID, p));
         else
             switch (data_type)
             {
             case TYPE_int:
-                st.insert(id->getName(), TYPE_INT);
+                st.insert(id->getName(), SymbolEntry(TYPE_FUNC, p, TYPE_INT));
                 break;
             case TYPE_byte:
-                st.insert(id->getName(), TYPE_BYTE);
+                st.insert(id->getName(), SymbolEntry(TYPE_FUNC, p, TYPE_BYTE));
                 break;
             }
         
-        if (params != nullptr)
-            params->sem();
+        
     }
     
     ~Header() { delete id; delete params;}
+
 private:
     Id *id;
     DataType data_type = UNDEFINED_TYPE;
     ParamSection *params = nullptr;
 };
 
+// list of local defs
 class LocalDefPlus: public LocalDef {
 public:
     LocalDefPlus(LocalDef *l) : def_list() { def_list.push_back(l); 
@@ -437,6 +459,7 @@ private:
     Block *block;
 };
 
+// just calls sem of header
 class FuncDecl: public LocalDef {
 public:
     FuncDecl(Header *h) : head(h) {
@@ -824,13 +847,24 @@ public:
     virtual void sem() override {
         /*FIX logical ops*/
         /* CHECK ME */ 
+        // calls sem from Const_int
         left->sem();
-        right->type_check(left->getType());
+        right->sem();
+        SymbolType lType = left->getType();
+        SymbolType rType = right->getType();
+
+        if (lType != rType) 
+            yyerror("type mismatch in binary operation");
+
+        if (op[0] == '&' || op[0] == '|') 
+            if (lType == TYPE_INT)
+                yyerror("expected byte on logical op");
+
         if (op[1] == '\0') 
             switch (op[0])
             {
             case '+': case '-': case '*': case '/': case '%':
-                expr_type = left->getType();
+                expr_type = lType;
                 break;
             case '<': case '>': case '=': case '&': case '|':
                 expr_type = TYPE_BOOL;
