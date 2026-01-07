@@ -804,6 +804,14 @@ public:
         }
         out << ")";
     }
+    std::vector<SymbolType> getListOfTypes(){
+        std::vector<SymbolType> ret;
+        for (auto expr: v) {
+            expr->sem();
+            ret.push_back(expr->getType());
+        }
+        return ret;
+    }
 private:
     std::vector<Expr*> v;
 };
@@ -844,8 +852,6 @@ public:
         //std::cout << "BinOp run:" << op <<std::endl;
     }
     virtual void sem() override {
-        /*FIX logical ops*/
-        /* CHECK ME */ 
         // calls sem from Const_int
         left->sem();
         right->sem();
@@ -921,12 +927,7 @@ private:
 
 class ProCall: public Stmt {
 public:
-   // ProCall(char* s, CommaExpr *e = nullptr) : id(s), expr(e) {}
-    ProCall(Id* i, CommaExpr *e = nullptr) : expr(e) {
-        this->id = i->getName(); 
-        // delete i; 
-        //std::cout << "ProCall run" << std::endl;
-    }
+    ProCall(Id* i, CommaExpr *e = nullptr) : id(i), expr(e) {}
     ~ProCall() { delete expr; }
     virtual void print(std::ostream &out) const override {
         out << "ProCall(";
@@ -937,8 +938,17 @@ public:
         }
         out << ")";
     }
+    virtual void sem() override {
+        SymbolEntry *se = st.lookup(id->getName());
+        if(!se) {
+            if (se->paramTypes != expr->getListOfTypes())
+                yyerror("Parameter mismatch"); 
+        }
+        else
+            yyerror("Called undefinded function");
+    }
 private:
-    std::string id;
+    Id *id;
     CommaExpr *expr;
 };
 
@@ -946,11 +956,7 @@ private:
 class FunCall: public Expr {
 public:    
     //FunCall(char* s, CommaExpr *e) : id(s), expr(e)  {}
-    FunCall(Id* i, CommaExpr *e = nullptr) : expr(e) {
-        if (i != nullptr) {
-            this->id = i->getName();
-                delete i;
-        }
+    FunCall(Id* i, CommaExpr *e = nullptr) : id(i), expr(e) {
         //std::cout << "FunCall run" << std::endl;
     }
     virtual void print(std::ostream &out) const override {
@@ -963,8 +969,18 @@ public:
         out << ")";
     }
     ~FunCall() { delete expr; }
+    // Do i need to do something for ret type?????(propably is done)
+    virtual void sem() override {
+        SymbolEntry *se = st.lookup(id->getName());
+        if(!se) {
+            if (se->paramTypes != expr->getListOfTypes())
+                yyerror("Parameter mismatch"); 
+        }
+        else
+            yyerror("Called undefinded function");
+    }
 private:
-    std::string id;
+    Id *id;
     CommaExpr *expr;
     
 };
