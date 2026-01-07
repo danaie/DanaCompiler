@@ -680,6 +680,7 @@ public:
         st.openScope();
         if (id != nullptr) 
             st.insert(id->getName(), TYPE_LOOP);
+        
 
         stmt->sem();
     }
