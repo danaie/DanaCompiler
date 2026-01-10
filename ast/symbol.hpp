@@ -51,7 +51,7 @@ public:
     void insert(std::string var, SymbolEntry se) {
         // We assume that a func and a var can not have the same name
         // Also assume no overloaded functions
-        if (locals.find(var) == locals.end())
+        if (locals.find(var) != locals.end())
             yyerror("Duplicate variable name");
         locals[var] = se;
     }
@@ -78,6 +78,7 @@ public:
             if (e) return e;
         }
         yyerror("Varable not found");
+        return nullptr; // it will never reach
     }
     void insert(std::string var, SymbolEntry se) {
         scopes.back().insert(var,se);
@@ -99,6 +100,7 @@ public:
             if (i->getType() == SCOPE_FUNCTION) return i->getRetType();
         }
         yyerror("Return outside of function");
+        return TYPE_BOOL; // it will never reach
     }
     void setRetTypeOfScope(SymbolType st) {
         scopes.back().setRetType(st);

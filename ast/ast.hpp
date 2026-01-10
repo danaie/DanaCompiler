@@ -37,7 +37,6 @@ public:
 
 class Expr: public AST {
 public:
-  virtual int eval() const = 0;
   void type_check(SymbolType t) {
     sem();
     if (expr_type != t) 
@@ -268,6 +267,7 @@ public:
             // (int, int, int)
             ret.push_back(fpar_type->getType());           
         } 
+        return ret;
     }
 private:
     IdList *id_list;
@@ -687,8 +687,8 @@ public:
         stmt->sem();
     }
 private:
-    Id *id;
     Stmt *stmt;
+    Id *id;
 };
 
 class Break: public Stmt {

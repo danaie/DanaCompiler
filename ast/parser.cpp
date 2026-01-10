@@ -1650,7 +1650,7 @@ yyreduce:
     {
   case 2: /* program: func_def  */
 #line 122 "parser.y"
-             { sem(); std::cout << "AST: " << *(yyvsp[0].localDef) << std::endl; }
+             { (yyvsp[0].localDef)->sem(); std::cout << "AST: " << *(yyvsp[0].localDef) << std::endl; }
 #line 1655 "parser.cpp"
     break;
 
