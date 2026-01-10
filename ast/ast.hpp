@@ -79,6 +79,7 @@ public:
     }
     const std::string getName() const { return var; }
     virtual void sem() override {
+        std::cout << "sem id: " << var << std::endl; 
         SymbolEntry *e = st.lookup(var);
         expr_type = e->sType;
     }
@@ -95,7 +96,10 @@ public:
     virtual void print(std::ostream &out) const override {
         out << "Const_int(" << num << ")";
     }
-    virtual void sem() override { expr_type = TYPE_INT; }
+    virtual void sem() override {
+        std::cout << "sem const_int: " << num << std::endl; 
+        expr_type = TYPE_INT; 
+    }
 
 private:
     short int num;
@@ -128,6 +132,8 @@ public:
     iterator end() { return ids.end(); }
 
     virtual void sem() override {
+        std::cout << "sem list: " << std::endl; 
+
         for (size_t i = 0; i < ids.size(); ++i) {
             ids[i]->sem();
         }
@@ -154,6 +160,8 @@ public:
         out << ")";
     }
     virtual void sem() override {
+        std::cout << "sem ConstIntPlus " << std::endl; 
+
         for (size_t i = 0; i < nums.size(); ++i) {
             nums[i].type_check(TYPE_INT);
         }
@@ -187,6 +195,7 @@ public:
     // ⟨type⟩::= ⟨data-type⟩ (“[” ⟨int-const⟩ “]”)∗
 
     virtual void sem() override {
+        std::cout << "sem type: " << type << std::endl;
         if (nums != nullptr) 
             nums->sem();
 /*             if (type == TYPE_int)
@@ -260,6 +269,7 @@ public:
     std::vector<SymbolType> getListTypeOfParam() {
         std::vector<SymbolType> ret;
         for (Id* id : *id_list) {
+            std::cout << "st.insert in fpardef getListTypeOfParam: " << id->getName() << std::endl;
             // inserts var name and type to st for implementation of function
             // insert (x, int), insert(y, int), insert(z, int)
             st.insert(id->getName(), fpar_type->getType());
@@ -295,11 +305,13 @@ public:
     // anti gia sem
     // calls getListTypeOfParam for every fpardef -> () + (int, int, int) + (byte) + (int, byte, byte)
     std::vector<SymbolType> getVectorOfParams () {
+        std::cout << "called getVectorOfParams in param section " << std::endl;
         std::vector<SymbolType> ret;
         std::vector<SymbolType> i;
-        for (auto fpardef : params)
-            i = fpardef->getListTypeOfParam();
+        for (auto fpardef : params) {
+            i = fpardef->getListTypeOfParam();            
             ret.insert(ret.end(), i.begin(), i.end());  
+        }
         return ret;
     }
 private:
@@ -339,13 +351,17 @@ public:
     }
 
     virtual void sem() override {
+        std::cout << "sem header " << id->getName() << std::endl;
+        st.openScope();
+
         std::vector<SymbolType> p;
         if (params != nullptr)
             p = params->getVectorOfParams();
             // (int, int, int, byte, byte, ...)
             
         if (data_type == UNDEFINED_TYPE)
-            st.insert(id->getName(), SymbolEntry(TYPE_VOID, p));
+            st.insert1ScopeUp(id->getName(), SymbolEntry(TYPE_VOID, p));
+            //st.insert(id->getName(), SymbolEntry(TYPE_VOID, p));
         else
             switch (data_type)
             {
@@ -394,6 +410,8 @@ public:
     }
 
     virtual void sem() override {
+        std::cout << "sem localdefplus " << std::endl;
+
         for (LocalDef *def : def_list) {
             def->sem();
         }
@@ -424,10 +442,12 @@ public:
         out << ")";
     }
     virtual void sem() override {
+        std::cout << "sem block" << std::endl;
+
         // propably sta var defs
         //st.openScope();
         for (Stmt *s : stmt_list) s->sem();
-        st.closeScope();
+        //st.closeScope();
     }
 private:
     std::vector<Stmt *> stmt_list;
@@ -454,14 +474,18 @@ public:
     }
 
     virtual void sem() override {
+        std::cout << "sem funcdef" << std::endl;
+
         // we have driver def
-        st.openScope(SCOPE_FUNCTION);
+        //st.openScope(SCOPE_FUNCTION);
         head->sem();
         if (local_def != nullptr)
             // we have driver var
-            st.openScope();
+            //st.openScope();
             local_def->sem();
         block->sem();
+        st.closeScope();
+
     }
 private:
     Header *head;
@@ -483,6 +507,8 @@ public:
         out << ")";
     }
     virtual void sem() override {
+        std::cout << "sem func decl" << std::endl;
+
         head->sem();
     }
 private:
@@ -505,6 +531,8 @@ public:
         out << ")";
     }
     virtual void sem() override {
+        std::cout << "sem var def: " << std::endl;
+
         //st.openScope();
         for (Id* i : *ids) {
             st.insert(i->getName(), type->getType());
@@ -529,7 +557,11 @@ public:
     virtual void print(std::ostream &out) const override {
         out << "Const_string(" << str << ")";
     }
-    virtual void sem() override { expr_type = TYPE_BYTE_ARRAY; }
+    virtual void sem() override { 
+        std::cout << "sem const string: " << str << std::endl;
+
+        expr_type = TYPE_BYTE_ARRAY; 
+    }
 private:
     std::string str;
 };
@@ -550,7 +582,10 @@ public:
     }
 
     virtual void sem() override {
+        std::cout << "sem array" << std::endl;
+
         id->sem();
+
         expr->type_check(id->getType());
     }
 private:
@@ -560,7 +595,7 @@ private:
 
 class Assign: public Stmt {
 public:
-    Assign(LValue* left, Expr *right): var(left), expr(right) {
+    Assign(Id* left, Expr *right): var(left), expr(right) {
         //std::cout << "Assign run" << std::endl;
 
     }
@@ -573,11 +608,12 @@ public:
         out << ")";
     }
     virtual void sem() override {
+        std::cout << "sem assign: " << var->getName() << std::endl; 
         SymbolEntry *e = st.lookup(var->getName());
         expr->type_check(e->sType);
     }
 private:
-    LValue* var;
+    Id* var;
     Expr *expr;
 };
 
@@ -607,6 +643,7 @@ public:
         out << ")";
     }
     virtual void sem() override {
+        std::cout << "sem elif" << std::endl;
         for (auto elif : elif_list) {
             //expr
             elif.first->type_check(TYPE_BOOL);
@@ -614,6 +651,8 @@ public:
             st.openScope();
             //stmt
             elif.second->sem();
+            st.closeScope();
+
             
         }
     }
@@ -644,15 +683,19 @@ public:
         out << ")";
     }
     virtual void sem() override {
+        std::cout << "sem if" << std::endl;
         cond->type_check(TYPE_BOOL);
         // OPEN SCOPE DRIVER IF
         st.openScope();
         stmt_if->sem();
+        st.closeScope();
         if (stmt_elif != nullptr) stmt_elif->sem();
         if (stmt_else != nullptr) {
             // OPEN SCOPE DRIVER ELSE
             st.openScope();
             stmt_else->sem();
+            st.closeScope();
+
         }
 
     }
@@ -678,13 +721,13 @@ public:
         out << ")";
     }
     virtual void sem() override {
+        std::cout << "sem loop" << std::endl;
         // OPEN SCOPE DRIVER LOOP
         st.openScope(SCOPE_LOOP);
         if (id != nullptr) 
             st.insert(id->getName(), TYPE_LOOP);
-        
-
         stmt->sem();
+        st.closeScope();
     }
 private:
     Stmt *stmt;
@@ -706,7 +749,8 @@ public:
     virtual void sem() override {
         if (!st.isInsideLoop()) 
             yyerror("break outside of loop");
-        if (id != nullptr) {  
+        if (id != nullptr) { 
+            std::cout << "sem break: " << id->getName() << std::endl; 
             SymbolEntry *e = st.lookup(id->getName());
             if (!e || e->sType != TYPE_LOOP) yyerror("invalid name of break");
         }
@@ -730,7 +774,8 @@ public:
     virtual void sem() override {
         if (!st.isInsideLoop()) 
             yyerror("continue outside of loop");
-        if (id != nullptr) {  
+        if (id != nullptr) { 
+            std::cout << "sem cont: " << id->getName() << std::endl; 
             SymbolEntry *e = st.lookup(id->getName());
             if (!e || e->sType != TYPE_LOOP) yyerror("invalid name of continue");
         }
@@ -759,6 +804,7 @@ public:
         out << "Exit()";
     }
     virtual void sem() override {
+        std::cout << "sem skip" << std::endl;
     /*CHECK that the function has not return type */
     }
 };
@@ -775,6 +821,7 @@ public:
         out << ")";
     }
     virtual void sem() override {
+        std::cout << "sem return" << std::endl;
         if (expr != nullptr) {
         // πρεπει να χei το type της συναρτησης που την καλεσε
         // To scope θα κλεινει με το τελος του block.
@@ -808,6 +855,7 @@ public:
         out << ")";
     }
     std::vector<SymbolType> getListOfTypes(){
+        std::cout << "getListOfTypes in commaexpr called" << std::endl;
         std::vector<SymbolType> ret;
         for (auto expr: v) {
             expr->sem();
@@ -828,7 +876,9 @@ public:
     virtual void print(std::ostream &out) const override {
         out << "Const_char(" << ch << ")";
     }
-    virtual void sem() override { expr_type = TYPE_BYTE; }
+    virtual void sem() override { 
+        std::cout << "sem const char: " << ch << std::endl;
+        expr_type = TYPE_BYTE; }
 private:
     unsigned char ch;
 };
@@ -842,7 +892,9 @@ public:
     virtual void print(std::ostream &out) const override {
         out << "ConstBool(" << (b ? "true" : "false") << ")";
     }   
-    virtual void sem() override { expr_type = TYPE_BYTE; }
+    virtual void sem() override { 
+        std::cout << "sem const bool true or false" << std::endl;
+        expr_type = TYPE_BYTE; }
 private:
     bool b;
 };
@@ -855,6 +907,7 @@ public:
         //std::cout << "BinOp run:" << op <<std::endl;
     }
     virtual void sem() override {
+        std::cout << "sem binop" << std::endl;
         // calls sem from Const_int
         left->sem();
         right->sem();
@@ -908,6 +961,8 @@ public:
         out << ")";
     }
     virtual void sem() override {
+        std::cout << "sem unop" << std::endl;
+
         switch (op[0])
         {
         case '+': case '-': {
@@ -942,13 +997,17 @@ public:
         out << ")";
     }
     virtual void sem() override {
+        std::cout << "sem procall: " << id->getName() << std::endl; 
         SymbolEntry *se = st.lookup(id->getName());
-        if(!se) {
+        std::cout << "se: " << se->sType << std::endl;
+        if (se != nullptr ) {
             if (se->paramTypes != expr->getListOfTypes())
                 yyerror("Parameter mismatch"); 
         }
-        else
-            yyerror("Called undefinded function");
+        else {
+            std::string uf = "Called undefinded function " + id->getName(); 
+            yyerror(uf.data());
+        }
     }
 private:
     Id *id;
@@ -974,6 +1033,8 @@ public:
     ~FunCall() { delete expr; }
     // Do i need to do something for ret type?????(propably is done)
     virtual void sem() override {
+        std::cout << "sem func call: " << id->getName() << std::endl; 
+
         SymbolEntry *se = st.lookup(id->getName());
         if(!se) {
             if (se->paramTypes != expr->getListOfTypes())

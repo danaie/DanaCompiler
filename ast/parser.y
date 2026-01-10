@@ -119,9 +119,10 @@ extern char *yytext;
 %%
 
 program:
-    func_def { 
+    func_def {
+        //std::cout << "AST: " << *$1 << std::endl;
+
         $1->sem();
-        // std::cout << "AST: " << *$1 << std::endl;
         delete $1;}
 ;
 
@@ -202,7 +203,7 @@ proc_call:
 
 stmt:
     "skip"      { $$ = new Skip(); }
-|   l_value T_assign expr   { $$ = new Assign($1,$3); }
+|   T_id T_assign expr   { $$ = new Assign($1,$3); }
 |   proc_call   { $$ = $1; }
 |   "exit"      { $$ = new Exit(); }
 |   "return" ':' expr { $$ = new Return($3); }
