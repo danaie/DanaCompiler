@@ -119,7 +119,10 @@ extern char *yytext;
 %%
 
 program:
-    func_def { $1->sem(); std::cout << "AST: " << *$1 << std::endl; }
+    func_def { 
+        $1->sem();
+        // std::cout << "AST: " << *$1 << std::endl;
+        delete $1;}
 ;
 
 func_def:
@@ -299,6 +302,7 @@ void yyerror(YYLTYPE *loc, const char *msg) {
 void yyerror(const char *msg) {
     extern YYLTYPE yylloc;
     yyerror(&yylloc, msg);
+    exit(1);
 }
 
 
