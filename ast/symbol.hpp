@@ -6,8 +6,6 @@
 #include <map>
 
 
-// ΘΕΛΟΥΜΕ ΚΑΤΙ ΝΑ ΚΡΑΤΑΕΙ ΠΑΡΑΜΕΤΡΟΥΣ ΣΥΝΑΡΤΗΣΕΩΝ
-
 
 enum SymbolType {
     TYPE_INT,
@@ -19,6 +17,12 @@ enum SymbolType {
     TYPE_LOOP,
     TYPE_FUNC,
     TYPE_UNDEFINED
+};
+
+enum ScopeType {
+    SCOPE_LOOP,
+    SCOPE_FUNCTION,
+    SCOPE_BLOCK    
 };
 
 struct SymbolEntry {
@@ -39,8 +43,7 @@ struct SymbolEntry {
 
 class Scope {
 public:
-    Scope() {}
-    bool hasATypeLoop() {}
+    Scope(ScopeType st): type(st){}
     SymbolEntry * lookup(std::string var) {
         if(locals.find(var) == locals.end()) return nullptr;
         return &(locals[var]);
@@ -52,8 +55,19 @@ public:
             yyerror("Duplicate variable name");
         locals[var] = se;
     }
+    ScopeType getType() {
+        return type;
+    }
+    SymbolType getRetType() {
+        return retType;
+    }
+    void setRetType(SymbolType st) {
+        retType = st;
+    }
 private:
     std::map<std::string, SymbolEntry> locals;
+    ScopeType type;
+    SymbolType retType = TYPE_VOID;
 };
 
 class SymbolTable {
@@ -68,19 +82,27 @@ public:
     void insert(std::string var, SymbolEntry se) {
         scopes.back().insert(var,se);
     }
-    void openScope() {
-        scopes.push_back(Scope());
+    void openScope(ScopeType st = SCOPE_BLOCK) {
+        scopes.push_back(Scope(st));
     }
     void closeScope() {
         scopes.pop_back();
     }
     bool isInsideLoop() {
-        // for (auto i = scopes.rbegin(); i != scopes.rend(); i++) {
-        //     SymbolEntry *e = i->lookup(var);
-        //     if (e) return e;
-        // }
+        for (auto i = scopes.rbegin(); i != scopes.rend(); i++) {
+            if (i->getType() == SCOPE_LOOP) return true;
+        }
+        return false;
     }
-    SymbolType getCurrentFuncRetType () {}
+    SymbolType getCurrentFuncRetType () {
+        for (auto i = scopes.rbegin(); i != scopes.rend(); i++) {
+            if (i->getType() == SCOPE_FUNCTION) return i->getRetType();
+        }
+        yyerror("Return outside of function");
+    }
+    void setRetTypeOfScope(SymbolType st) {
+        scopes.back().setRetType(st);
+    }
 
 private:
     std::vector<Scope> scopes;    

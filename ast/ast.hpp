@@ -351,9 +351,11 @@ public:
             {
             case TYPE_int:
                 st.insert(id->getName(), SymbolEntry(TYPE_FUNC, p, TYPE_INT));
+                st.setRetTypeOfScope(TYPE_INT);
                 break;
             case TYPE_byte:
                 st.insert(id->getName(), SymbolEntry(TYPE_FUNC, p, TYPE_BYTE));
+                st.setRetTypeOfScope(TYPE_BYTE);
                 break;
             }
         
@@ -453,7 +455,7 @@ public:
 
     virtual void sem() override {
         // we have driver def
-        st.openScope();
+        st.openScope(SCOPE_FUNCTION);
         head->sem();
         if (local_def != nullptr)
             // we have driver var
@@ -677,7 +679,7 @@ public:
     }
     virtual void sem() override {
         // OPEN SCOPE DRIVER LOOP
-        st.openScope();
+        st.openScope(SCOPE_LOOP);
         if (id != nullptr) 
             st.insert(id->getName(), TYPE_LOOP);
         
