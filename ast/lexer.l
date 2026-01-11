@@ -22,11 +22,16 @@ int colno = 1;
 
 int pending_autoends = 0;
 
-#define SET_YYLLOC() \
-    yylloc.first_line = lineno; \
-    yylloc.first_column = colno; \
-    yylloc.last_line = lineno; \
-    yylloc.last_column = colno + yyleng - 1
+extern YYLTYPE yylloc;
+
+
+#define YY_USER_ACTION                                  \
+    yylloc.first_line = lineno;                         \
+    yylloc.first_column = colno;                        \
+    yylloc.last_line = lineno;                          \
+    yylloc.last_column = colno + yyleng - 1;            \
+    colno += yyleng;                                    
+
 
 void yyerror(const char *msg);
 
@@ -36,7 +41,6 @@ D     [0-9]
 HEX   [A-Fa-f0-9]
 L     [A-Za-z]
 W     [ \t\r]
-ESC   [\\\'\"]
 OP    [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
 
 %option noyywrap
@@ -46,16 +50,16 @@ OP    [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
 %{
 if (pending_autoends > 0) {
     pending_autoends--;
-    SET_YYLLOC();
+    
     // printf("PENDING AUTOEND AT LINE %d\n", lineno);
     return T_autoend;
 }
 %}
 
 
-"and"           { SET_YYLLOC(); yylval.op[0] ='&'; yylval.op[1] = '&'; return T_and; }
-"as"            { SET_YYLLOC(); return T_as; }
-^{W}*"begin"    { SET_YYLLOC(); 
+"and"           {  yylval.op[0] ='&'; yylval.op[1] = '&'; return T_and; }
+"as"            {  return T_as; }
+^{W}*"begin"    {  
                   // printf("line %d pop driver wh_c %d\n",lineno, drivers.top());
                   drivers.pop();
                   // printf("BEGIN BLOCK STARTS\n");
@@ -63,7 +67,7 @@ if (pending_autoends > 0) {
                   // if (begin_block.top()) printf("BEGIN BLOCK STARTS NOW\n");
                   return T_begin; }
 
-"begin"    { SET_YYLLOC(); 
+"begin"    {  
                   // printf("line %d pop driver wh_c %d\n",lineno, drivers.top());
                   drivers.pop();
                   // printf("BEGIN BLOCK STARTS\n");
@@ -71,65 +75,65 @@ if (pending_autoends > 0) {
                   // if (begin_block.top()) printf("BEGIN BLOCK STARTS NOW\n");
                   return T_begin; }
 
-"break"         { SET_YYLLOC(); return T_break; }
-"byte"          { SET_YYLLOC(); return T_byte; }
-"continue"      { SET_YYLLOC(); return T_continue; }
-"decl"          { SET_YYLLOC(); return T_decl; }
+"break"         {  return T_break; }
+"byte"          {  return T_byte; }
+"continue"      {  return T_continue; }
+"decl"          {  return T_decl; }
 
-"def"           { SET_YYLLOC(); 
+"def"           {  
                   drivers.push(white_counter);
                   begin_block.push(false);                   
                   // printf("line %d pushed driver def wh_c %d\n",lineno, white_counter);
                   return T_def; }
 
-"elif"          { SET_YYLLOC();
+"elif"          { 
                   drivers.push(white_counter);
                   begin_block.push(false);
                   // printf("line %d pushed driver elif wh_c %d\n",lineno, white_counter);
                   return T_elif; }
 
-"else"          { SET_YYLLOC();
+"else"          { 
                   drivers.push(white_counter); 
                   begin_block.push(false);
                   // printf("line %d pushed driver else wh_c %d\n",lineno, white_counter);
                   return T_else; }
 
-"end"           { SET_YYLLOC(); begin_block.pop(); return T_end; }
-"exit"          { SET_YYLLOC(); return T_exit; }
-"false"         { SET_YYLLOC(); return T_false; }
+"end"           {  begin_block.pop(); return T_end; }
+"exit"          {  return T_exit; }
+"false"         {  return T_false; }
 
-"if"            { SET_YYLLOC(); 
+"if"            {  
                   drivers.push(white_counter);
                   begin_block.push(false);
                   // printf("line %d pushed driver if wh_c %d\n",lineno, white_counter);
                   return T_if; }
 
-"is"            { SET_YYLLOC(); return T_is; }
-"int"           { SET_YYLLOC(); return T_int; }
+"is"            {  return T_is; }
+"int"           {  return T_int; }
 
-"loop"          { SET_YYLLOC(); 
+"loop"          {  
                   drivers.push(white_counter);
                   begin_block.push(false);                   
                   // printf("line %d pushed driver loop wh_c %d\n",lineno, white_counter); 
                   return T_loop; }
                   
-"not"           { SET_YYLLOC(); yylval.op[0] ='!'; yylval.op[1] = '='; return T_not; }
-"or"            { SET_YYLLOC(); yylval.op[0] ='|'; yylval.op[1] = '|'; return T_or; }
-"ref"           { SET_YYLLOC(); return T_ref; }
-"return"        { SET_YYLLOC(); return T_return; }
-"skip"          { SET_YYLLOC(); return T_skip; }
-"true"          { SET_YYLLOC(); return T_true; }
-"var"           { SET_YYLLOC(); return T_var; }
+"not"           {  yylval.op[0] ='!'; yylval.op[1] = '='; return T_not; }
+"or"            {  yylval.op[0] ='|'; yylval.op[1] = '|'; return T_or; }
+"ref"           {  return T_ref; }
+"return"        {  return T_return; }
+"skip"          {  return T_skip; }
+"true"          {  return T_true; }
+"var"           {  return T_var; }
 
-"<>"            { SET_YYLLOC(); yylval.op[0] =yytext[0];yylval.op[1] =yytext[1];  return T_neq; }
-"<="            { SET_YYLLOC(); yylval.op[0] =yytext[0];yylval.op[1] =yytext[1]; return T_lesEq; }
-">="            { SET_YYLLOC(); yylval.op[0] =yytext[0];yylval.op[1] =yytext[1]; return T_grEq; }
-":="            { SET_YYLLOC(); yylval.op[0] =yytext[0];yylval.op[1] =yytext[1]; return T_assign; }
-{OP}            { SET_YYLLOC(); yylval.op[0] =yytext[0];yylval.op[1] = '\0'; return yytext[0]; }
+"<>"            {  yylval.op[0] =yytext[0];yylval.op[1] =yytext[1];  return T_neq; }
+"<="            {  yylval.op[0] =yytext[0];yylval.op[1] =yytext[1]; return T_lesEq; }
+">="            {  yylval.op[0] =yytext[0];yylval.op[1] =yytext[1]; return T_grEq; }
+":="            {  yylval.op[0] =yytext[0];yylval.op[1] =yytext[1]; return T_assign; }
+{OP}            {  yylval.op[0] =yytext[0];yylval.op[1] = '\0'; return yytext[0]; }
 
-{D}+            { SET_YYLLOC(); yylval.num_int = (short int)atoi(yytext); return T_const_int; }
+{D}+            {  yylval.num_int = (short int)atoi(yytext); return T_const_int; }
 
-{L}({L}|{D}|_)* { SET_YYLLOC(); yylval.id = new Id(new std::string(yytext)); return T_id; }
+{L}({L}|{D}|_)* {  yylval.id = new Id(new std::string(yytext)); return T_id; }
 
 #.*             { /* comment until end of line */ }
 
@@ -146,7 +150,7 @@ if (pending_autoends > 0) {
                              "Error: Unfinished comment at line %d", lineno);
                     yyerror(error_msg);
                 }
-<COMMENT>.      { /* consume comment content */ }
+<COMMENT>.      {  colno++; /* consume comment content */ }
 
 ^{W}+\n         { lineno++; colno = 1; white_counter = 0; }
 \n              { lineno++; colno = 1; white_counter = 0; }
@@ -167,7 +171,7 @@ if (pending_autoends > 0) {
                 }
 
                 if (pending_autoends > 0) {
-                    SET_YYLLOC();
+                    
                     pending_autoends--; 
                     // printf("AUTOEND AT LINE %d\n", lineno);
                     return T_autoend;
@@ -175,10 +179,10 @@ if (pending_autoends > 0) {
             }
 
 
-{W}+            { colno += yyleng; /* skip whitespace */ }
+{W}+            { /*colno += yyleng;*/ /* skip whitespace */ }
 
-'([^\'\\]|(\\x{HEX}{HEX})|\\0|\\'|\\\"|\\\\|\\n|\\t)'  { SET_YYLLOC(); yylval.char_byte = yytext[1]; return T_const_char; }
-\"([^\"\\]|(\\x{HEX}{HEX})|\\0|\\'|\\\"|\\\\|\\n|\\t)*\"  { SET_YYLLOC(); yylval.var = new std::string(yytext); return T_string_literal; }
+'([^\'\\]|(\\x{HEX}{HEX})|\\0|\\'|\\\"|\\\\|\\n|\\t)'  {  yylval.char_byte = yytext[1]; return T_const_char; }
+\"([^\"\\]|(\\x{HEX}{HEX})|\\0|\\'|\\\"|\\\\|\\n|\\t)*\"  {  yylval.var = new std::string(yytext); return T_string_literal; }
 
 \"[^\"]*\n      {
                     snprintf(error_msg, sizeof(error_msg),
@@ -195,14 +199,14 @@ if (pending_autoends > 0) {
 <INITIAL><<EOF>> {
                 if (pending_autoends > 0) {
                     pending_autoends--;
-                    SET_YYLLOC();
+                    
                     // printf("EOF AUTOEND AT LINE %d\n", lineno);
                     return T_autoend;
                 }
 
                 if (!drivers.empty()) {
                     drivers.pop();
-                    SET_YYLLOC();
+                    
                     // printf("EOF AUTOEND AT LINE %d\n", lineno);
                     return T_autoend;
                 }
