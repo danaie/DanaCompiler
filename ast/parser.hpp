@@ -45,7 +45,7 @@
 extern int yydebug;
 #endif
 /* "%code requires" blocks.  */
-#line 55 "parser.y"
+#line 59 "parser.y"
 
     #include <string>
     #include <vector>
@@ -106,13 +106,14 @@ extern int yydebug;
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 union YYSTYPE
 {
-#line 63 "parser.y"
+#line 67 "parser.y"
 
     Stmt *stmt;
     Expr *expr;
     Block *block;
     std::string* var;
-    Id *id;
+    // Id *id;
+    std::string* id;
     short int num_int;
     unsigned char char_byte;
     char op[2];
@@ -131,7 +132,7 @@ union YYSTYPE
     ConstIntPlus *intConstPlus;
     LValue* lValue;
 
-#line 135 "parser.hpp"
+#line 136 "parser.hpp"
 
 };
 typedef union YYSTYPE YYSTYPE;
@@ -140,18 +141,7 @@ typedef union YYSTYPE YYSTYPE;
 #endif
 
 /* Location type.  */
-#if ! defined YYLTYPE && ! defined YYLTYPE_IS_DECLARED
-typedef struct YYLTYPE YYLTYPE;
-struct YYLTYPE
-{
-  int first_line;
-  int first_column;
-  int last_line;
-  int last_column;
-};
-# define YYLTYPE_IS_DECLARED 1
-# define YYLTYPE_IS_TRIVIAL 1
-#endif
+typedef Location YYLTYPE;
 
 
 extern YYSTYPE yylval;

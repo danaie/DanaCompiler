@@ -583,7 +583,7 @@ int colno = 1;
 
 int pending_autoends = 0;
 
-extern YYLTYPE yylloc;
+// extern YYLTYPE yylloc;
 
 
 #define YY_USER_ACTION                                  \
@@ -594,7 +594,7 @@ extern YYLTYPE yylloc;
     colno += yyleng;                                    
 
 
-void yyerror(const char *msg);
+// void yyerror(const char *msg);
 
 #line 600 "lexer.cpp"
 
@@ -1080,7 +1080,7 @@ YY_RULE_SETUP
 case 32:
 YY_RULE_SETUP
 #line 137 "lexer.l"
-{  yylval.id = new Id(new std::string(yytext)); return T_id; }
+{  yylval.id = new std::string(yytext); return T_id; }
 	YY_BREAK
 case 33:
 YY_RULE_SETUP
@@ -1116,7 +1116,7 @@ case YY_STATE_EOF(COMMENT):
 {
                     snprintf(error_msg, sizeof(error_msg),
                              "Error: Unfinished comment at line %d", lineno);
-                    yyerror(error_msg);
+                    yyerror(yylloc, error_msg);
                 }
 	YY_BREAK
 case 38:
@@ -1185,7 +1185,7 @@ YY_RULE_SETUP
 {
                     snprintf(error_msg, sizeof(error_msg),
                              "Error: Multiline string not allowed at line %d", lineno);
-                    yyerror(error_msg);
+                    yyerror(yylloc, error_msg);
                 }
 	YY_BREAK
 case 46:
@@ -1195,7 +1195,7 @@ YY_RULE_SETUP
 {
                     snprintf(error_msg, sizeof(error_msg),
                              "Error: Invalid character literal at line %d", lineno);
-                    yyerror(error_msg);
+                    yyerror(yylloc, error_msg);
                 }
 	YY_BREAK
 case YY_STATE_EOF(INITIAL):
@@ -1225,7 +1225,7 @@ YY_RULE_SETUP
                     snprintf(error_msg, sizeof(error_msg),
                              "Error: Illegal character '%c' at line %d, column %d",
                              yytext[0], lineno, colno);
-                    yyerror(error_msg);
+                    yyerror(yylloc, error_msg);
                 }
 	YY_BREAK
 case 48:

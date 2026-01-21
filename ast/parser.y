@@ -7,23 +7,27 @@
 #include "lexer.hpp"
 #include "ast.hpp"
 #include "symbol.hpp"
+#include "location.hpp"
 
-#define YYLTYPE_IS_DECLARED 1
-typedef struct YYLTYPE {
-    int first_line;
-    int first_column;
-    int last_line;
-    int last_column;
-} YYLTYPE;
+
+// #define YYLTYPE_IS_DECLARED 1
+// typedef struct YYLTYPE {
+//     int first_line;
+//     int first_column;
+//     int last_line;
+//     int last_column;
+// } YYLTYPE;
 
 SymbolTable st;
-YYLTYPE* current_ast_loc;
+// YYLTYPE* current_ast_loc;
 extern char *yytext;
 
 %}
 
 %define parse.error verbose
+%define api.location.type {Location}
 %locations
+
 
 
 
@@ -65,7 +69,8 @@ extern char *yytext;
     Expr *expr;
     Block *block;
     std::string* var;
-    Id *id;
+    // Id *id;
+    std::string* id;
     short int num_int;
     unsigned char char_byte;
     char op[2];
@@ -128,165 +133,166 @@ extern char *yytext;
 %%
 
 program:
-    func_def { 
+    func_def {
+        //std::cout << "AST: " << *$1 << std::endl;
+
         $1->sem();
-        // std::cout << "AST: " << *$1 << std::endl;
         delete $1;}
 ;
 
 func_def:
-    "def" header local_def_plus block { current_ast_loc = &@$; $$ = new FuncDef($2,$4,$3); }
-|   "def" header block { current_ast_loc = &@$; $$ = new FuncDef($2,$3); }
+    "def" header local_def_plus block { $$ = new FuncDef(@$,$2,$4,$3); }
+|   "def" header block { $$ = new FuncDef(@$,$2,$3); }
    
 ;
 
 local_def_plus:
-    local_def_plus local_def { current_ast_loc = &@$; $1->append($2); $$ = $1;}
-|   local_def   { current_ast_loc = &@$; $$ = new LocalDefPlus($1); }
+    local_def_plus local_def { $1->append($2); $$ = $1;}
+|   local_def   { $$ = new LocalDefPlus(@$,$1); }
 ;
 
 header:
-      T_id "is" data_type ':' param_section { current_ast_loc = &@$; $$ = new Header($1,$3,$5); }
-    | T_id "is" data_type   { current_ast_loc = &@$; $$ = new Header($1,$3); }
-    | T_id ':' param_section    { current_ast_loc = &@$; $$ = new Header($1,$3); }
-    | T_id  { current_ast_loc = &@$; $$ = new Header($1); }
+      T_id "is" data_type ':' param_section { Id* id = new Id(@1, $1); $$ = new Header(@$,id,$3,$5); }
+    | T_id "is" data_type   { Id* id = new Id(@1, $1); $$ = new Header(@$,id,$3); }
+    | T_id ':' param_section    { Id* id = new Id(@1, $1); $$ = new Header(@$,id,$3); }
+    | T_id  { Id* id = new Id(@1, $1); $$ = new Header(@$,id); }
 ;
 
 
 param_section:
-      param_section ',' fpar_def {current_ast_loc = &@$; $1->append($3); $$ = $1;}
-    | fpar_def  { current_ast_loc = &@$; $$ = new ParamSection($1); }
+      param_section ',' fpar_def {$1->append($3); $$ = $1;}
+    | fpar_def  { $$ = new ParamSection(@$,$1); }
 ;
 
 fpar_def:
-      id_plus "as" fpar_type    { current_ast_loc = &@$; $$ = new FParDef($1,$3); }
-    | id_plus   { current_ast_loc = &@$; $$ = new FParDef($1); }
+      id_plus "as" fpar_type    { $$ = new FParDef(@$,$1,$3); }
+    | id_plus   { $$ = new FParDef(@$,$1); }
 ;
 
 id_plus:
-      id_plus T_id   { current_ast_loc = &@$; $1->append($2); $$ = $1; }
-    | T_id  { current_ast_loc = &@$; $$ = new IdList($1); }
+      id_plus T_id   { Id* id = new Id(@2, $2); $1->append(id); $$ = $1; }
+    | T_id  { Id* id = new Id(@1, $1); $$ = new IdList(@$,id); }
 ;
 
 data_type:
-    "int"   { current_ast_loc = &@$; $$ = TYPE_int; }
-|   "byte"  { current_ast_loc = &@$; $$ = TYPE_byte; }
+    "int"   { $$ = TYPE_int; }
+|   "byte"  { $$ = TYPE_byte; }
 ;
 
 type:
-    data_type int_const_plus    { current_ast_loc = &@$; $$ = new Type($1,$2);}
-|   data_type   { current_ast_loc = &@$; $$ = new Type($1); }
+    data_type int_const_plus    { $$ = new Type(@$,$1,$2);}
+|   data_type   { $$ = new Type(@$,$1); }
 ;
 
 int_const_plus:
-    int_const_plus '[' T_const_int ']' { current_ast_loc = &@$; $1->append($3); $$ = $1; }
-|   '[' T_const_int ']' { current_ast_loc = &@$; $$ = new ConstIntPlus($2); }
+    int_const_plus '[' T_const_int ']' { $1->append(Const_int(@3,$3)); $$ = $1; }
+|   '[' T_const_int ']' { $$ = new ConstIntPlus(@$,Const_int(@2,$2)); }
 ;
 
 fpar_type:
-    type    { current_ast_loc = &@$; $$ = new FParType($1); }
-|   "ref" data_type { current_ast_loc = &@$; $$ = new FParType($2,true); }
-|   data_type '[' ']' int_const_plus { current_ast_loc = &@$; $$ = new FParType($1,false,$4); }
-|   data_type '[' ']' { current_ast_loc = &@$; $$ = new FParType($1,false); }
+    type    { $$ = new FParType(@$,$1); }
+|   "ref" data_type { $$ = new FParType(@$,$2,true); }
+|   data_type '[' ']' int_const_plus { $$ = new FParType(@$,$1,false,$4); }
+|   data_type '[' ']' { $$ = new FParType(@$,$1,false); }
 ;
 
 local_def:
-    func_def    { current_ast_loc = &@$; $$ = $1; }
-|   func_decl   { current_ast_loc = &@$; $$ = $1; }
-|   var_def     { current_ast_loc = &@$; $$ = $1; }
+    func_def    { $$ = $1; }
+|   func_decl   { $$ = $1; }
+|   var_def     { $$ = $1; }
 ;
 
 func_decl:
-    "decl" header   { current_ast_loc = &@$; $$ = new FuncDecl($2); }
+    "decl" header   { $$ = new FuncDecl(@$,$2); }
 ;
 
 var_def:
-    "var" id_plus "is" type     { current_ast_loc = &@$; $$ = new VarDef($2,$4); }
+    "var" id_plus "is" type     { $$ = new VarDef(@$,$2,$4); }
 ;
 
 proc_call:
-    T_id { current_ast_loc = &@$; $$ = new ProCall($1); }
-|   T_id ':' comma_expr { current_ast_loc = &@$; $$ = new ProCall($1, $3); }
+    T_id { Id* id = new Id(@1, $1); $$ = new ProCall(@$,id); }
+|   T_id ':' comma_expr { Id* id = new Id(@1, $1); $$ = new ProCall(@$,id, $3); }
 ;
 
 stmt:
-    "skip"      { current_ast_loc = &@$; $$ = new Skip(); }
-|   l_value T_assign expr   { current_ast_loc = &@$; $$ = new Assign($1,$3); }
-|   proc_call   { current_ast_loc = &@$; $$ = $1; }
-|   "exit"      { current_ast_loc = &@$; $$ = new Exit(); }
-|   "return" ':' expr { current_ast_loc = &@$; $$ = new Return($3); }
-|   "if" cond ':' block elif_list { current_ast_loc = &@$; $$ = new If($2,$4,$5); }
-|   "if" cond ':' block elif_list "else" ':' block { current_ast_loc = &@$; $$ = new If($2,$4, $5, $8); }
-|   "loop" T_id ':' block   { current_ast_loc = &@$; $$ = new Loop($4,$2); }
-|   "loop" ':' block { current_ast_loc = &@$; $$ = new Loop($3); }
-|   "break" ':' T_id    { current_ast_loc = &@$; $$ = new Break($3); }
-|   "break"     { current_ast_loc = &@$; $$ = new Break(); }
-|   "continue" ':' T_id   { current_ast_loc = &@$; $$ = new Continue($3); }
-|   "continue"   { current_ast_loc = &@$; $$ = new Continue(); }
+    "skip"      { $$ = new Skip(@$); }
+|   l_value T_assign expr   { $$ = new Assign(@$,$1,$3); }
+|   proc_call   { $$ = $1; }
+|   "exit"      { $$ = new Exit(@$); }
+|   "return" ':' expr { $$ = new Return(@$,$3); }
+|   "if" cond ':' block elif_list { $$ = new If(@$,$2,$4,$5); }
+|   "if" cond ':' block elif_list "else" ':' block { $$ = new If(@$,$2,$4, $5, $8); }
+|   "loop" T_id ':' block   { Id* id = new Id(@2, $2); $$ = new Loop(@$,$4,id); }
+|   "loop" ':' block { $$ = new Loop(@$,$3); }
+|   "break" ':' T_id    { Id* id = new Id(@3, $3); $$ = new Break(@$,id); }
+|   "break"     { $$ = new Break(@$); }
+|   "continue" ':' T_id   { Id* id = new Id(@3, $3); $$ = new Continue(@$,id); }
+|   "continue"   { $$ = new Continue(@$); }
 ;
 
 elif_list:
-   /* nothing */   { $$ = new Elif(); }
-|    elif_list "elif" cond ':' block { current_ast_loc = &@$; $1->append($3,$5); } 
+   /* nothing */   { $$ = new Elif(@$); }
+|    elif_list "elif" cond ':' block { $1->append($3,$5); } 
 ;
 
 block:
-    "begin" stmt_list "end" { current_ast_loc = &@$; $$ = $2; }
-|   stmt_list T_autoend { current_ast_loc = &@$; $$ = $1;}
+    "begin" stmt_list "end" { $$ = $2; }
+|   stmt_list T_autoend { $$ = $1;}
 ;
 
 stmt_list:
-    /* nothing */    { $$ = new Block(); }
-|   stmt_list stmt   { current_ast_loc = &@$; $1->append($2); $$ = $1;}
+    /* nothing */    { $$ = new Block(@$); }
+|   stmt_list stmt   { $1->append($2); $$ = $1;}
 ;
 
 comma_expr:
-    expr  { current_ast_loc = &@$; $$ = new CommaExpr($1); }
-|   comma_expr ',' expr  { current_ast_loc = &@$; $1->append($3); $$ = $1; }
+    expr  { $$ = new CommaExpr(@$,$1); }
+|   comma_expr ',' expr  { $1->append($3); $$ = $1; }
 
 
 func_call:
-   T_id '(' comma_expr ')' { current_ast_loc = &@$; $$ = new FunCall($1, $3); }
-|   T_id '(' ')' { current_ast_loc = &@$; $$ = new FunCall($1); }
+   T_id '(' comma_expr ')' { Id* id = new Id(@1, $1); $$ = new FunCall(@$,id, $3); }
+|   T_id '(' ')' { Id* id = new Id(@1, $1); $$ = new FunCall(@$,id); }
 ;
 
 l_value:
-    T_id    { current_ast_loc = &@$; $$ = $1; }
-|   T_string_literal    { current_ast_loc = &@$; $$ = new Const_string($1); }
-|   l_value '[' expr ']'    { current_ast_loc = &@$; $$ = new Array($1,$3); }
+    T_id    { $$ = new Id(@1, $1); }
+|   T_string_literal    { $$ = new Const_string(@$,$1); }
+|   l_value '[' expr ']'    { $$ = new Array(@$,$1,$3); }
 ;
 
 expr:
-    T_const_int     { current_ast_loc = &@$; $$ = new Const_int($1); }
-|   T_const_char    { current_ast_loc = &@$; $$ = new Const_char($1); }
-|   l_value         { current_ast_loc = &@$; $$ = $1; }
-|   func_call       { current_ast_loc = &@$; $$ = $1; }
-|   '+' expr %prec UPLUS    { current_ast_loc = &@$; $$ = new UnOp($1,$2);}  
-|   '-' expr %prec UMINS    { current_ast_loc = &@$; $$ = new UnOp($1,$2);}
-|   expr '+' expr   { current_ast_loc = &@$; $$ = new BinOp($1,$2,$3); }
-|   expr '-' expr   { current_ast_loc = &@$; $$ = new BinOp($1,$2,$3); }
-|   expr '*' expr   { current_ast_loc = &@$; $$ = new BinOp($1,$2,$3); }
-|   expr '/' expr   { current_ast_loc = &@$; $$ = new BinOp($1,$2,$3); }
-|   expr '%' expr   { current_ast_loc = &@$; $$ = new BinOp($1,$2,$3); }
-|   "true"      { current_ast_loc = &@$; $$ = new ConstBool(true); }
-|   "false"     { current_ast_loc = &@$; $$ = new ConstBool(false); }
-|   '!' expr %prec '!'  { current_ast_loc = &@$; $$ = new UnOp($1,$2);}
-|   expr '&' expr   { current_ast_loc = &@$; $$ = new BinOp($1,$2,$3); }
-|   expr '|' expr   { current_ast_loc = &@$; $$ = new BinOp($1,$2,$3); }
-|   '(' expr ')'    { current_ast_loc = &@$; $$ = $2; }
+    T_const_int     { $$ = new Const_int(@$,$1); }
+|   T_const_char    { $$ = new Const_char(@$,$1); }
+|   l_value         { $$ = $1; }
+|   func_call       { $$ = $1; }
+|   '+' expr %prec UPLUS    { $$ = new UnOp(@$,$1,$2);}  
+|   '-' expr %prec UMINS    { $$ = new UnOp(@$,$1,$2);}
+|   expr '+' expr   { $$ = new BinOp(@$,$1,$2,$3); }
+|   expr '-' expr   { $$ = new BinOp(@$,$1,$2,$3); }
+|   expr '*' expr   { $$ = new BinOp(@$,$1,$2,$3); }
+|   expr '/' expr   { $$ = new BinOp(@$,$1,$2,$3); }
+|   expr '%' expr   { $$ = new BinOp(@$,$1,$2,$3); }
+|   "true"      { $$ = new ConstBool(@$,true); }
+|   "false"     { $$ = new ConstBool(@$,false); }
+|   '!' expr %prec '!'  { $$ = new UnOp(@$,$1,$2);}
+|   expr '&' expr   { $$ = new BinOp(@$,$1,$2,$3); }
+|   expr '|' expr   { $$ = new BinOp(@$,$1,$2,$3); }
+|   '(' expr ')'    { $$ = $2; }
 
 cond:
-    expr            { current_ast_loc = &@$; $$ = $1; }
-|   '(' cond ')'    { current_ast_loc = &@$; $$ = $2; }
-|   T_not cond      { current_ast_loc = &@$; $$ = new UnOp($1,$2); }
-|   cond T_and cond { current_ast_loc = &@$; $$ = new BinOp($1,$2,$3); }
-|   cond T_or cond  { current_ast_loc = &@$; $$ = new BinOp($1,$2,$3); }
-|   expr '=' expr   { current_ast_loc = &@$; $$ = new BinOp($1,$2,$3); }
-|   expr T_neq expr { current_ast_loc = &@$; $$ = new BinOp($1,$2,$3); }
-|   expr '<' expr   { current_ast_loc = &@$; $$ = new BinOp($1,$2,$3); }
-|   expr '>' expr   { current_ast_loc = &@$; $$ = new BinOp($1,$2,$3); }
-|   expr T_lesEq expr   { current_ast_loc = &@$; $$ = new BinOp($1,$2,$3); }
-|   expr T_grEq expr    { current_ast_loc = &@$; $$ = new BinOp($1,$2,$3); }
+    expr            { $$ = $1; }
+|   '(' cond ')'    { $$ = $2; }
+|   T_not cond      { $$ = new UnOp(@$,$1,$2); }
+|   cond T_and cond { $$ = new BinOp(@$,$1,$2,$3); }
+|   cond T_or cond  { $$ = new BinOp(@$,$1,$2,$3); }
+|   expr '=' expr   { $$ = new BinOp(@$,$1,$2,$3); }
+|   expr T_neq expr { $$ = new BinOp(@$,$1,$2,$3); }
+|   expr '<' expr   { $$ = new BinOp(@$,$1,$2,$3); }
+|   expr '>' expr   { $$ = new BinOp(@$,$1,$2,$3); }
+|   expr T_lesEq expr   { $$ = new BinOp(@$,$1,$2,$3); }
+|   expr T_grEq expr    { $$ = new BinOp(@$,$1,$2,$3); }
 ;
 
 %%
@@ -297,20 +303,31 @@ cond:
     exit(1);
 }*/
 
-void yyerror(YYLTYPE *loc, const char *msg) {
+/* void yyerror(YYLTYPE *loc, const char *msg) {
     fprintf(stderr,
             "\nSyntax error at line %d, column %d: %s\n",
             loc->first_line,
             loc->first_column,
             msg);
 
-    /* if (yytext && *yytext)
-        fprintf(stderr, "  near token: '%s'\n", yytext); */
+} */
+
+void yyerror(const Location& loc, const char* msg) {
+    fprintf(stderr,
+        "Error at %d:%d-%d:%d: %s\n",
+        loc.first_line,
+        loc.first_column,
+        loc.last_line,
+        loc.last_column,
+        msg);
+    exit(1);
 }
 
+
+
+
 void yyerror(const char *msg) {
-    /* extern YYLTYPE yylloc; */
-    yyerror(current_ast_loc, msg);
+    fprintf(stderr,"%s\n",msg);
     exit(1);
 }
 

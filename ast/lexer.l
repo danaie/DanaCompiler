@@ -22,7 +22,7 @@ int colno = 1;
 
 int pending_autoends = 0;
 
-extern YYLTYPE yylloc;
+// extern YYLTYPE yylloc;
 
 
 #define YY_USER_ACTION                                  \
@@ -33,7 +33,7 @@ extern YYLTYPE yylloc;
     colno += yyleng;                                    
 
 
-void yyerror(const char *msg);
+// void yyerror(const char *msg);
 
 %}
 
@@ -133,7 +133,7 @@ if (pending_autoends > 0) {
 
 {D}+            {  yylval.num_int = (short int)atoi(yytext); return T_const_int; }
 
-{L}({L}|{D}|_)* {  yylval.id = new Id(new std::string(yytext)); return T_id; }
+{L}({L}|{D}|_)* {  yylval.id = new std::string(yytext); return T_id; }
 
 #.*             { /* comment until end of line */ }
 
@@ -148,7 +148,7 @@ if (pending_autoends > 0) {
 <COMMENT><<EOF>> {
                     snprintf(error_msg, sizeof(error_msg),
                              "Error: Unfinished comment at line %d", lineno);
-                    yyerror(error_msg);
+                    yyerror(yylloc, error_msg);
                 }
 <COMMENT>.      {  colno++; /* consume comment content */ }
 
@@ -187,13 +187,13 @@ if (pending_autoends > 0) {
 \"[^\"]*\n      {
                     snprintf(error_msg, sizeof(error_msg),
                              "Error: Multiline string not allowed at line %d", lineno);
-                    yyerror(error_msg);
+                    yyerror(yylloc, error_msg);
                 }
 
 \'[^']{2}       {
                     snprintf(error_msg, sizeof(error_msg),
                              "Error: Invalid character literal at line %d", lineno);
-                    yyerror(error_msg);
+                    yyerror(yylloc, error_msg);
                 }
 
 <INITIAL><<EOF>> {
@@ -220,7 +220,7 @@ if (pending_autoends > 0) {
                     snprintf(error_msg, sizeof(error_msg),
                              "Error: Illegal character '%c' at line %d, column %d",
                              yytext[0], lineno, colno);
-                    yyerror(error_msg);
+                    yyerror(yylloc, error_msg);
                 }
 
 %%

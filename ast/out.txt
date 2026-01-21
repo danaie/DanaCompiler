@@ -1,0 +1,1357 @@
+Running ../programs/dana/programs/IntXor.dana ...
+
+Syntax error at line 9, column 1: syntax error, unexpected '['
+
+Running ../programs/dana/programs/N_Queens.dana ...
+
+Syntax error at line 71, column 10: syntax error, unexpected '['
+
+Running ../programs/dana/programs/binarysearch.dana ...
+
+Syntax error at line 50, column 1: syntax error, unexpected '['
+
+Running ../programs/dana/programs/bsort.dana ...
+
+Syntax error at line 47, column 1: syntax error, unexpected '['
+
+Running ../programs/dana/programs/calculator.dana ...
+
+Syntax error at line 49, column 1: syntax error, unexpected '['
+
+Running ../programs/dana/programs/def_scopes.dana ...
+sem funcdef
+sem header main
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 1
+[DEBUG] Scope: Constructor called for type BLOCK
+[DEBUG] SymbolEntry: Created VOID/Complex entry with 0 params.
+[DEBUG] SymbolTable Error: Attempted insert1ScopeUp with not enouhgh open scopes!
+sem localdefplus 
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('counter') requested.
+[DEBUG] Scope: Attempting to insert 'counter' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem funcdef
+sem header f
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 2
+[DEBUG] Scope: Constructor called for type BLOCK
+[DEBUG] SymbolEntry: Created VOID/Complex entry with 0 params.
+[DEBUG] SymbolTable: insert1ScopeUp('f') requested.
+[DEBUG] Scope: Attempting to insert 'f' (Type: VOID)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem block
+sem procall: writeString
+[DEBUG] SymbolTable: lookup('writeString') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'writeString' in current scope... Not found.
+[DEBUG] Scope: Looking up 'writeString' in current scope... Not found.
+[DEBUG] SymbolTable: 'writeString' not found anywhere. Raising Error.
+
+Syntax error at line 104, column 1: Varable not found
+
+Running ../programs/dana/programs/dot_product.dana ...
+
+Syntax error at line 15, column 1: syntax error, unexpected '['
+
+Running ../programs/dana/programs/evenChecker.dana ...
+sem funcdef
+sem header main
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 1
+[DEBUG] Scope: Constructor called for type BLOCK
+[DEBUG] SymbolEntry: Created VOID/Complex entry with 0 params.
+[DEBUG] SymbolTable Error: Attempted insert1ScopeUp with not enouhgh open scopes!
+sem localdefplus 
+sem funcdef
+sem header even
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 2
+[DEBUG] Scope: Constructor called for type BLOCK
+called getVectorOfParams in param section 
+st.insert in fpardef getListTypeOfParam: n
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('n') requested.
+[DEBUG] Scope: Attempting to insert 'n' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+st.insert in fpardef getListTypeOfParam: result
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('result') requested.
+[DEBUG] Scope: Attempting to insert 'result' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+[DEBUG] SymbolEntry: Created VOID/Complex entry with 2 params.
+[DEBUG] SymbolTable: insert1ScopeUp('even') requested.
+[DEBUG] Scope: Attempting to insert 'even' (Type: VOID)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem block
+sem assign: result
+[DEBUG] SymbolTable: lookup('result') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'result' in current scope... Found.
+[DEBUG] SymbolTable: Found 'result'.
+sem binop
+sem id: n
+[DEBUG] SymbolTable: lookup('n') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'n' in current scope... Found.
+[DEBUG] SymbolTable: Found 'n'.
+sem const_int: 2
+[DEBUG][*CLOSESCOPE*] SymbolTable: closeScope(). Remaining Depth: 1
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('n') requested.
+[DEBUG] Scope: Attempting to insert 'n' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('res') requested.
+[DEBUG] Scope: Attempting to insert 'res' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem block
+sem assign: n
+[DEBUG] SymbolTable: lookup('n') starting across 1 scopes.
+[DEBUG] Scope: Looking up 'n' in current scope... Found.
+[DEBUG] SymbolTable: Found 'n'.
+sem func call: readInteger
+[DEBUG] SymbolTable: lookup('readInteger') starting across 1 scopes.
+[DEBUG] Scope: Looking up 'readInteger' in current scope... Not found.
+[DEBUG] SymbolTable: 'readInteger' not found anywhere. Raising Error.
+
+Syntax error at line 20, column 1: Varable not found
+
+Running ../programs/dana/programs/factorial.dana ...
+sem funcdef
+sem header main
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 1
+[DEBUG] Scope: Constructor called for type BLOCK
+[DEBUG] SymbolEntry: Created VOID/Complex entry with 0 params.
+[DEBUG] SymbolTable Error: Attempted insert1ScopeUp with not enouhgh open scopes!
+sem localdefplus 
+sem funcdef
+sem header fact
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 2
+[DEBUG] Scope: Constructor called for type BLOCK
+called getVectorOfParams in param section 
+st.insert in fpardef getListTypeOfParam: n
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('n') requested.
+[DEBUG] Scope: Attempting to insert 'n' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+[DEBUG] SymbolEntry: Created FUNC returning INT with 1 params.
+[DEBUG] SymbolTable: insert('fact') requested.
+[DEBUG] Scope: Attempting to insert 'fact' (Type: FUNC)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+[DEBUG] SymbolTable: setRetTypeOfScope(INT)
+[DEBUG] Scope: Setting return type to INT
+sem block
+sem if
+sem binop
+sem id: n
+[DEBUG] SymbolTable: lookup('n') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'n' in current scope... Found.
+[DEBUG] SymbolTable: Found 'n'.
+sem const_int: 1
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 3
+[DEBUG] Scope: Constructor called for type BLOCK
+sem block
+sem return
+[DEBUG] SymbolTable: Getting CurrentFuncRetType...
+[DEBUG] SymbolTable: Return outside function! Raising Error.
+
+Syntax error at line 25, column 1: Return outside of function
+
+Running ../programs/dana/programs/factors.dana ...
+sem funcdef
+sem header main
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 1
+[DEBUG] Scope: Constructor called for type BLOCK
+[DEBUG] SymbolEntry: Created VOID/Complex entry with 0 params.
+[DEBUG] SymbolTable Error: Attempted insert1ScopeUp with not enouhgh open scopes!
+sem localdefplus 
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('n') requested.
+[DEBUG] Scope: Attempting to insert 'n' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('i') requested.
+[DEBUG] Scope: Attempting to insert 'i' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem block
+sem assign: n
+[DEBUG] SymbolTable: lookup('n') starting across 1 scopes.
+[DEBUG] Scope: Looking up 'n' in current scope... Found.
+[DEBUG] SymbolTable: Found 'n'.
+sem func call: readInteger
+[DEBUG] SymbolTable: lookup('readInteger') starting across 1 scopes.
+[DEBUG] Scope: Looking up 'readInteger' in current scope... Not found.
+[DEBUG] SymbolTable: 'readInteger' not found anywhere. Raising Error.
+
+Syntax error at line 31, column 1: Varable not found
+
+Running ../programs/dana/programs/fibonacci.dana ...
+sem funcdef
+sem header main
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 1
+[DEBUG] Scope: Constructor called for type BLOCK
+[DEBUG] SymbolEntry: Created VOID/Complex entry with 0 params.
+[DEBUG] SymbolTable Error: Attempted insert1ScopeUp with not enouhgh open scopes!
+sem localdefplus 
+sem funcdef
+sem header fib
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 2
+[DEBUG] Scope: Constructor called for type BLOCK
+called getVectorOfParams in param section 
+st.insert in fpardef getListTypeOfParam: n
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('n') requested.
+[DEBUG] Scope: Attempting to insert 'n' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+st.insert in fpardef getListTypeOfParam: result
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('result') requested.
+[DEBUG] Scope: Attempting to insert 'result' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+[DEBUG] SymbolEntry: Created VOID/Complex entry with 2 params.
+[DEBUG] SymbolTable: insert1ScopeUp('fib') requested.
+[DEBUG] Scope: Attempting to insert 'fib' (Type: VOID)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem localdefplus 
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('a') requested.
+[DEBUG] Scope: Attempting to insert 'a' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('b') requested.
+[DEBUG] Scope: Attempting to insert 'b' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem block
+sem if
+sem binop
+sem id: n
+[DEBUG] SymbolTable: lookup('n') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'n' in current scope... Found.
+[DEBUG] SymbolTable: Found 'n'.
+sem const_int: 0
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 3
+[DEBUG] Scope: Constructor called for type BLOCK
+sem block
+sem assign: result
+[DEBUG] SymbolTable: lookup('result') starting across 3 scopes.
+[DEBUG] Scope: Looking up 'result' in current scope... Not found.
+[DEBUG] Scope: Looking up 'result' in current scope... Found.
+[DEBUG] SymbolTable: Found 'result'.
+sem const_int: 0
+[DEBUG][*CLOSESCOPE*] SymbolTable: closeScope(). Remaining Depth: 2
+sem elif
+sem binop
+sem id: n
+[DEBUG] SymbolTable: lookup('n') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'n' in current scope... Found.
+[DEBUG] SymbolTable: Found 'n'.
+sem const_int: 1
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 3
+[DEBUG] Scope: Constructor called for type BLOCK
+sem block
+sem assign: result
+[DEBUG] SymbolTable: lookup('result') starting across 3 scopes.
+[DEBUG] Scope: Looking up 'result' in current scope... Not found.
+[DEBUG] Scope: Looking up 'result' in current scope... Found.
+[DEBUG] SymbolTable: Found 'result'.
+sem const_int: 1
+[DEBUG][*CLOSESCOPE*] SymbolTable: closeScope(). Remaining Depth: 2
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 3
+[DEBUG] Scope: Constructor called for type BLOCK
+sem block
+sem procall: fib
+[DEBUG] SymbolTable: lookup('fib') starting across 3 scopes.
+[DEBUG] Scope: Looking up 'fib' in current scope... Not found.
+[DEBUG] Scope: Looking up 'fib' in current scope... Not found.
+[DEBUG] Scope: Looking up 'fib' in current scope... Found.
+[DEBUG] SymbolTable: Found 'fib'.
+se: 5
+getListOfTypes in commaexpr called
+sem binop
+sem id: n
+[DEBUG] SymbolTable: lookup('n') starting across 3 scopes.
+[DEBUG] Scope: Looking up 'n' in current scope... Not found.
+[DEBUG] Scope: Looking up 'n' in current scope... Found.
+[DEBUG] SymbolTable: Found 'n'.
+sem const_int: 1
+sem id: a
+[DEBUG] SymbolTable: lookup('a') starting across 3 scopes.
+[DEBUG] Scope: Looking up 'a' in current scope... Not found.
+[DEBUG] Scope: Looking up 'a' in current scope... Found.
+[DEBUG] SymbolTable: Found 'a'.
+sem procall: fib
+[DEBUG] SymbolTable: lookup('fib') starting across 3 scopes.
+[DEBUG] Scope: Looking up 'fib' in current scope... Not found.
+[DEBUG] Scope: Looking up 'fib' in current scope... Not found.
+[DEBUG] Scope: Looking up 'fib' in current scope... Found.
+[DEBUG] SymbolTable: Found 'fib'.
+se: 5
+getListOfTypes in commaexpr called
+sem binop
+sem id: n
+[DEBUG] SymbolTable: lookup('n') starting across 3 scopes.
+[DEBUG] Scope: Looking up 'n' in current scope... Not found.
+[DEBUG] Scope: Looking up 'n' in current scope... Found.
+[DEBUG] SymbolTable: Found 'n'.
+sem const_int: 2
+sem id: b
+[DEBUG] SymbolTable: lookup('b') starting across 3 scopes.
+[DEBUG] Scope: Looking up 'b' in current scope... Not found.
+[DEBUG] Scope: Looking up 'b' in current scope... Found.
+[DEBUG] SymbolTable: Found 'b'.
+sem assign: result
+[DEBUG] SymbolTable: lookup('result') starting across 3 scopes.
+[DEBUG] Scope: Looking up 'result' in current scope... Not found.
+[DEBUG] Scope: Looking up 'result' in current scope... Found.
+[DEBUG] SymbolTable: Found 'result'.
+sem binop
+sem id: a
+[DEBUG] SymbolTable: lookup('a') starting across 3 scopes.
+[DEBUG] Scope: Looking up 'a' in current scope... Not found.
+[DEBUG] Scope: Looking up 'a' in current scope... Found.
+[DEBUG] SymbolTable: Found 'a'.
+sem id: b
+[DEBUG] SymbolTable: lookup('b') starting across 3 scopes.
+[DEBUG] Scope: Looking up 'b' in current scope... Not found.
+[DEBUG] Scope: Looking up 'b' in current scope... Found.
+[DEBUG] SymbolTable: Found 'b'.
+[DEBUG][*CLOSESCOPE*] SymbolTable: closeScope(). Remaining Depth: 2
+[DEBUG][*CLOSESCOPE*] SymbolTable: closeScope(). Remaining Depth: 1
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('n') requested.
+[DEBUG] Scope: Attempting to insert 'n' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('res') requested.
+[DEBUG] Scope: Attempting to insert 'res' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem block
+sem assign: n
+[DEBUG] SymbolTable: lookup('n') starting across 1 scopes.
+[DEBUG] Scope: Looking up 'n' in current scope... Found.
+[DEBUG] SymbolTable: Found 'n'.
+sem func call: readInteger
+[DEBUG] SymbolTable: lookup('readInteger') starting across 1 scopes.
+[DEBUG] Scope: Looking up 'readInteger' in current scope... Not found.
+[DEBUG] SymbolTable: 'readInteger' not found anywhere. Raising Error.
+
+Syntax error at line 28, column 1: Varable not found
+
+Running ../programs/dana/programs/gcd.dana ...
+sem funcdef
+sem header main
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 1
+[DEBUG] Scope: Constructor called for type BLOCK
+[DEBUG] SymbolEntry: Created VOID/Complex entry with 0 params.
+[DEBUG] SymbolTable Error: Attempted insert1ScopeUp with not enouhgh open scopes!
+sem localdefplus 
+sem funcdef
+sem header gcd
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 2
+[DEBUG] Scope: Constructor called for type BLOCK
+called getVectorOfParams in param section 
+st.insert in fpardef getListTypeOfParam: a
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('a') requested.
+[DEBUG] Scope: Attempting to insert 'a' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+st.insert in fpardef getListTypeOfParam: b
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('b') requested.
+[DEBUG] Scope: Attempting to insert 'b' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+[DEBUG] SymbolEntry: Created FUNC returning INT with 2 params.
+[DEBUG] SymbolTable: insert('gcd') requested.
+[DEBUG] Scope: Attempting to insert 'gcd' (Type: FUNC)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+[DEBUG] SymbolTable: setRetTypeOfScope(INT)
+[DEBUG] Scope: Setting return type to INT
+sem localdefplus 
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('s') requested.
+[DEBUG] Scope: Attempting to insert 's' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem block
+sem if
+sem binop
+sem id: b
+[DEBUG] SymbolTable: lookup('b') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'b' in current scope... Found.
+[DEBUG] SymbolTable: Found 'b'.
+sem const_int: 0
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 3
+[DEBUG] Scope: Constructor called for type BLOCK
+sem block
+sem return
+[DEBUG] SymbolTable: Getting CurrentFuncRetType...
+[DEBUG] SymbolTable: Return outside function! Raising Error.
+
+Syntax error at line 25, column 1: Return outside of function
+
+Running ../programs/dana/programs/hanoi.dana ...
+sem funcdef
+sem header solve
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 1
+[DEBUG] Scope: Constructor called for type BLOCK
+[DEBUG] SymbolEntry: Created VOID/Complex entry with 0 params.
+[DEBUG] SymbolTable Error: Attempted insert1ScopeUp with not enouhgh open scopes!
+sem localdefplus 
+sem funcdef
+sem header hanoi
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 2
+[DEBUG] Scope: Constructor called for type BLOCK
+called getVectorOfParams in param section 
+st.insert in fpardef getListTypeOfParam: rings
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('rings') requested.
+[DEBUG] Scope: Attempting to insert 'rings' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+st.insert in fpardef getListTypeOfParam: source
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('source') requested.
+[DEBUG] Scope: Attempting to insert 'source' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+st.insert in fpardef getListTypeOfParam: target
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('target') requested.
+[DEBUG] Scope: Attempting to insert 'target' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+st.insert in fpardef getListTypeOfParam: auxiliary
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('auxiliary') requested.
+[DEBUG] Scope: Attempting to insert 'auxiliary' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+[DEBUG] SymbolEntry: Created VOID/Complex entry with 4 params.
+[DEBUG] SymbolTable: insert1ScopeUp('hanoi') requested.
+[DEBUG] Scope: Attempting to insert 'hanoi' (Type: VOID)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem localdefplus 
+sem funcdef
+sem header move
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 3
+[DEBUG] Scope: Constructor called for type BLOCK
+called getVectorOfParams in param section 
+st.insert in fpardef getListTypeOfParam: source
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('source') requested.
+[DEBUG] Scope: Attempting to insert 'source' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+st.insert in fpardef getListTypeOfParam: target
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('target') requested.
+[DEBUG] Scope: Attempting to insert 'target' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+[DEBUG] SymbolEntry: Created VOID/Complex entry with 2 params.
+[DEBUG] SymbolTable: insert1ScopeUp('move') requested.
+[DEBUG] Scope: Attempting to insert 'move' (Type: VOID)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem block
+sem procall: writeString
+[DEBUG] SymbolTable: lookup('writeString') starting across 3 scopes.
+[DEBUG] Scope: Looking up 'writeString' in current scope... Not found.
+[DEBUG] Scope: Looking up 'writeString' in current scope... Not found.
+[DEBUG] Scope: Looking up 'writeString' in current scope... Not found.
+[DEBUG] SymbolTable: 'writeString' not found anywhere. Raising Error.
+
+Syntax error at line 23, column 1: Varable not found
+
+Running ../programs/dana/programs/hello.dana ...
+sem funcdef
+sem header hello
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 1
+[DEBUG] Scope: Constructor called for type BLOCK
+[DEBUG] SymbolEntry: Created VOID/Complex entry with 0 params.
+[DEBUG] SymbolTable Error: Attempted insert1ScopeUp with not enouhgh open scopes!
+sem block
+sem procall: writeString
+[DEBUG] SymbolTable: lookup('writeString') starting across 1 scopes.
+[DEBUG] Scope: Looking up 'writeString' in current scope... Not found.
+[DEBUG] SymbolTable: 'writeString' not found anywhere. Raising Error.
+
+Syntax error at line 3, column 1: Varable not found
+
+Running ../programs/dana/programs/knapsack.dana ...
+
+Syntax error at line 11, column 1: syntax error, unexpected '['
+
+Running ../programs/dana/programs/linemarket.dana ...
+
+Syntax error at line 117, column 1: syntax error, unexpected '['
+
+Running ../programs/dana/programs/lis.dana ...
+
+Syntax error at line 23, column 1: syntax error, unexpected '['
+
+Running ../programs/dana/programs/matrix_mul.dana ...
+
+Syntax error at line 14, column 1: syntax error, unexpected '['
+
+Running ../programs/dana/programs/mergesort.dana ...
+
+Syntax error at line 18, column 1: syntax error, unexpected '['
+
+Running ../programs/dana/programs/nextRand.dana ...
+sem funcdef
+sem header main
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 1
+[DEBUG] Scope: Constructor called for type BLOCK
+[DEBUG] SymbolEntry: Created VOID/Complex entry with 0 params.
+[DEBUG] SymbolTable Error: Attempted insert1ScopeUp with not enouhgh open scopes!
+sem localdefplus 
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('seed') requested.
+[DEBUG] Scope: Attempting to insert 'seed' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('iter') requested.
+[DEBUG] Scope: Attempting to insert 'iter' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem funcdef
+sem header nextRand
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 2
+[DEBUG] Scope: Constructor called for type BLOCK
+[DEBUG] SymbolEntry: Created FUNC returning INT with 0 params.
+[DEBUG] SymbolTable: insert('nextRand') requested.
+[DEBUG] Scope: Attempting to insert 'nextRand' (Type: FUNC)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+[DEBUG] SymbolTable: setRetTypeOfScope(INT)
+[DEBUG] Scope: Setting return type to INT
+sem localdefplus 
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('a') requested.
+[DEBUG] Scope: Attempting to insert 'a' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('b') requested.
+[DEBUG] Scope: Attempting to insert 'b' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('c') requested.
+[DEBUG] Scope: Attempting to insert 'c' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem block
+sem assign: a
+[DEBUG] SymbolTable: lookup('a') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'a' in current scope... Found.
+[DEBUG] SymbolTable: Found 'a'.
+sem const_int: 26125
+sem assign: b
+[DEBUG] SymbolTable: lookup('b') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'b' in current scope... Found.
+[DEBUG] SymbolTable: Found 'b'.
+sem const_int: -3233
+sem assign: c
+[DEBUG] SymbolTable: lookup('c') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'c' in current scope... Found.
+[DEBUG] SymbolTable: Found 'c'.
+sem const_int: -1
+sem assign: seed
+[DEBUG] SymbolTable: lookup('seed') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'seed' in current scope... Not found.
+[DEBUG] Scope: Looking up 'seed' in current scope... Found.
+[DEBUG] SymbolTable: Found 'seed'.
+sem binop
+sem binop
+sem binop
+sem id: a
+[DEBUG] SymbolTable: lookup('a') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'a' in current scope... Found.
+[DEBUG] SymbolTable: Found 'a'.
+sem id: seed
+[DEBUG] SymbolTable: lookup('seed') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'seed' in current scope... Not found.
+[DEBUG] Scope: Looking up 'seed' in current scope... Found.
+[DEBUG] SymbolTable: Found 'seed'.
+sem id: b
+[DEBUG] SymbolTable: lookup('b') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'b' in current scope... Found.
+[DEBUG] SymbolTable: Found 'b'.
+sem id: c
+[DEBUG] SymbolTable: lookup('c') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'c' in current scope... Found.
+[DEBUG] SymbolTable: Found 'c'.
+sem if
+sem binop
+sem id: seed
+[DEBUG] SymbolTable: lookup('seed') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'seed' in current scope... Not found.
+[DEBUG] Scope: Looking up 'seed' in current scope... Found.
+[DEBUG] SymbolTable: Found 'seed'.
+sem const_int: 0
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 3
+[DEBUG] Scope: Constructor called for type BLOCK
+sem block
+sem assign: seed
+[DEBUG] SymbolTable: lookup('seed') starting across 3 scopes.
+[DEBUG] Scope: Looking up 'seed' in current scope... Not found.
+[DEBUG] Scope: Looking up 'seed' in current scope... Not found.
+[DEBUG] Scope: Looking up 'seed' in current scope... Found.
+[DEBUG] SymbolTable: Found 'seed'.
+sem unop
+sem id: seed
+[DEBUG] SymbolTable: lookup('seed') starting across 3 scopes.
+[DEBUG] Scope: Looking up 'seed' in current scope... Not found.
+[DEBUG] Scope: Looking up 'seed' in current scope... Not found.
+[DEBUG] Scope: Looking up 'seed' in current scope... Found.
+[DEBUG] SymbolTable: Found 'seed'.
+[DEBUG][*CLOSESCOPE*] SymbolTable: closeScope(). Remaining Depth: 2
+sem elif
+sem return
+[DEBUG] SymbolTable: Getting CurrentFuncRetType...
+[DEBUG] SymbolTable: Return outside function! Raising Error.
+
+Syntax error at line 27, column 1: Return outside of function
+
+Running ../programs/dana/programs/originalqueens.dana ...
+
+Syntax error at line 68, column 10: syntax error, unexpected '['
+
+Running ../programs/dana/programs/palindrome.dana ...
+sem funcdef
+sem header main
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 1
+[DEBUG] Scope: Constructor called for type BLOCK
+[DEBUG] SymbolEntry: Created VOID/Complex entry with 0 params.
+[DEBUG] SymbolTable Error: Attempted insert1ScopeUp with not enouhgh open scopes!
+sem localdefplus 
+sem funcdef
+sem header check_pal
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 2
+[DEBUG] Scope: Constructor called for type BLOCK
+called getVectorOfParams in param section 
+st.insert in fpardef getListTypeOfParam: s
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('s') requested.
+[DEBUG] Scope: Attempting to insert 's' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+[DEBUG] SymbolEntry: Created FUNC returning BYTE with 1 params.
+[DEBUG] SymbolTable: insert('check_pal') requested.
+[DEBUG] Scope: Attempting to insert 'check_pal' (Type: FUNC)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+[DEBUG] SymbolTable: setRetTypeOfScope(BYTE)
+[DEBUG] Scope: Setting return type to BYTE
+sem localdefplus 
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('res') requested.
+[DEBUG] Scope: Attempting to insert 'res' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('i') requested.
+[DEBUG] Scope: Attempting to insert 'i' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('l') requested.
+[DEBUG] Scope: Attempting to insert 'l' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem block
+sem assign: l
+[DEBUG] SymbolTable: lookup('l') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'l' in current scope... Found.
+[DEBUG] SymbolTable: Found 'l'.
+sem func call: strlen
+[DEBUG] SymbolTable: lookup('strlen') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'strlen' in current scope... Not found.
+[DEBUG] Scope: Looking up 'strlen' in current scope... Not found.
+[DEBUG] SymbolTable: 'strlen' not found anywhere. Raising Error.
+
+Syntax error at line 33, column 1: Varable not found
+
+Running ../programs/dana/programs/perceptron.dana ...
+
+Syntax error at line 75, column 1: syntax error, unexpected '['
+
+Running ../programs/dana/programs/powint.dana ...
+sem funcdef
+sem header main
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 1
+[DEBUG] Scope: Constructor called for type BLOCK
+[DEBUG] SymbolEntry: Created VOID/Complex entry with 0 params.
+[DEBUG] SymbolTable Error: Attempted insert1ScopeUp with not enouhgh open scopes!
+sem localdefplus 
+sem funcdef
+sem header powint
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 2
+[DEBUG] Scope: Constructor called for type BLOCK
+called getVectorOfParams in param section 
+st.insert in fpardef getListTypeOfParam: base
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('base') requested.
+[DEBUG] Scope: Attempting to insert 'base' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+st.insert in fpardef getListTypeOfParam: exp
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('exp') requested.
+[DEBUG] Scope: Attempting to insert 'exp' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+st.insert in fpardef getListTypeOfParam: mod
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('mod') requested.
+[DEBUG] Scope: Attempting to insert 'mod' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+st.insert in fpardef getListTypeOfParam: result
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('result') requested.
+[DEBUG] Scope: Attempting to insert 'result' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+[DEBUG] SymbolEntry: Created VOID/Complex entry with 4 params.
+[DEBUG] SymbolTable: insert1ScopeUp('powint') requested.
+[DEBUG] Scope: Attempting to insert 'powint' (Type: VOID)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem localdefplus 
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('temp') requested.
+[DEBUG] Scope: Attempting to insert 'temp' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem block
+sem assign: base
+[DEBUG] SymbolTable: lookup('base') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'base' in current scope... Found.
+[DEBUG] SymbolTable: Found 'base'.
+sem binop
+sem id: base
+[DEBUG] SymbolTable: lookup('base') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'base' in current scope... Found.
+[DEBUG] SymbolTable: Found 'base'.
+sem id: mod
+[DEBUG] SymbolTable: lookup('mod') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'mod' in current scope... Found.
+[DEBUG] SymbolTable: Found 'mod'.
+sem if
+sem binop
+sem id: exp
+[DEBUG] SymbolTable: lookup('exp') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'exp' in current scope... Found.
+[DEBUG] SymbolTable: Found 'exp'.
+sem const_int: 1
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 3
+[DEBUG] Scope: Constructor called for type BLOCK
+sem block
+sem assign: result
+[DEBUG] SymbolTable: lookup('result') starting across 3 scopes.
+[DEBUG] Scope: Looking up 'result' in current scope... Not found.
+[DEBUG] Scope: Looking up 'result' in current scope... Found.
+[DEBUG] SymbolTable: Found 'result'.
+sem const_int: 1
+[DEBUG][*CLOSESCOPE*] SymbolTable: closeScope(). Remaining Depth: 2
+sem elif
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 3
+[DEBUG] Scope: Constructor called for type BLOCK
+sem block
+sem if
+sem binop
+sem binop
+sem id: exp
+[DEBUG] SymbolTable: lookup('exp') starting across 3 scopes.
+[DEBUG] Scope: Looking up 'exp' in current scope... Not found.
+[DEBUG] Scope: Looking up 'exp' in current scope... Found.
+[DEBUG] SymbolTable: Found 'exp'.
+sem const_int: 2
+sem const_int: 0
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 4
+[DEBUG] Scope: Constructor called for type BLOCK
+sem block
+sem procall: powint
+[DEBUG] SymbolTable: lookup('powint') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'powint' in current scope... Not found.
+[DEBUG] Scope: Looking up 'powint' in current scope... Not found.
+[DEBUG] Scope: Looking up 'powint' in current scope... Not found.
+[DEBUG] Scope: Looking up 'powint' in current scope... Found.
+[DEBUG] SymbolTable: Found 'powint'.
+se: 5
+getListOfTypes in commaexpr called
+sem id: base
+[DEBUG] SymbolTable: lookup('base') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'base' in current scope... Not found.
+[DEBUG] Scope: Looking up 'base' in current scope... Not found.
+[DEBUG] Scope: Looking up 'base' in current scope... Found.
+[DEBUG] SymbolTable: Found 'base'.
+sem binop
+sem id: exp
+[DEBUG] SymbolTable: lookup('exp') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'exp' in current scope... Not found.
+[DEBUG] Scope: Looking up 'exp' in current scope... Not found.
+[DEBUG] Scope: Looking up 'exp' in current scope... Found.
+[DEBUG] SymbolTable: Found 'exp'.
+sem const_int: 2
+sem id: mod
+[DEBUG] SymbolTable: lookup('mod') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'mod' in current scope... Not found.
+[DEBUG] Scope: Looking up 'mod' in current scope... Not found.
+[DEBUG] Scope: Looking up 'mod' in current scope... Found.
+[DEBUG] SymbolTable: Found 'mod'.
+sem id: temp
+[DEBUG] SymbolTable: lookup('temp') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'temp' in current scope... Not found.
+[DEBUG] Scope: Looking up 'temp' in current scope... Not found.
+[DEBUG] Scope: Looking up 'temp' in current scope... Found.
+[DEBUG] SymbolTable: Found 'temp'.
+sem assign: result
+[DEBUG] SymbolTable: lookup('result') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'result' in current scope... Not found.
+[DEBUG] Scope: Looking up 'result' in current scope... Not found.
+[DEBUG] Scope: Looking up 'result' in current scope... Found.
+[DEBUG] SymbolTable: Found 'result'.
+sem binop
+sem binop
+sem id: temp
+[DEBUG] SymbolTable: lookup('temp') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'temp' in current scope... Not found.
+[DEBUG] Scope: Looking up 'temp' in current scope... Not found.
+[DEBUG] Scope: Looking up 'temp' in current scope... Found.
+[DEBUG] SymbolTable: Found 'temp'.
+sem id: temp
+[DEBUG] SymbolTable: lookup('temp') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'temp' in current scope... Not found.
+[DEBUG] Scope: Looking up 'temp' in current scope... Not found.
+[DEBUG] Scope: Looking up 'temp' in current scope... Found.
+[DEBUG] SymbolTable: Found 'temp'.
+sem id: mod
+[DEBUG] SymbolTable: lookup('mod') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'mod' in current scope... Not found.
+[DEBUG] Scope: Looking up 'mod' in current scope... Not found.
+[DEBUG] Scope: Looking up 'mod' in current scope... Found.
+[DEBUG] SymbolTable: Found 'mod'.
+[DEBUG][*CLOSESCOPE*] SymbolTable: closeScope(). Remaining Depth: 3
+sem elif
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 4
+[DEBUG] Scope: Constructor called for type BLOCK
+sem block
+sem procall: powint
+[DEBUG] SymbolTable: lookup('powint') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'powint' in current scope... Not found.
+[DEBUG] Scope: Looking up 'powint' in current scope... Not found.
+[DEBUG] Scope: Looking up 'powint' in current scope... Not found.
+[DEBUG] Scope: Looking up 'powint' in current scope... Found.
+[DEBUG] SymbolTable: Found 'powint'.
+se: 5
+getListOfTypes in commaexpr called
+sem id: base
+[DEBUG] SymbolTable: lookup('base') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'base' in current scope... Not found.
+[DEBUG] Scope: Looking up 'base' in current scope... Not found.
+[DEBUG] Scope: Looking up 'base' in current scope... Found.
+[DEBUG] SymbolTable: Found 'base'.
+sem binop
+sem id: exp
+[DEBUG] SymbolTable: lookup('exp') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'exp' in current scope... Not found.
+[DEBUG] Scope: Looking up 'exp' in current scope... Not found.
+[DEBUG] Scope: Looking up 'exp' in current scope... Found.
+[DEBUG] SymbolTable: Found 'exp'.
+sem const_int: 1
+sem id: mod
+[DEBUG] SymbolTable: lookup('mod') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'mod' in current scope... Not found.
+[DEBUG] Scope: Looking up 'mod' in current scope... Not found.
+[DEBUG] Scope: Looking up 'mod' in current scope... Found.
+[DEBUG] SymbolTable: Found 'mod'.
+sem id: temp
+[DEBUG] SymbolTable: lookup('temp') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'temp' in current scope... Not found.
+[DEBUG] Scope: Looking up 'temp' in current scope... Not found.
+[DEBUG] Scope: Looking up 'temp' in current scope... Found.
+[DEBUG] SymbolTable: Found 'temp'.
+sem assign: result
+[DEBUG] SymbolTable: lookup('result') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'result' in current scope... Not found.
+[DEBUG] Scope: Looking up 'result' in current scope... Not found.
+[DEBUG] Scope: Looking up 'result' in current scope... Found.
+[DEBUG] SymbolTable: Found 'result'.
+sem binop
+sem binop
+sem id: base
+[DEBUG] SymbolTable: lookup('base') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'base' in current scope... Not found.
+[DEBUG] Scope: Looking up 'base' in current scope... Not found.
+[DEBUG] Scope: Looking up 'base' in current scope... Found.
+[DEBUG] SymbolTable: Found 'base'.
+sem id: temp
+[DEBUG] SymbolTable: lookup('temp') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'temp' in current scope... Not found.
+[DEBUG] Scope: Looking up 'temp' in current scope... Not found.
+[DEBUG] Scope: Looking up 'temp' in current scope... Found.
+[DEBUG] SymbolTable: Found 'temp'.
+sem id: mod
+[DEBUG] SymbolTable: lookup('mod') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'mod' in current scope... Not found.
+[DEBUG] Scope: Looking up 'mod' in current scope... Not found.
+[DEBUG] Scope: Looking up 'mod' in current scope... Found.
+[DEBUG] SymbolTable: Found 'mod'.
+[DEBUG][*CLOSESCOPE*] SymbolTable: closeScope(). Remaining Depth: 3
+[DEBUG][*CLOSESCOPE*] SymbolTable: closeScope(). Remaining Depth: 2
+[DEBUG][*CLOSESCOPE*] SymbolTable: closeScope(). Remaining Depth: 1
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('b') requested.
+[DEBUG] Scope: Attempting to insert 'b' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('e') requested.
+[DEBUG] Scope: Attempting to insert 'e' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('m') requested.
+[DEBUG] Scope: Attempting to insert 'm' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('res') requested.
+[DEBUG] Scope: Attempting to insert 'res' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem block
+sem assign: b
+[DEBUG] SymbolTable: lookup('b') starting across 1 scopes.
+[DEBUG] Scope: Looking up 'b' in current scope... Found.
+[DEBUG] SymbolTable: Found 'b'.
+sem func call: readInteger
+[DEBUG] SymbolTable: lookup('readInteger') starting across 1 scopes.
+[DEBUG] Scope: Looking up 'readInteger' in current scope... Not found.
+[DEBUG] SymbolTable: 'readInteger' not found anywhere. Raising Error.
+
+Syntax error at line 31, column 1: Varable not found
+
+Running ../programs/dana/programs/primeFactors.dana ...
+sem funcdef
+sem header main
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 1
+[DEBUG] Scope: Constructor called for type BLOCK
+[DEBUG] SymbolEntry: Created VOID/Complex entry with 0 params.
+[DEBUG] SymbolTable Error: Attempted insert1ScopeUp with not enouhgh open scopes!
+sem localdefplus 
+sem funcdef
+sem header primeFactors
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 2
+[DEBUG] Scope: Constructor called for type BLOCK
+called getVectorOfParams in param section 
+st.insert in fpardef getListTypeOfParam: n
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('n') requested.
+[DEBUG] Scope: Attempting to insert 'n' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+[DEBUG] SymbolEntry: Created VOID/Complex entry with 1 params.
+[DEBUG] SymbolTable: insert1ScopeUp('primeFactors') requested.
+[DEBUG] Scope: Attempting to insert 'primeFactors' (Type: VOID)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem localdefplus 
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('i') requested.
+[DEBUG] Scope: Attempting to insert 'i' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem block
+sem loop
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(LOOP). New Depth: 3
+[DEBUG] Scope: Constructor called for type LOOP
+sem block
+sem if
+sem binop
+sem binop
+sem id: n
+[DEBUG] SymbolTable: lookup('n') starting across 3 scopes.
+[DEBUG] Scope: Looking up 'n' in current scope... Not found.
+[DEBUG] Scope: Looking up 'n' in current scope... Found.
+[DEBUG] SymbolTable: Found 'n'.
+sem const_int: 2
+sem const_int: 0
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 4
+[DEBUG] Scope: Constructor called for type BLOCK
+sem block
+sem procall: writeString
+[DEBUG] SymbolTable: lookup('writeString') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'writeString' in current scope... Not found.
+[DEBUG] Scope: Looking up 'writeString' in current scope... Not found.
+[DEBUG] Scope: Looking up 'writeString' in current scope... Not found.
+[DEBUG] Scope: Looking up 'writeString' in current scope... Not found.
+[DEBUG] SymbolTable: 'writeString' not found anywhere. Raising Error.
+
+Syntax error at line 37, column 1: Varable not found
+
+Running ../programs/dana/programs/quicksort.dana ...
+
+Syntax error at line 12, column 1: syntax error, unexpected '['
+
+Running ../programs/dana/programs/reverseNumber.dana ...
+sem funcdef
+sem header main
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 1
+[DEBUG] Scope: Constructor called for type BLOCK
+[DEBUG] SymbolEntry: Created VOID/Complex entry with 0 params.
+[DEBUG] SymbolTable Error: Attempted insert1ScopeUp with not enouhgh open scopes!
+sem localdefplus 
+sem funcdef
+sem header reverse_number
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 2
+[DEBUG] Scope: Constructor called for type BLOCK
+called getVectorOfParams in param section 
+st.insert in fpardef getListTypeOfParam: n
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('n') requested.
+[DEBUG] Scope: Attempting to insert 'n' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+st.insert in fpardef getListTypeOfParam: result
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('result') requested.
+[DEBUG] Scope: Attempting to insert 'result' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+[DEBUG] SymbolEntry: Created VOID/Complex entry with 2 params.
+[DEBUG] SymbolTable: insert1ScopeUp('reverse_number') requested.
+[DEBUG] Scope: Attempting to insert 'reverse_number' (Type: VOID)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem localdefplus 
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('reversed_n') requested.
+[DEBUG] Scope: Attempting to insert 'reversed_n' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem block
+sem assign: reversed_n
+[DEBUG] SymbolTable: lookup('reversed_n') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'reversed_n' in current scope... Found.
+[DEBUG] SymbolTable: Found 'reversed_n'.
+sem const_int: 0
+sem loop
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(LOOP). New Depth: 3
+[DEBUG] Scope: Constructor called for type LOOP
+sem block
+sem if
+sem binop
+sem id: n
+[DEBUG] SymbolTable: lookup('n') starting across 3 scopes.
+[DEBUG] Scope: Looking up 'n' in current scope... Not found.
+[DEBUG] Scope: Looking up 'n' in current scope... Found.
+[DEBUG] SymbolTable: Found 'n'.
+sem const_int: 0
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 4
+[DEBUG] Scope: Constructor called for type BLOCK
+sem block
+sem assign: reversed_n
+[DEBUG] SymbolTable: lookup('reversed_n') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'reversed_n' in current scope... Not found.
+[DEBUG] Scope: Looking up 'reversed_n' in current scope... Not found.
+[DEBUG] Scope: Looking up 'reversed_n' in current scope... Found.
+[DEBUG] SymbolTable: Found 'reversed_n'.
+sem binop
+sem binop
+sem id: reversed_n
+[DEBUG] SymbolTable: lookup('reversed_n') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'reversed_n' in current scope... Not found.
+[DEBUG] Scope: Looking up 'reversed_n' in current scope... Not found.
+[DEBUG] Scope: Looking up 'reversed_n' in current scope... Found.
+[DEBUG] SymbolTable: Found 'reversed_n'.
+sem const_int: 10
+sem binop
+sem id: n
+[DEBUG] SymbolTable: lookup('n') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'n' in current scope... Not found.
+[DEBUG] Scope: Looking up 'n' in current scope... Not found.
+[DEBUG] Scope: Looking up 'n' in current scope... Found.
+[DEBUG] SymbolTable: Found 'n'.
+sem const_int: 10
+sem assign: n
+[DEBUG] SymbolTable: lookup('n') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'n' in current scope... Not found.
+[DEBUG] Scope: Looking up 'n' in current scope... Not found.
+[DEBUG] Scope: Looking up 'n' in current scope... Found.
+[DEBUG] SymbolTable: Found 'n'.
+sem binop
+sem id: n
+[DEBUG] SymbolTable: lookup('n') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'n' in current scope... Not found.
+[DEBUG] Scope: Looking up 'n' in current scope... Not found.
+[DEBUG] Scope: Looking up 'n' in current scope... Found.
+[DEBUG] SymbolTable: Found 'n'.
+sem const_int: 10
+[DEBUG][*CLOSESCOPE*] SymbolTable: closeScope(). Remaining Depth: 3
+sem elif
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 4
+[DEBUG] Scope: Constructor called for type BLOCK
+sem block
+[DEBUG] SymbolTable: Checking isInsideLoop...
+[DEBUG] SymbolTable: Inside Loop = TRUE
+[DEBUG][*CLOSESCOPE*] SymbolTable: closeScope(). Remaining Depth: 3
+[DEBUG][*CLOSESCOPE*] SymbolTable: closeScope(). Remaining Depth: 2
+sem assign: result
+[DEBUG] SymbolTable: lookup('result') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'result' in current scope... Found.
+[DEBUG] SymbolTable: Found 'result'.
+sem id: reversed_n
+[DEBUG] SymbolTable: lookup('reversed_n') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'reversed_n' in current scope... Found.
+[DEBUG] SymbolTable: Found 'reversed_n'.
+[DEBUG][*CLOSESCOPE*] SymbolTable: closeScope(). Remaining Depth: 1
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('n') requested.
+[DEBUG] Scope: Attempting to insert 'n' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('res') requested.
+[DEBUG] Scope: Attempting to insert 'res' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem block
+sem assign: n
+[DEBUG] SymbolTable: lookup('n') starting across 1 scopes.
+[DEBUG] Scope: Looking up 'n' in current scope... Found.
+[DEBUG] SymbolTable: Found 'n'.
+sem func call: readInteger
+[DEBUG] SymbolTable: lookup('readInteger') starting across 1 scopes.
+[DEBUG] Scope: Looking up 'readInteger' in current scope... Not found.
+[DEBUG] SymbolTable: 'readInteger' not found anywhere. Raising Error.
+
+Syntax error at line 22, column 1: Varable not found
+
+Running ../programs/dana/programs/rotatefun.dana ...
+
+Syntax error at line 50, column 1: syntax error, unexpected '['
+
+Running ../programs/dana/programs/simple.dana ...
+sem funcdef
+sem header main
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 1
+[DEBUG] Scope: Constructor called for type BLOCK
+[DEBUG] SymbolEntry: Created VOID/Complex entry with 0 params.
+[DEBUG] SymbolTable Error: Attempted insert1ScopeUp with not enouhgh open scopes!
+sem localdefplus 
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('a') requested.
+[DEBUG] Scope: Attempting to insert 'a' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('b') requested.
+[DEBUG] Scope: Attempting to insert 'b' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('c') requested.
+[DEBUG] Scope: Attempting to insert 'c' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem block
+sem assign: a
+[DEBUG] SymbolTable: lookup('a') starting across 1 scopes.
+[DEBUG] Scope: Looking up 'a' in current scope... Found.
+[DEBUG] SymbolTable: Found 'a'.
+sem const_int: 1
+sem assign: b
+[DEBUG] SymbolTable: lookup('b') starting across 1 scopes.
+[DEBUG] Scope: Looking up 'b' in current scope... Found.
+[DEBUG] SymbolTable: Found 'b'.
+sem const_int: 0
+sem assign: c
+[DEBUG] SymbolTable: lookup('c') starting across 1 scopes.
+[DEBUG] Scope: Looking up 'c' in current scope... Found.
+[DEBUG] SymbolTable: Found 'c'.
+sem const_int: 0
+sem if
+sem binop
+sem id: c
+[DEBUG] SymbolTable: lookup('c') starting across 1 scopes.
+[DEBUG] Scope: Looking up 'c' in current scope... Found.
+[DEBUG] SymbolTable: Found 'c'.
+sem const_int: 0
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 2
+[DEBUG] Scope: Constructor called for type BLOCK
+sem block
+sem if
+sem binop
+sem binop
+sem id: a
+[DEBUG] SymbolTable: lookup('a') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'a' in current scope... Not found.
+[DEBUG] Scope: Looking up 'a' in current scope... Found.
+[DEBUG] SymbolTable: Found 'a'.
+sem const_int: 1
+sem binop
+sem id: b
+[DEBUG] SymbolTable: lookup('b') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'b' in current scope... Not found.
+[DEBUG] Scope: Looking up 'b' in current scope... Found.
+[DEBUG] SymbolTable: Found 'b'.
+sem const_int: 0
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 3
+[DEBUG] Scope: Constructor called for type BLOCK
+sem block
+sem assign: a
+[DEBUG] SymbolTable: lookup('a') starting across 3 scopes.
+[DEBUG] Scope: Looking up 'a' in current scope... Not found.
+[DEBUG] Scope: Looking up 'a' in current scope... Not found.
+[DEBUG] Scope: Looking up 'a' in current scope... Found.
+[DEBUG] SymbolTable: Found 'a'.
+sem binop
+sem id: a
+[DEBUG] SymbolTable: lookup('a') starting across 3 scopes.
+[DEBUG] Scope: Looking up 'a' in current scope... Not found.
+[DEBUG] Scope: Looking up 'a' in current scope... Not found.
+[DEBUG] Scope: Looking up 'a' in current scope... Found.
+[DEBUG] SymbolTable: Found 'a'.
+sem const_int: 1
+[DEBUG][*CLOSESCOPE*] SymbolTable: closeScope(). Remaining Depth: 2
+sem elif
+[DEBUG][*CLOSESCOPE*] SymbolTable: closeScope(). Remaining Depth: 1
+sem elif
+sem assign: c
+[DEBUG] SymbolTable: lookup('c') starting across 1 scopes.
+[DEBUG] Scope: Looking up 'c' in current scope... Found.
+[DEBUG] SymbolTable: Found 'c'.
+sem binop
+sem id: c
+[DEBUG] SymbolTable: lookup('c') starting across 1 scopes.
+[DEBUG] Scope: Looking up 'c' in current scope... Found.
+[DEBUG] SymbolTable: Found 'c'.
+sem const_int: 1
+[DEBUG][*CLOSESCOPE*] SymbolTable: closeScope(). Remaining Depth: 0
+Success.
+
+Running ../programs/dana/programs/strrev.dana ...
+
+Syntax error at line 12, column 1: syntax error, unexpected '['
+
+Running ../programs/dana/programs/sudoku.dana ...
+
+Syntax error at line 87, column 1: syntax error, unexpected '['
+
+Running ../programs/dana/programs/sumOfDigits.dana ...
+sem funcdef
+sem header main
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 1
+[DEBUG] Scope: Constructor called for type BLOCK
+[DEBUG] SymbolEntry: Created VOID/Complex entry with 0 params.
+[DEBUG] SymbolTable Error: Attempted insert1ScopeUp with not enouhgh open scopes!
+sem localdefplus 
+sem funcdef
+sem header sum_of_digits
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 2
+[DEBUG] Scope: Constructor called for type BLOCK
+called getVectorOfParams in param section 
+st.insert in fpardef getListTypeOfParam: n
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('n') requested.
+[DEBUG] Scope: Attempting to insert 'n' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+st.insert in fpardef getListTypeOfParam: result
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('result') requested.
+[DEBUG] Scope: Attempting to insert 'result' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+[DEBUG] SymbolEntry: Created VOID/Complex entry with 2 params.
+[DEBUG] SymbolTable: insert1ScopeUp('sum_of_digits') requested.
+[DEBUG] Scope: Attempting to insert 'sum_of_digits' (Type: VOID)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem localdefplus 
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('sum_digits') requested.
+[DEBUG] Scope: Attempting to insert 'sum_digits' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem block
+sem assign: sum_digits
+[DEBUG] SymbolTable: lookup('sum_digits') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'sum_digits' in current scope... Found.
+[DEBUG] SymbolTable: Found 'sum_digits'.
+sem const_int: 0
+sem loop
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(LOOP). New Depth: 3
+[DEBUG] Scope: Constructor called for type LOOP
+sem block
+sem if
+sem binop
+sem id: n
+[DEBUG] SymbolTable: lookup('n') starting across 3 scopes.
+[DEBUG] Scope: Looking up 'n' in current scope... Not found.
+[DEBUG] Scope: Looking up 'n' in current scope... Found.
+[DEBUG] SymbolTable: Found 'n'.
+sem const_int: 0
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 4
+[DEBUG] Scope: Constructor called for type BLOCK
+sem block
+sem assign: sum_digits
+[DEBUG] SymbolTable: lookup('sum_digits') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'sum_digits' in current scope... Not found.
+[DEBUG] Scope: Looking up 'sum_digits' in current scope... Not found.
+[DEBUG] Scope: Looking up 'sum_digits' in current scope... Found.
+[DEBUG] SymbolTable: Found 'sum_digits'.
+sem binop
+sem id: sum_digits
+[DEBUG] SymbolTable: lookup('sum_digits') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'sum_digits' in current scope... Not found.
+[DEBUG] Scope: Looking up 'sum_digits' in current scope... Not found.
+[DEBUG] Scope: Looking up 'sum_digits' in current scope... Found.
+[DEBUG] SymbolTable: Found 'sum_digits'.
+sem binop
+sem id: n
+[DEBUG] SymbolTable: lookup('n') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'n' in current scope... Not found.
+[DEBUG] Scope: Looking up 'n' in current scope... Not found.
+[DEBUG] Scope: Looking up 'n' in current scope... Found.
+[DEBUG] SymbolTable: Found 'n'.
+sem const_int: 10
+sem assign: n
+[DEBUG] SymbolTable: lookup('n') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'n' in current scope... Not found.
+[DEBUG] Scope: Looking up 'n' in current scope... Not found.
+[DEBUG] Scope: Looking up 'n' in current scope... Found.
+[DEBUG] SymbolTable: Found 'n'.
+sem binop
+sem id: n
+[DEBUG] SymbolTable: lookup('n') starting across 4 scopes.
+[DEBUG] Scope: Looking up 'n' in current scope... Not found.
+[DEBUG] Scope: Looking up 'n' in current scope... Not found.
+[DEBUG] Scope: Looking up 'n' in current scope... Found.
+[DEBUG] SymbolTable: Found 'n'.
+sem const_int: 10
+[DEBUG][*CLOSESCOPE*] SymbolTable: closeScope(). Remaining Depth: 3
+sem elif
+[DEBUG][*OPENSCOPE*] SymbolTable: openScope(BLOCK). New Depth: 4
+[DEBUG] Scope: Constructor called for type BLOCK
+sem block
+[DEBUG] SymbolTable: Checking isInsideLoop...
+[DEBUG] SymbolTable: Inside Loop = TRUE
+[DEBUG][*CLOSESCOPE*] SymbolTable: closeScope(). Remaining Depth: 3
+[DEBUG][*CLOSESCOPE*] SymbolTable: closeScope(). Remaining Depth: 2
+sem assign: result
+[DEBUG] SymbolTable: lookup('result') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'result' in current scope... Found.
+[DEBUG] SymbolTable: Found 'result'.
+sem id: sum_digits
+[DEBUG] SymbolTable: lookup('sum_digits') starting across 2 scopes.
+[DEBUG] Scope: Looking up 'sum_digits' in current scope... Found.
+[DEBUG] SymbolTable: Found 'sum_digits'.
+[DEBUG][*CLOSESCOPE*] SymbolTable: closeScope(). Remaining Depth: 1
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('n') requested.
+[DEBUG] Scope: Attempting to insert 'n' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem var def: 
+[DEBUG] SymbolEntry: Created basic entry of type INT
+[DEBUG] SymbolTable: insert('res') requested.
+[DEBUG] Scope: Attempting to insert 'res' (Type: INT)... [DEBUG] SymbolEntry: Default Constructor called.
+Success.
+sem block
+sem assign: n
+[DEBUG] SymbolTable: lookup('n') starting across 1 scopes.
+[DEBUG] Scope: Looking up 'n' in current scope... Found.
+[DEBUG] SymbolTable: Found 'n'.
+sem func call: readInteger
+[DEBUG] SymbolTable: lookup('readInteger') starting across 1 scopes.
+[DEBUG] Scope: Looking up 'readInteger' in current scope... Not found.
+[DEBUG] SymbolTable: 'readInteger' not found anywhere. Raising Error.
+
+Syntax error at line 23, column 1: Varable not found
+
+Running ../programs/dana/programs/tsp.dana ...
+
+Syntax error at line 66, column 1: syntax error, unexpected '['
+
