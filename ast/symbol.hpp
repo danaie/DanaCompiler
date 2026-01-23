@@ -19,6 +19,7 @@ enum SymbolType {
     TYPE_VOID,
     TYPE_LOOP,
     TYPE_FUNC,
+    TYPE_LITERAL,
     TYPE_UNDEFINED
 };
 
@@ -56,6 +57,11 @@ struct SymbolEntry {
     // Location loc;
     SymbolType sType, retType;
     std::vector<SymbolType> paramTypes;
+
+    // holds array dims
+    // int N[][20][50] -> Symbol type = TYPE_INT, arrayDims = [-1, 20, 50]
+    std::vector<int> ArrayDims;
+
     SymbolEntry() {
         std::cout << "[DEBUG] SymbolEntry: Default Constructor called." << std::endl;
     }
@@ -74,6 +80,17 @@ struct SymbolEntry {
         paramTypes = p; 
         std::cout << "[DEBUG] SymbolEntry: Created VOID/Complex entry with " << p.size() << " params." << std::endl;
     }
+
+    // ARRAY TYPE 
+    // needs sympol type + arrays vector
+    SymbolEntry(SymbolType st, std::vector<int> c) :  sType(st) {  
+        ArrayDims = c; 
+        std::cout << "[DEBUG] SymbolEntry: Created VOID/Complex entry with " << c.size() << " params." << std::endl;
+    }
+
+    
+    
+
 };
 
 class Scope {
@@ -138,7 +155,7 @@ public:
 
         return true;
     }
-    bool empty() {loops.empty();}
+    bool empty() {return loops.empty();}
 private:
     std::vector<std::string> loops;
     std::vector<std::string>::reverse_iterator helplookup(std::string s) { 
@@ -194,13 +211,14 @@ public:
     }
     bool isInsideLoop(std::string name) {
         std::cout << "[DEBUG] SymbolTable: Checking isInsideLoop..." << std::endl;
-        if (!loops.empty())
+        if (!loops.empty()) {
             if (!loops.lookup(name)) {
                 std::cout << "[DEBUG] SymbolTable: Inside Loop = FALSE" << std::endl;
                 return false;
             }
             std::cout << "[DEBUG] SymbolTable: Inside Loop = TRUE" << std::endl;
             return true;
+        }
         std::cout << "[DEBUG] SymbolTable: Inside Loop = FALSE" << std::endl;
         return false;
     }

@@ -578,7 +578,7 @@ public:
     virtual void sem() override { 
         std::cout << "sem const string: " << str << std::endl;
 
-        expr_type = TYPE_BYTE_ARRAY; 
+        expr_type = TYPE_LITERAL; 
     }
 private:
     std::string str;
