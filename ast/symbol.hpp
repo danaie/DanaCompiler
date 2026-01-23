@@ -129,11 +129,12 @@ public:
             loops.pop_back();
             return true;
         }
-        else 
+        else {
             auto rit = helplookup(s);
             if (rit == loops.rend()) return false;
             auto it = (rit + 1).base() - 1;
             loops.erase(it, loops.end());
+        }
 
         return true;
     }
