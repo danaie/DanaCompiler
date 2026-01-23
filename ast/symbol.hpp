@@ -19,7 +19,6 @@ enum SymbolType {
     TYPE_VOID,
     TYPE_LOOP,
     TYPE_FUNC,
-    TYPE_LITERAL,
     TYPE_UNDEFINED
 };
 

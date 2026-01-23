@@ -214,10 +214,20 @@ public:
 
     virtual void sem() override {
         std::cout << "sem type: " << type << std::endl;
-        if (nums != nullptr) 
-            nums->sem();
-/*             if (type == TYPE_int)
-                stypeoftheType = TYPE_INT_ARRAY; */       
+        if (nums == nullptr)
+            switch (type) {
+                case TYPE_int: stypeoftheType = TYPE_INT; break;
+                case TYPE_byte: stypeoftheType = TYPE_BYTE; break;
+                default: ; // should never reach this
+            }
+        else {
+            nums->sem(); // calls sem of const int plus
+            switch (type) {
+                case TYPE_int: stypeoftheType = TYPE_INT_ARRAY; break;
+                case TYPE_byte: stypeoftheType = TYPE_BYTE_ARRAY; break;
+                default: ; // should never reach this
+            }
+        }    
     }
 
     SymbolType getType() {
@@ -225,9 +235,10 @@ public:
     }
 
 private:
-    DataType type;
+    //THIS IS TYPE ⟨type⟩ ::= ⟨data-type⟩ (“[” ⟨int-const⟩ “]”)∗
+    DataType type; // DATA TYPE IS data-type -> TYPE_INT OR TYPE_BYTE
     ConstIntPlus *nums; 
-    SymbolType stypeoftheType;   
+    SymbolType stypeoftheType;   // ΑΝ ΤΟ ΝUMS ΔΕΝ ΕΙΝΑΙ NULLPOINTER ΑΥΤΟ ΓΙΝΕΤΑΙ ΟΤΙ ΤΟ DATATYPE ΣΕ ARRAY
 };
 
 /* SEM ????????????? */
@@ -380,6 +391,8 @@ public:
         if (data_type == UNDEFINED_TYPE)
             st.insert1ScopeUp(id->getName(), SymbolEntry( TYPE_VOID, p));
             //st.insert(id->getName(), SymbolEntry(TYPE_VOID, p));
+        
+        //MISSING ARRAYS HERE
         else
             switch (data_type)
             {
@@ -550,7 +563,8 @@ public:
     }
     virtual void sem() override {
         std::cout << "sem var def: " << std::endl;
-
+        type->sem();
+        std::cout << "type found:" << type->getType() << std::endl;
         //st.openScope();
         for (Id* i : *ids) {
             st.insert(i->getName(), SymbolEntry(type->getType()));
@@ -577,8 +591,7 @@ public:
     }
     virtual void sem() override { 
         std::cout << "sem const string: " << str << std::endl;
-
-        expr_type = TYPE_LITERAL; 
+        expr_type = TYPE_BYTE_ARRAY; 
     }
 private:
     std::string str;
