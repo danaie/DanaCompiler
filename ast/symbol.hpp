@@ -22,11 +22,11 @@ enum SymbolType {
     TYPE_UNDEFINED
 };
 
-enum ScopeType {
-    SCOPE_LOOP,
-    SCOPE_FUNCTION,
-    SCOPE_BLOCK    
-};
+// enum ScopeType {
+//     SCOPE_LOOP,
+//     SCOPE_FUNCTION,
+//     SCOPE_BLOCK    
+// };
 
 inline const char* debugTypeStr(SymbolType t) {
     switch(t) {
@@ -43,14 +43,14 @@ inline const char* debugTypeStr(SymbolType t) {
     }
 }
 
-inline const char* debugScopeStr(ScopeType t) {
-    switch(t) {
-        case SCOPE_LOOP: return "LOOP";
-        case SCOPE_FUNCTION: return "FUNCTION";
-        case SCOPE_BLOCK: return "BLOCK";
-        default: return "UNKNOWN";
-    }
-}
+// inline const char* debugScopeStr(ScopeType t) {
+//     switch(t) {
+//         case SCOPE_LOOP: return "LOOP";
+//         case SCOPE_FUNCTION: return "FUNCTION";
+//         case SCOPE_BLOCK: return "BLOCK";
+//         default: return "UNKNOWN";
+//     }
+// }
 
 struct SymbolEntry {
     // Location loc;
@@ -78,8 +78,8 @@ struct SymbolEntry {
 
 class Scope {
 public:
-    Scope(ScopeType st): type(st){
-    std::cout << "[DEBUG] Scope: Constructor called for type " << debugScopeStr(st) << std::endl;
+    Scope() {
+    std::cout << "[DEBUG] Scope: Constructor called for type " << std::endl;
     }
     SymbolEntry * lookup(std::string var) {
         std::cout << "[DEBUG] Scope: Looking up '" << var << "' in current scope... ";
@@ -101,20 +101,52 @@ public:
         locals[var] = se;
         std::cout << "Success." << std::endl;
     }
-    ScopeType getType() {
-        return type;
-    }
-    SymbolType getRetType() {
-        return retType;
-    }
-    void setRetType(SymbolType st) {
-        std::cout << "[DEBUG] Scope: Setting return type to " << debugTypeStr(st) << std::endl;
-        retType = st;
-    }
+    // SymbolType getRetType() {
+    //     return retType;
+    // }
+    // void setRetType(SymbolType st) {
+    //     std::cout << "[DEBUG] Scope: Setting return type to " << debugTypeStr(st) << std::endl;
+    //     retType = st;
+    // }
 private:
     std::map<std::string, SymbolEntry> locals;
-    ScopeType type;
-    SymbolType retType = TYPE_VOID;
+    // SymbolType retType = TYPE_VOID;
+};
+
+class OpenLoops {
+public:
+    void openLooop(std::string s ) { loops.push_back(s); }
+    bool lookup(std::string s) { 
+        if (s == "" && loops.empty())  return false;
+        for (auto it = loops.rbegin(); it != loops.rend(); ++it) {
+            if (*it == s)
+                return true;
+        }
+        return false;
+    }
+    bool closeLoop(std::string s) {
+        if (s == "") {
+            loops.pop_back();
+            return true;
+        }
+        else 
+            std::vector<std::string>::reverse_iterator rit = helplookup(s);
+            if (rit == loops.rend()) return false;
+            auto it = (rit + 1).base() - 1;
+            loops.erase(it, loops.end());
+
+        return true;
+    }
+    bool empty() {loops.empty();}
+private:
+    std::vector<std::string> loops;
+    std::vector<std::string>::reverse_iterator helplookup(std::string s) { 
+        for (auto it = loops.rbegin(); it != loops.rend(); ++it) {
+            if (*it == s)
+                return it;
+        }
+        return loops.rend();
+    }
 };
 
 class SymbolTable {
@@ -151,49 +183,62 @@ public:
         // scopes.back().insert(var,se);
     }
 
-    void openScope(ScopeType st = SCOPE_BLOCK) {
-        std::cout << "[DEBUG][*OPENSCOPE*] SymbolTable: openScope(" << debugScopeStr(st) << "). New Depth: " << (scopes.size() + 1) << std::endl;
-        scopes.push_back(Scope(st));
+    void openScope() {
+        std::cout << "[DEBUG][*OPENSCOPE*] SymbolTable: openScope(). New Depth: " << (scopes.size() + 1) << std::endl;
+        scopes.push_back(Scope());
     }
     void closeScope() {
         std::cout << "[DEBUG][*CLOSESCOPE*] SymbolTable: closeScope(). Remaining Depth: " << (scopes.size() - 1) << std::endl;
         scopes.pop_back();
     }
-    bool isInsideLoop() {
+    bool isInsideLoop(std::string name) {
         std::cout << "[DEBUG] SymbolTable: Checking isInsideLoop..." << std::endl;
-        for (auto i = scopes.rbegin(); i != scopes.rend(); i++) {
-            if (i->getType() == SCOPE_LOOP) {
-                std::cout << "[DEBUG] SymbolTable: Inside Loop = TRUE" << std::endl;
-                return true;
+        if (!loops.empty())
+            if (!loops.lookup(name)) {
+                std::cout << "[DEBUG] SymbolTable: Inside Loop = FALSE" << std::endl;
+                return false;
             }
-        }
+            std::cout << "[DEBUG] SymbolTable: Inside Loop = TRUE" << std::endl;
+            return true;
         std::cout << "[DEBUG] SymbolTable: Inside Loop = FALSE" << std::endl;
         return false;
     }
+    void openLoop(std::string name) { loops.openLooop(name); }
+    bool closeLoop(std::string name) {
+        bool ret = loops.lookup(name); 
+        loops.closeLoop(name); 
+        return ret;
+    }
+    bool skipLoop(std::string name) { return loops.lookup(name); }
     SymbolType getCurrentFuncRetType () {
-        std::cout << "[DEBUG] SymbolTable: Getting CurrentFuncRetType..." << std::endl;
-        for (auto i = scopes.rbegin(); i != scopes.rend(); i++) {
-            if (i->getType() == SCOPE_FUNCTION) {
-                //return i->getRetType();
-                SymbolType t = i->getRetType();
-                std::cout << "[DEBUG] SymbolTable: Found Function Scope. RetType: " << debugTypeStr(t) << std::endl;
-                return t;
-            }
+        // FIX ME !!!!!!!!!!
+
+        // std::cout << "[DEBUG] SymbolTable: Getting CurrentFuncRetType..." << std::endl;
+        // for (auto i = scopes.rbegin(); i != scopes.rend(); i++) {
+        //     if (i->getType() == SCOPE_FUNCTION) {
+        //         //return i->getRetType();
+        //         SymbolType t = i->getRetType();
+        //         std::cout << "[DEBUG] SymbolTable: Found Function Scope. RetType: " << debugTypeStr(t) << std::endl;
+        //         return t;
+        //     }
                 
-        }
-        std::cout << "[DEBUG] SymbolTable: Return outside function! Raising Error." << std::endl;
-        // yyerror("Return outside of function");
-        return TYPE_UNDEFINED; // it will never reach
+        // }
+        // std::cout << "[DEBUG] SymbolTable: Return outside function! Raising Error." << std::endl;
+        // // yyerror("Return outside of function");
+        // return TYPE_UNDEFINED; // it will never reach
     }
     void setRetTypeOfScope(SymbolType st) {
-        //scopes.back().setRetType(st);
-        if (scopes.empty()) return;
-        std::cout << "[DEBUG] SymbolTable: setRetTypeOfScope(" << debugTypeStr(st) << ")" << std::endl;
-        scopes.back().setRetType(st);
+        // FIX ME !!!!!!!!!!!!!!
+
+        // //scopes.back().setRetType(st);
+        // if (scopes.empty()) return;
+        // std::cout << "[DEBUG] SymbolTable: setRetTypeOfScope(" << debugTypeStr(st) << ")" << std::endl;
+        // scopes.back().setRetType(st);
     }
 
 private:
-    std::vector<Scope> scopes;    
+    std::vector<Scope> scopes;
+    OpenLoops loops;   
 };
 
 extern SymbolTable st;
