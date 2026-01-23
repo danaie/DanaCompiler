@@ -667,10 +667,10 @@ public:
             //expr
             elif.first->type_check(TYPE_BOOL);
             // open scope inside driver elif
-            st.openScope();
+            // st.openScope();
             //stmt
             elif.second->sem();
-            st.closeScope();
+            // st.closeScope();
 
             
         }
@@ -705,15 +705,15 @@ public:
         std::cout << "sem if" << std::endl;
         cond->type_check(TYPE_BOOL);
         // OPEN SCOPE DRIVER IF
-        st.openScope();
+        // st.openScope();
         stmt_if->sem();
-        st.closeScope();
+        // st.closeScope();
         if (stmt_elif != nullptr) stmt_elif->sem();
         if (stmt_else != nullptr) {
             // OPEN SCOPE DRIVER ELSE
-            st.openScope();
+            // st.openScope();
             stmt_else->sem();
-            st.closeScope();
+            // st.closeScope();
 
         }
 
@@ -742,11 +742,10 @@ public:
     virtual void sem() override {
         std::cout << "sem loop" << std::endl;
         // OPEN SCOPE DRIVER LOOP
-        st.openScope(SCOPE_LOOP);
-        if (id != nullptr) 
-            st.insert(id->getName(), SymbolEntry(TYPE_LOOP));
+        // st.openScope(SCOPE_LOOP);
+        st.openLoop(id ? id->getName() : "" );
         stmt->sem();
-        st.closeScope();
+        // st.closeScope();
     }
 private:
     Stmt *stmt;
@@ -766,13 +765,12 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        if (!st.isInsideLoop()) 
+        if (!st.isInsideLoop(id ? id->getName() : "" )) 
             yyerror(this->loc,"break outside of loop");
-        if (id != nullptr) { 
-            std::cout << "sem break: " << id->getName() << std::endl; 
-            SymbolEntry *e = st.lookup(id->getName());
-            if (!e || e->sType != TYPE_LOOP) yyerror(this->loc,"invalid name of break");
-        }
+        
+        std::cout << "sem break: " << (id ? id->getName() : "" ) << std::endl; 
+        if (! st.closeLoop((id ? id->getName() : "" ))) 
+            yyerror(this->loc,"invalid name of break");
     }
 private:
     Id *id;
@@ -791,13 +789,10 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        if (!st.isInsideLoop()) 
+        if (!st.isInsideLoop(id ? id->getName() : "" )) 
             yyerror(this->loc,"continue outside of loop");
-        if (id != nullptr) { 
-            std::cout << "sem cont: " << id->getName() << std::endl; 
-            SymbolEntry *e = st.lookup(id->getName());
-            if (!e || e->sType != TYPE_LOOP) yyerror(this->loc,"invalid name of continue");
-        }
+        if (! st.skipLoop((id ? id->getName() : "" ))) 
+            yyerror(this->loc,"invalid name of continue");
     }
 private:
     Id *id;
