@@ -130,7 +130,7 @@ public:
             return true;
         }
         else 
-            std::vector<std::string>::reverse_iterator rit = helplookup(s);
+            auto rit = helplookup(s);
             if (rit == loops.rend()) return false;
             auto it = (rit + 1).base() - 1;
             loops.erase(it, loops.end());
@@ -204,11 +204,7 @@ public:
         return false;
     }
     void openLoop(std::string name) { loops.openLooop(name); }
-    bool closeLoop(std::string name) {
-        bool ret = loops.lookup(name); 
-        loops.closeLoop(name); 
-        return ret;
-    }
+    bool closeLoop(std::string name) { return loops.closeLoop(name); }
     bool skipLoop(std::string name) { return loops.lookup(name); }
     SymbolType getCurrentFuncRetType () {
         // FIX ME !!!!!!!!!!
