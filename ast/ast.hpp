@@ -6,6 +6,7 @@
 #include <utility>
 #include "symbol.hpp"
 #include "location.hpp"
+#include "lexer.hpp"
 
 enum DataType { TYPE_int, TYPE_byte, TYPE_bool, UNDEFINED_TYPE };
 
@@ -97,6 +98,7 @@ public:
     virtual void sem() override {
         std::cout << "sem id: " << var << std::endl; 
         SymbolEntry *e = st.lookup(var);
+        if (!e) yyerror(this->loc,(std::string("Variable ") + var + " not found\n").c_str());
         expr_type = e->sType;
     }
 private:
@@ -288,7 +290,7 @@ public:
             std::cout << "st.insert in fpardef getListTypeOfParam: " << id->getName() << std::endl;
             // inserts var name and type to st for implementation of function
             // insert (x, int), insert(y, int), insert(z, int)
-            st.insert(id->getName(), SymbolEntry(this->loc,fpar_type->getType()));
+            st.insert(id->getName(), SymbolEntry(fpar_type->getType()));
             // keeps var type for calling function
             // (int, int, int)
             ret.push_back(fpar_type->getType());           
@@ -376,17 +378,17 @@ public:
             // (int, int, int, byte, byte, ...)
             
         if (data_type == UNDEFINED_TYPE)
-            st.insert1ScopeUp(id->getName(), SymbolEntry(this->loc, TYPE_VOID, p));
+            st.insert1ScopeUp(id->getName(), SymbolEntry( TYPE_VOID, p));
             //st.insert(id->getName(), SymbolEntry(TYPE_VOID, p));
         else
             switch (data_type)
             {
             case TYPE_int:
-                st.insert(id->getName(), SymbolEntry(this->loc,TYPE_FUNC, p, TYPE_INT));
+                st.insert(id->getName(), SymbolEntry(TYPE_FUNC, p, TYPE_INT));
                 st.setRetTypeOfScope(TYPE_INT);
                 break;
             case TYPE_byte:
-                st.insert(id->getName(), SymbolEntry(this->loc,TYPE_FUNC, p, TYPE_BYTE));
+                st.insert(id->getName(), SymbolEntry(TYPE_FUNC, p, TYPE_BYTE));
                 st.setRetTypeOfScope(TYPE_BYTE);
                 break;
             }
@@ -551,7 +553,7 @@ public:
 
         //st.openScope();
         for (Id* i : *ids) {
-            st.insert(i->getName(), SymbolEntry(this->loc,type->getType()));
+            st.insert(i->getName(), SymbolEntry(type->getType()));
         }
     }
 private:
@@ -626,6 +628,7 @@ public:
     virtual void sem() override {
         std::cout << "sem assign: " << var->getName() << std::endl; 
         SymbolEntry *e = st.lookup(var->getName());
+        if (!e) yyerror(this->loc,(std::string("Variable ") + var->getName() + " not found\n").c_str());
         expr->type_check(e->sType);
     }
 private:
@@ -741,7 +744,7 @@ public:
         // OPEN SCOPE DRIVER LOOP
         st.openScope(SCOPE_LOOP);
         if (id != nullptr) 
-            st.insert(id->getName(), SymbolEntry(this->loc,TYPE_LOOP));
+            st.insert(id->getName(), SymbolEntry(TYPE_LOOP));
         stmt->sem();
         st.closeScope();
     }
@@ -841,7 +844,9 @@ public:
         if (expr != nullptr) {
         // πρεπει να χei το type της συναρτησης που την καλεσε
         // To scope θα κλεινει με το τελος του block.
-            expr->type_check(st.getCurrentFuncRetType());
+            SymbolType s = st.getCurrentFuncRetType();
+            if (s == TYPE_UNDEFINED) yyerror(this->loc,"Return outside of function");
+            expr->type_check(s);
         }
     }
 private:
@@ -1015,15 +1020,15 @@ public:
     virtual void sem() override {
         std::cout << "sem procall: " << id->getName() << std::endl; 
         SymbolEntry *se = st.lookup(id->getName());
-        std::cout << "se: " << se->sType << std::endl;
         if (se != nullptr ) {
             if (se->paramTypes != expr->getListOfTypes())
                 yyerror(this->loc,"Parameter mismatch"); 
         }
         else {
-            std::string uf = "Called undefinded function " + id->getName(); 
+            std::string uf = "Called undefinded function " + id->getName() + "\n"; 
             yyerror(this->loc,uf.data());
         }
+        std::cout << "se: " << se->sType << std::endl;
     }
 private:
     Id *id;
@@ -1057,7 +1062,8 @@ public:
                 yyerror(this->loc,"Parameter mismatch"); 
         }
         else
-            yyerror(this->loc,"Called undefinded function");
+            yyerror(this->loc,(std::string("Called undefinded function ") + id->getName() + " \n").c_str());
+            
     }
 private:
     Id *id;

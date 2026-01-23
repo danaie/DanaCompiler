@@ -4,7 +4,9 @@
 #include <string>
 #include <vector>
 #include <map>
+#include <iostream>
 #include "location.hpp"
+#include "lexer.hpp"
 
 
 
@@ -51,24 +53,24 @@ inline const char* debugScopeStr(ScopeType t) {
 }
 
 struct SymbolEntry {
-    Location loc;
+    // Location loc;
     SymbolType sType, retType;
     std::vector<SymbolType> paramTypes;
     SymbolEntry() {
         std::cout << "[DEBUG] SymbolEntry: Default Constructor called." << std::endl;
     }
-    SymbolEntry(Location l, SymbolType st) : loc(l), sType(st) {
+    SymbolEntry( SymbolType st) :  sType(st) {
         std::cout << "[DEBUG] SymbolEntry: Created basic entry of type " << debugTypeStr(st) << std::endl;
     }
     // ONLY FOR TYPE_FUNC
-    SymbolEntry(Location l, SymbolType st, std::vector<SymbolType> p, SymbolType r) : loc(l), sType(st) {  
+    SymbolEntry( SymbolType st, std::vector<SymbolType> p, SymbolType r) : sType(st) {  
         paramTypes = p; 
         retType = r;
         std::cout << "[DEBUG] SymbolEntry: Created FUNC returning " << debugTypeStr(r) 
                   << " with " << p.size() << " params." << std::endl;
     }
     // ONLY FOR TYPE_VOID
-    SymbolEntry(Location l, SymbolType st, std::vector<SymbolType> p) : loc(l), sType(st) {  
+    SymbolEntry(SymbolType st, std::vector<SymbolType> p) :  sType(st) {  
         paramTypes = p; 
         std::cout << "[DEBUG] SymbolEntry: Created VOID/Complex entry with " << p.size() << " params." << std::endl;
     }
@@ -94,7 +96,7 @@ public:
         // Also assume no overloaded functions
         if (locals.find(var) != locals.end()) {
             std::cout << "FAILED. Duplicate variable name." << var << std::endl;
-            yyerror(se.loc,"Duplicate variable name");
+            yyerror((std::string("Duuplicate variable name") + var + "\n").c_str());
         }
         locals[var] = se;
         std::cout << "Success." << std::endl;
@@ -127,8 +129,8 @@ public:
             }
         }
         std::cout << "[DEBUG] SymbolTable: '" << var << "' not found anywhere. Raising Error." << std::endl;
-        yyerror((std::string("Variable ") + var + " not found\n").c_str());
-        return nullptr; // it will never reach
+        // yyerror((std::string("Variable ") + var + " not found\n").c_str());
+        return nullptr; // var not found
     }
     void insert(std::string var, SymbolEntry se) {
         if (scopes.empty()) {
@@ -180,8 +182,8 @@ public:
                 
         }
         std::cout << "[DEBUG] SymbolTable: Return outside function! Raising Error." << std::endl;
-        yyerror("Return outside of function");
-        return TYPE_BOOL; // it will never reach
+        // yyerror("Return outside of function");
+        return TYPE_UNDEFINED; // it will never reach
     }
     void setRetTypeOfScope(SymbolType st) {
         //scopes.back().setRetType(st);
