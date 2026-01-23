@@ -1057,7 +1057,7 @@ public:
         std::cout << "sem func call: " << id->getName() << std::endl; 
 
         SymbolEntry *se = st.lookup(id->getName());
-        if(!se) {
+        if(se) {
             if (se->paramTypes != expr->getListOfTypes())
                 yyerror(this->loc,"Parameter mismatch"); 
         }
