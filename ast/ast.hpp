@@ -10,6 +10,20 @@
 
 enum DataType { TYPE_int, TYPE_byte, TYPE_bool, UNDEFINED_TYPE };
 
+inline SymbolType DataTypeToSymbolType (DataType d) {
+    switch (d)
+    {
+    case TYPE_int:
+        return TYPE_INT; break;
+    case TYPE_byte:
+        return TYPE_BYTE; break;
+    case TYPE_bool:
+        return TYPE_BOOL; break;
+    case UNDEFINED_TYPE:
+        return TYPE_UNDEFINED; break;
+    }
+}
+
 inline std::ostream& operator<<(std::ostream &out, DataType t) {
   switch (t) {
   case TYPE_int: out << "int"; break;
@@ -382,31 +396,16 @@ public:
     virtual void sem() override {
         std::cout << "sem header " << id->getName() << std::endl;
         st.openScope();
-
-        std::vector<SymbolType> p;
-        if (params != nullptr)
-            p = params->getVectorOfParams();
+        SymbolType retType = DataTypeToSymbolType(data_type);
+        if (params != nullptr) {
             // (int, int, int, byte, byte, ...)
-            
-        if (data_type == UNDEFINED_TYPE)
-            st.insert1ScopeUp(id->getName(), SymbolEntry( TYPE_VOID, p));
-            //st.insert(id->getName(), SymbolEntry(TYPE_VOID, p));
-        
-        //MISSING ARRAYS HERE
-        else
-            switch (data_type)
-            {
-            case TYPE_int:
-                st.insert(id->getName(), SymbolEntry(TYPE_FUNC, p, TYPE_INT));
-                st.setRetTypeOfScope(TYPE_INT);
-                break;
-            case TYPE_byte:
-                st.insert(id->getName(), SymbolEntry(TYPE_FUNC, p, TYPE_BYTE));
-                st.setRetTypeOfScope(TYPE_BYTE);
-                break;
-            }
-        
-        
+            std::vector<SymbolType> p = params->getVectorOfParams();
+            st.openFunc(id->getName(),p,retType) ;
+        } 
+        else      
+            st.openFunc(id->getName(),retType);   
+        //MISSING RET TYPE ARRAY
+        // st.insert1ScopeUp(id->getName(),SymbolEntry(TYPE_FUNC,p,retType));
     }
     
     ~Header() { delete id; delete params;}
@@ -758,7 +757,7 @@ public:
         // st.openScope(SCOPE_LOOP);
         st.openLoop(id ? id->getName() : "" );
         stmt->sem();
-        // st.closeScope();
+        st.closeLoop();
     }
 private:
     Stmt *stmt;
@@ -778,11 +777,10 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        if (!st.isInsideLoop(id ? id->getName() : "" )) 
-            yyerror(this->loc,"break outside of loop");
-        
         std::cout << "sem break: " << (id ? id->getName() : "" ) << std::endl; 
-        if (! st.closeLoop((id ? id->getName() : "" ))) 
+        if (!st.isInsideLoop()) 
+            yyerror(this->loc,"break outside of loop");        
+        if (! st.lookupLoop((id ? id->getName() : "" ))) 
             yyerror(this->loc,"invalid name of break");
     }
 private:
@@ -802,9 +800,9 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        if (!st.isInsideLoop(id ? id->getName() : "" )) 
+        if (!st.isInsideLoop()) 
             yyerror(this->loc,"continue outside of loop");
-        if (! st.skipLoop((id ? id->getName() : "" ))) 
+        if (! st.lookupLoop((id ? id->getName() : "" ))) 
             yyerror(this->loc,"invalid name of continue");
     }
 private:
@@ -849,13 +847,16 @@ public:
     }
     virtual void sem() override {
         std::cout << "sem return" << std::endl;
+        SymbolType s = st.getCurrentFuncRetType();
         if (expr != nullptr) {
-        // πρεπει να χei το type της συναρτησης που την καλεσε
-        // To scope θα κλεινει με το τελος του block.
-            SymbolType s = st.getCurrentFuncRetType();
+            // πρεπει να χei το type της συναρτησης που την καλεσε
+            // To scope θα κλεινει με το τελος του block.
             if (s == TYPE_UNDEFINED) yyerror(this->loc,"Return outside of function");
             expr->type_check(s);
         }
+        else 
+            if (s != TYPE_VOID) 
+                yyerror(this->loc,"Non-void function must return a value");
     }
 private:
     Expr *expr;
@@ -1026,17 +1027,20 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        std::cout << "sem procall: " << id->getName() << std::endl; 
-        SymbolEntry *se = st.lookup(id->getName());
-        if (se != nullptr ) {
-            if (se->paramTypes != expr->getListOfTypes())
-                yyerror(this->loc,"Parameter mismatch"); 
+        std::cout << "sem procall: " << id->getName() << std::endl;
+        int lookupRes;
+        if (expr) 
+            lookupRes = st.lookupFunc(id->getName(),expr->getListOfTypes());
+        else 
+            lookupRes = st.lookupFunc(id->getName());
+        switch (lookupRes) {
+            case -1 : 
+                yyerror(this->loc,"Parameter mismatch"); break;
+            case -2 :
+                yyerror(this->loc,("Called undefinded function " + id->getName() + "\n").c_str()); break;
+            default : 
+                break;
         }
-        else {
-            std::string uf = "Called undefinded function " + id->getName() + "\n"; 
-            yyerror(this->loc,uf.data());
-        }
-        std::cout << "se: " << se->sType << std::endl;
     }
 private:
     Id *id;
@@ -1062,16 +1066,20 @@ public:
     ~FunCall() { delete expr; }
     // Do i need to do something for ret type?????(propably is done)
     virtual void sem() override {
-        std::cout << "sem func call: " << id->getName() << std::endl; 
-
-        SymbolEntry *se = st.lookup(id->getName());
-        if(se) {
-            if (se->paramTypes != expr->getListOfTypes())
-                yyerror(this->loc,"Parameter mismatch"); 
-        }
-        else
-            yyerror(this->loc,(std::string("Called undefinded function ") + id->getName() + " \n").c_str());
-            
+        std::cout << "sem func call: " << id->getName() << std::endl;
+        int lookupRes;
+        if (expr) 
+            lookupRes = st.lookupFunc(id->getName(),expr->getListOfTypes());
+        else 
+            lookupRes = st.lookupFunc(id->getName()); 
+        switch (lookupRes) {
+            case -1 : 
+                yyerror(this->loc,"Parameter mismatch"); break;
+            case -2 :
+                yyerror(this->loc,("Called undefinded function " + id->getName() + "\n").c_str()); break;
+            default : 
+                break;
+        }            
     }
 private:
     Id *id;
