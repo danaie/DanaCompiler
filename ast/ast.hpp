@@ -8,7 +8,7 @@
 #include "location.hpp"
 #include "lexer.hpp"
 
-enum DataType { TYPE_int, TYPE_byte, TYPE_bool, UNDEFINED_TYPE };
+enum DataType { TYPE_int, TYPE_byte, TYPE_bool, TYPE_void, UNDEFINED_TYPE };
 
 inline SymbolType DataTypeToSymbolType (DataType d) {
     switch (d)
@@ -19,6 +19,8 @@ inline SymbolType DataTypeToSymbolType (DataType d) {
         return TYPE_BYTE; break;
     case TYPE_bool:
         return TYPE_BOOL; break;
+    case TYPE_void: 
+        return TYPE_VOID; break;
     case UNDEFINED_TYPE:
         return TYPE_UNDEFINED; break;
     }
@@ -29,6 +31,7 @@ inline std::ostream& operator<<(std::ostream &out, DataType t) {
   case TYPE_int: out << "int"; break;
   case TYPE_byte: out << "byte"; break;
   case TYPE_bool: out << "bool"; break;
+  case TYPE_void: out << "void"; break;
   case UNDEFINED_TYPE: out << "undefined_type"; break;
   }
   return out;
@@ -395,16 +398,19 @@ public:
 
     virtual void sem() override {
         std::cout << "sem header " << id->getName() << std::endl;
+        std::string name = id->getName();
+        //MISSING RET TYPE ARRAY
+        st.insert(name,SymbolEntry(TYPE_FUNC));
         st.openScope();
         SymbolType retType = DataTypeToSymbolType(data_type);
         if (params != nullptr) {
             // (int, int, int, byte, byte, ...)
             std::vector<SymbolType> p = params->getVectorOfParams();
-            st.openFunc(id->getName(),p,retType) ;
+            st.openFunc(name,p,retType) ;
         } 
         else      
-            st.openFunc(id->getName(),retType);   
-        //MISSING RET TYPE ARRAY
+            st.openFunc(name,retType);   
+        
         // st.insert1ScopeUp(id->getName(),SymbolEntry(TYPE_FUNC,p,retType));
     }
     
@@ -412,7 +418,7 @@ public:
 
 private:
     Id *id;
-    DataType data_type = UNDEFINED_TYPE;
+    DataType data_type = TYPE_void;
     ParamSection *params = nullptr;
 };
 
@@ -515,6 +521,8 @@ public:
             local_def->sem();
         block->sem();
         st.closeScope();
+        if (!st.closeFunc()) 
+            yyerror(this->loc, "Control reaches end of non-void function");
 
     }
 private:
@@ -1028,18 +1036,19 @@ public:
     }
     virtual void sem() override {
         std::cout << "sem procall: " << id->getName() << std::endl;
-        int lookupRes;
-        if (expr) 
-            lookupRes = st.lookupFunc(id->getName(),expr->getListOfTypes());
-        else 
-            lookupRes = st.lookupFunc(id->getName());
-        switch (lookupRes) {
-            case -1 : 
-                yyerror(this->loc,"Parameter mismatch"); break;
-            case -2 :
-                yyerror(this->loc,("Called undefinded function " + id->getName() + "\n").c_str()); break;
-            default : 
-                break;
+        std::string name = id->getName();
+        SymbolEntry *se = st.lookup(name);
+        if (!se) 
+            yyerror(this->loc,("Called undefinded function " + id->getName() + "\n").c_str());
+        if (se->sType != TYPE_FUNC)
+            yyerror(this->loc,("Called object " + id->getName() + " is not a function\n").c_str());
+        std::vector<SymbolType> p;
+        if (expr)
+            p = expr->getListOfTypes();
+        if (!st.paramMatch(name,p)) {
+            std::string error_msg = "Parameter mismatch expected " + printVector(st.getParams(name))
+                    + " and got " + printVector(p) + "\n";
+            yyerror(this->loc,error_msg.c_str());
         }
     }
 private:
@@ -1067,19 +1076,20 @@ public:
     // Do i need to do something for ret type?????(propably is done)
     virtual void sem() override {
         std::cout << "sem func call: " << id->getName() << std::endl;
-        int lookupRes;
-        if (expr) 
-            lookupRes = st.lookupFunc(id->getName(),expr->getListOfTypes());
-        else 
-            lookupRes = st.lookupFunc(id->getName()); 
-        switch (lookupRes) {
-            case -1 : 
-                yyerror(this->loc,"Parameter mismatch"); break;
-            case -2 :
-                yyerror(this->loc,("Called undefinded function " + id->getName() + "\n").c_str()); break;
-            default : 
-                break;
-        }            
+        std::string name = id->getName();
+        SymbolEntry *se = st.lookup(name);
+        if (!se) 
+            yyerror(this->loc,("Called undefinded function " + id->getName() + "\n").c_str());
+        if (se->sType != TYPE_FUNC)
+            yyerror(this->loc,("Called object " + id->getName() + " is not a function\n").c_str());
+        std::vector<SymbolType> p;
+        if (expr)
+            p = expr->getListOfTypes();
+        if (!st.paramMatch(name,p)) {
+            std::string error_msg = "Parameter mismatch expected " + printVector(st.getParams(name))
+                    + " and got " + printVector(p) + "\n";
+            yyerror(this->loc,error_msg.c_str());
+        }          
     }
 private:
     Id *id;

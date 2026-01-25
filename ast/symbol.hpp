@@ -44,6 +44,18 @@ inline const char* debugTypeStr(SymbolType t) {
     }
 }
 
+inline std::string printVector(std::vector<SymbolType> v) {
+    std::string ret = "(";
+    if (!v.empty()) {
+        for (auto t : v) {
+            ret = ret + debugTypeStr(t) + ",";
+        }
+        ret.pop_back();
+    }
+    ret += ")";
+    return ret;
+}
+
 // inline const char* debugScopeStr(ScopeType t) {
 //     switch(t) {
 //         case SCOPE_LOOP: return "LOOP";
@@ -89,6 +101,22 @@ class Scope {
 public:
     Scope() {
     std::cout << "[DEBUG] Scope: Constructor called for type " << std::endl;
+    }
+    void initSTL() {
+        locals["writeInteger"] = TYPE_FUNC;  
+        locals["writeByte"] = TYPE_FUNC;  
+        locals["writeChar"] = TYPE_FUNC; 
+        locals["writeString"] = TYPE_FUNC; 
+        locals["readInteger"] = TYPE_FUNC;  
+        locals["readByte"] = TYPE_FUNC;  
+        locals["readChar"] = TYPE_FUNC;  
+        locals["readString"] = TYPE_FUNC;
+        locals["extend"] = TYPE_FUNC; 
+        locals["shrink"] = TYPE_FUNC;  
+        locals["strlen"] = TYPE_FUNC; 
+        locals["strcmp"] = TYPE_FUNC;  
+        locals["strcpy"] = TYPE_FUNC;  
+        locals["strcat"] = TYPE_FUNC;  
     }
     SymbolEntry * lookup(std::string var) {
         std::cout << "[DEBUG] Scope: Looking up '" << var << "' in current scope... ";
@@ -145,9 +173,8 @@ private:
 
 struct Func {
     Func () {}
-    Func(std::string s, SymbolType ret) : name(s), retType(ret), paramTypes() {}
-    Func(std::string s, SymbolType ret, std::vector<SymbolType> p) : name(s), retType(ret), paramTypes(p) {}
-    std::string name;
+    Func(SymbolType ret) : retType(ret), paramTypes() {}
+    Func(SymbolType ret, std::vector<SymbolType> p) : retType(ret), paramTypes(p) {}
     SymbolType retType;
     std::vector<SymbolType> paramTypes;
 };
@@ -155,50 +182,63 @@ struct Func {
 class OpenFuncs {
 public:
     OpenFuncs() {
-        funcs.push_back(Func(std::string("writeInteger"),TYPE_VOID,{TYPE_INT}));
-        funcs.push_back(Func(std::string("writeByte"),TYPE_VOID, {TYPE_BYTE}));
-        funcs.push_back(Func(std::string("writeChar"),TYPE_VOID, {TYPE_BYTE}));
-        funcs.push_back(Func(std::string("writeString"),TYPE_VOID, {TYPE_BYTE_ARRAY}));
-        funcs.push_back(Func(std::string("readInteger"),TYPE_VOID, {TYPE_INT}));
-        funcs.push_back(Func(std::string("readByte"),TYPE_INT));
-        funcs.push_back(Func(std::string("readChar"),TYPE_BYTE));
-        funcs.push_back(Func(std::string("readString"),TYPE_VOID, {TYPE_INT,TYPE_BYTE_ARRAY}));
-        funcs.push_back(Func(std::string("extend"),TYPE_INT, {TYPE_BYTE}));
-        funcs.push_back(Func(std::string("shrink"),TYPE_BYTE, {TYPE_INT}));
-        funcs.push_back(Func(std::string("strlen"),TYPE_INT, {TYPE_BYTE_ARRAY}));
-        funcs.push_back(Func(std::string("strcmp"),TYPE_INT, {TYPE_BYTE_ARRAY, TYPE_BYTE_ARRAY}));
-        funcs.push_back(Func(std::string("strcpy"),TYPE_VOID, {TYPE_BYTE_ARRAY, TYPE_BYTE_ARRAY}));
-        funcs.push_back(Func(std::string("strcat"),TYPE_VOID, {TYPE_BYTE_ARRAY, TYPE_BYTE_ARRAY}));
+        funcs["writeInteger"] = Func(TYPE_VOID,{TYPE_INT});
+        funcs["writeByte"] = Func(TYPE_VOID, {TYPE_BYTE});
+        funcs["writeChar"] = Func(TYPE_VOID, {TYPE_BYTE});
+        funcs["writeString"] = Func(TYPE_VOID, {TYPE_BYTE_ARRAY});
+        funcs["readInteger"] = Func(TYPE_INT);
+        funcs["readByte"] = Func(TYPE_INT);
+        funcs["readChar"] = Func(TYPE_BYTE);
+        funcs["readString"] = Func(TYPE_VOID, {TYPE_INT,TYPE_BYTE_ARRAY});
+        funcs["extend"] = Func(TYPE_INT, {TYPE_BYTE});
+        funcs["shrink"] = Func(TYPE_BYTE, {TYPE_INT});
+        funcs["strlen"] = Func(TYPE_INT, {TYPE_BYTE_ARRAY});
+        funcs["strcmp"] = Func(TYPE_INT, {TYPE_BYTE_ARRAY, TYPE_BYTE_ARRAY});
+        funcs["strcpy"] = Func(TYPE_VOID, {TYPE_BYTE_ARRAY, TYPE_BYTE_ARRAY});
+        funcs["strcat"] = Func(TYPE_VOID, {TYPE_BYTE_ARRAY, TYPE_BYTE_ARRAY});
 
     }
-    void openFunc(std::string name, SymbolType ret) { funcs.push_back(Func(name,ret)); }
-    void openFunc(std::string name,  std::vector<SymbolType> p, SymbolType ret) { funcs.push_back(Func(name,ret,p)); }
-    SymbolType retType() {return funcs.back().retType; }
-    int lookup(std::string name, std::vector<SymbolType> p ) {
-        for (auto it = funcs.rbegin(); it != funcs.rend(); it++) {
-            if (it->name == name ) {
-                if (it->paramTypes == p)
-                    return 0;
-                else 
-                    return -1; // parametre mismatch
-            }
-        }
-        return -2; // undefinded func
+    void openFunc(std::string name, SymbolType ret) { 
+        funcs[name] = Func(ret);
+        last_added.push_back(name);
     }
-    bool lookup(std::string name ) {
-        for (auto it = funcs.rbegin(); it != funcs.rend(); it++) {
-            if (it->name == name) {
-                return true;
-            }
-        }
-        return false;
+    void openFunc(std::string name,  std::vector<SymbolType> p, SymbolType ret) { 
+        funcs[name] = Func(ret,p); 
+        last_added.push_back(name);
+    }
+    bool closeFunc() {
+        std::cout << "[DEBUG] End of func " << last_added.back() << std::endl;
+        bool ret = retUsed;
+        if (retType() == TYPE_VOID) ret = true;
+        last_added.pop_back();
+        retUsed = false;
+        return ret;
+    }
+    SymbolType retType() {
+        if (last_added.empty()) return TYPE_UNDEFINED;
+        SymbolType ret = funcs[last_added.back()].retType;
+        retUsed = true;
+        return ret;
+    }
+    bool paramcheck(std::string name, std::vector<SymbolType> p) {
+        return funcs[name].paramTypes == p;
+    }
+    std::vector<SymbolType> getParams(std::string name) {
+        return funcs[name].paramTypes;
     }
 private:
-    std::vector<Func> funcs;
+    std::map<std::string,Func> funcs;
+    std::vector<std::string> last_added;
+    bool retUsed = false;
 };
 
 class SymbolTable {
 public:
+    SymbolTable() : scopes(), loops(), funcs(){
+        Scope init;
+        init.initSTL();
+        scopes.push_back(init);
+    }
     SymbolEntry * lookup(std::string var) {
         std::cout << "[DEBUG] SymbolTable: lookup('" << var << "') starting across " << scopes.size() << " scopes." << std::endl;
         for (auto i = scopes.rbegin(); i != scopes.rend(); i++) {
@@ -221,15 +261,15 @@ public:
         scopes.back().insert(var,se);
     }
 
-    void insert1ScopeUp (std::string var, SymbolEntry se) {
-        if (scopes.size() < 2) {
-            std::cout << "[DEBUG] SymbolTable Error: Attempted insert1ScopeUp with not enouhgh open scopes!" << std::endl;
-            return;
-        }
-        std::cout << "[DEBUG] SymbolTable: insert1ScopeUp('" << var << "') requested." << std::endl;
-        scopes[scopes.size()-2].insert(var,se);
-        // scopes.back().insert(var,se);
-    }
+    // void insert1ScopeUp (std::string var, SymbolEntry se) {
+    //     if (scopes.size() < 2) {
+    //         std::cout << "[DEBUG] SymbolTable Error: Attempted insert1ScopeUp with not enouhgh open scopes!" << std::endl;
+    //         return;
+    //     }
+    //     std::cout << "[DEBUG] SymbolTable: insert1ScopeUp('" << var << "') requested." << std::endl;
+    //     scopes[scopes.size()-2].insert(var,se);
+    //     // scopes.back().insert(var,se);
+    // }
 
     void openScope() {
         std::cout << "[DEBUG][*OPENSCOPE*] SymbolTable: openScope(). New Depth: " << (scopes.size() + 1) << std::endl;
@@ -265,24 +305,25 @@ public:
 
     }
     void openFunc(std::string name, SymbolType ret = TYPE_VOID) {
-        std::cout << "[DEBUG][*OpenFunc*] SymbolTable: openFunc(" << name << ")"  << std::endl;
+        std::cout << "[DEBUG][*OpenFunc*] SymbolTable: openFunc(" << name << ") with return type " << debugTypeStr(ret)  << std::endl;
         funcs.openFunc(name,ret);
     }
     void openFunc(std::string name, std::vector<SymbolType> p, SymbolType ret = TYPE_VOID) {
-        std::cout << "[DEBUG][*OpenFunc*] SymbolTable: openFunc(" << name << ")"  << std::endl;
+        std::cout << "[DEBUG][*OpenFunc*] SymbolTable: openFunc(" << name << ") with return type " << debugTypeStr(ret) 
+                << " and parametres " << printVector(p) << std::endl;
         funcs.openFunc(name,p,ret);
     }
+    bool closeFunc() { return funcs.closeFunc(); }
     SymbolType getCurrentFuncRetType () {
         std::cout << "[DEBUG] SymbolTable: Getting CurrentFuncRetType..." << std::endl;
         return funcs.retType();
     }
-    int lookupFunc(std::string name, std::vector<SymbolType> p) { 
-        std::cout << "[DEBUG] SymbolTable: Function " << name << " Lookup" << std::endl;
-        return funcs.lookup(name,p);
+    bool paramMatch(std::string name, std::vector<SymbolType> p) {
+        std::cout << "[DEBUG] SymbolTable: Checking if parametres match ..." << std::endl;
+        return funcs.paramcheck(name, p);
     }
-    int lookupFunc(std::string name) { 
-        std::cout << "[DEBUG] SymbolTable: Function " << name << " Lookup" << std::endl;
-        return funcs.lookup(name);
+    std::vector<SymbolType> getParams(std::string name) {
+        return funcs.getParams(name);
     }
 private:
     std::vector<Scope> scopes;
