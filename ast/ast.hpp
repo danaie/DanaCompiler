@@ -404,9 +404,8 @@ public:
         }    
         
     } 
-    SymbolType getType() {
-        return stypeofFParType;
-    }
+    SymbolType getType() { return stypeofFParType; }
+    int getDim() { return numDims; }
 
 private:
     DataType data_type;
@@ -441,16 +440,18 @@ public:
             // inserts var name and type to st for implementation of function
             // insert (x, int), insert(y, int), insert(z, int)
             SymbolType stype;
+            int dim = 0;
             if (fpar_type) {
                 fpar_type->sem();
                 stype = fpar_type->getType();
+                dim = fpar_type->getDim();
             }
             else 
                 stype = TYPE_UNDEFINED;
             // keeps var type for calling function
             // (int, int, int)
             std::cout << "st.insert in fpardef getListTypeOfParam: " << id->getName() << std::endl;
-            st.insert(id->getName(),stype);
+            st.insert(id->getName(),SymbolEntry(stype,dim));
             ret.push_back(stype);           
         } 
         return ret;

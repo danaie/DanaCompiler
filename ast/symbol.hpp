@@ -71,21 +71,9 @@ struct SymbolEntry {
     SymbolEntry() {
         // std::cout << "[DEBUG] SymbolEntry: Default Constructor called." << std::endl;
     }
-    SymbolEntry( SymbolType st) :  sType(st) {
-        std::cout << "[DEBUG] SymbolEntry: Created basic entry of type " << debugTypeStr(st) << std::endl;
-    }
-    // ONLY FOR TYPE_FUNC
-    // SymbolEntry( SymbolType st, std::vector<SymbolType> p, SymbolType r=TYPE_VOID) : sType(st) {  
-    //     paramTypes = p; 
-    //     retType = r;
-    //     std::cout << "[DEBUG] SymbolEntry: Created FUNC returning " << debugTypeStr(r) 
-    //               << " with " << p.size() << " params." << std::endl;
-    // }
-
-    // ARRAY TYPE 
-    // needs sympol type + arrays vector
-    SymbolEntry(SymbolType st, int d) :  sType(st), dims(d) {  
-        std::cout << "[DEBUG] SymbolEntry: Created VOID/Complex entry with " << d << " params." << std::endl;
+    SymbolEntry(SymbolType st, int d = 0) :  sType(st), dims(d) {  
+        std::cout << "[DEBUG] SymbolEntry: Created entry of type " << debugTypeStr(st) ;
+        (d == 0) ? std::cout << std::endl : std::cout << " with " << d << " dimentions" << std::endl;
     }
     int getDims() { return dims;}
 
