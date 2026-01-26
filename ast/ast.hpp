@@ -21,7 +21,31 @@ inline SymbolType DataTypeToSymbolType (DataType d) {
         return TYPE_BOOL; break;
     case TYPE_void: 
         return TYPE_VOID; break;
-    case UNDEFINED_TYPE:
+    default:
+        return TYPE_UNDEFINED; break;
+    }
+}
+
+inline SymbolType DataTypeToSymbolTypeArray(DataType d) {
+    switch (d)
+    {
+    case TYPE_int:
+        return TYPE_INT_ARRAY; break;
+    case TYPE_byte:
+        return TYPE_BYTE_ARRAY; break;    
+    default:
+        return TYPE_UNDEFINED; break;
+    }
+}
+
+inline SymbolType SymbolTypeToSymbolTypeArray(SymbolType d) {
+    switch (d)
+    {
+    case TYPE_INT:
+        return TYPE_INT_ARRAY; break;
+    case TYPE_BYTE:
+        return TYPE_BYTE_ARRAY; break;    
+    default:
         return TYPE_UNDEFINED; break;
     }
 }
@@ -85,42 +109,128 @@ public:
 
 class LValue: public Expr {
 public:
-    LValue(const Location &l) :Expr(l) {}
-    SymbolType getType() {
-        return someType;
+    LValue(const Location &l,std::string* s, bool b=false) :Expr(l), var(*s), isString(b) {
+        if (b) {
+            // dimSizes.push_back(s->size());
+            arrayDim = 1;
+        }
+        else 
+            arrayDim = 0;
     }
-    std::string getName() {
-        return name;
+    int getDim() { return arrayDim; }
+    const std::string getName() const { return var; }
+    void addDim(Expr *s) {
+        dimSizes.push_back(s);
+        arrayDim ++;
     }
-    void setName(std::string n) {
-        name = n;
+    virtual void print(std::ostream &out) const override {
+    out << "LValue(" << var;
+    for (auto d : dimSizes) {
+        out << "[";
+        d->print(out);
+        out << "]";
+    }
+    out << ")";
+}
+
+    virtual void sem() override {
+        std::cout << "sem id: " << var << std::endl;
+        if (isString) {
+            expr_type = TYPE_BYTE_ARRAY; 
+        } 
+        else {
+            SymbolEntry *e = st.lookup(var);
+            if (!e) yyerror(this->loc,(std::string("Variable ") + var + " not found\n").c_str());
+            if (arrayDim != e->getDims()) {
+                std::string msg = "Array Dimention missmatch. Expected " + std::to_string(e->getDims()) + " dimentions and got " + std::to_string(arrayDim);
+                yyerror(this->loc, msg.c_str());
+            }
+            SymbolType baseType = e->sType;
+            expr_type = (arrayDim == 0) ? baseType : SymbolTypeToSymbolTypeArray(baseType);
+        }
     }
 private: 
-    SymbolType someType;
-    std::string name;
+    int arrayDim;
+    std::string var;
+    std::vector<Expr*> dimSizes;
+    bool isString;
 };
 
-class Id : public LValue {
-public:
-    Id(const Location& l, std::string* s) : LValue(l) {
-        var = *s;
-        setName(*s);
-        //std::cout << "Id run" << var << std::endl;
-    }
-    ~Id() { /* delete &var; */ }
-    virtual void print(std::ostream &out) const override {
-        out << "Id(" << var << ")";
-    }
-    const std::string getName() const { return var; }
-    virtual void sem() override {
-        std::cout << "sem id: " << var << std::endl; 
-        SymbolEntry *e = st.lookup(var);
-        if (!e) yyerror(this->loc,(std::string("Variable ") + var + " not found\n").c_str());
-        expr_type = e->sType;
-    }
-private:
-    std::string var;
-};
+// class Id : public LValue {
+// public:
+//     Id(const Location& l, std::string* s) : LValue(l) {
+//         var = *s;
+//         setName(*s);
+//         //std::cout << "Id run" << var << std::endl;
+//     }
+//     ~Id() { /* delete &var; */ }
+//     virtual void print(std::ostream &out) const override {
+//         out << "Id(" << var << ")";
+//     }
+//     const std::string getName() const { return var; }
+//     virtual void sem() override {
+//         std::cout << "sem id: " << var << std::endl; 
+//         SymbolEntry *e = st.lookup(var);
+//         if (!e) yyerror(this->loc,(std::string("Variable ") + var + " not found\n").c_str());
+//         baseType = e->sType;
+//         arrayDim = e->getDims();
+
+//         expr_type = (arrayDim == 0) ? baseType : ((baseType == TYPE_INT) ? TYPE_INT_ARRAY : TYPE_BYTE_ARRAY);
+//         // expr_type = e->sType;
+//     }
+// private:
+//     std::string var;
+// };
+
+// class Array: public LValue {
+// public:
+//     Array(const Location& l, LValue *lv, Expr *e) : LValue(l), lv(lv), expr(e) {
+//         //std::cout << "Array run" << std::endl;
+
+//     }
+//     ~Array() { delete lv; delete expr; }
+//     virtual void print(std::ostream &out) const override {
+//         out << "Array(";
+//         lv->print(out);
+//         out << ", ";
+//         expr->print(out);
+//         out << ")";
+//     }
+
+//     virtual void sem() override {
+//         std::cout << "sem array" << std::endl;
+
+//         lv->sem();
+
+//         expr->type_check(lv->getType());
+//     }
+// private:
+//     LValue *lv;
+//     Expr *expr;
+// };
+
+// class Const_string: public LValue {
+// public:
+//     Const_string(const Location& l, std::string *s) : LValue(l) {
+//         // if (s == nullptr) {
+//         // std::cerr << "Error: Attempted to create String literal with null string!" << std::endl;
+//         // return;
+//         // }
+//         //std::cout << "Const_string run" << std::endl;
+//         str = *s;
+//     }
+//     virtual void print(std::ostream &out) const override {
+//         out << "Const_string(" << str << ")";
+//     }
+//     virtual void sem() override { 
+//         std::cout << "sem const string: " << str << std::endl;
+//         baseType = TYPE_BYTE;
+//         arrayDim = 1;
+//         expr_type = TYPE_BYTE_ARRAY; 
+//     }
+// private:
+//     std::string str;
+// };
 
 class Const_int: public Expr {
 public:
@@ -143,13 +253,13 @@ private:
 
 class IdList : public AST {
 public:
-    IdList(const Location& l, Id *s):  AST(l), ids() {ids.push_back(s);
+    IdList(const Location& l, LValue *s):  AST(l), ids() {ids.push_back(s);
         //std::cout << "IdList run" << std::endl;
     }
     ~IdList() {
-        for (Id* i : ids) delete i;
+        for (LValue* i : ids) delete i;
     }
-    void append(Id *s) {ids.push_back(s); }
+    void append(LValue *s) {ids.push_back(s); }
     virtual void print(std::ostream &out) const override {
         out << "IdList(";
         for (size_t i = 0; i < ids.size(); ++i) {
@@ -161,7 +271,7 @@ public:
         out << ")";
     }
 
-    using iterator = std::vector<Id*>::iterator;
+    using iterator = std::vector<LValue*>::iterator;
 
     iterator begin() { return ids.begin(); }
     iterator end() { return ids.end(); }
@@ -174,7 +284,7 @@ public:
         }
     }
 private:
-    std::vector<Id*> ids;
+    std::vector<LValue*> ids;
 };
 
 class ConstIntPlus: public Expr {
@@ -194,6 +304,7 @@ public:
         }
         out << ")";
     }
+    int getDims() { return nums.size(); }
     virtual void sem() override {
         std::cout << "sem ConstIntPlus " << std::endl; 
 
@@ -208,6 +319,10 @@ private:
 class Type: public AST {
 public:
     Type(const Location& l, DataType d, ConstIntPlus *c = nullptr) : AST(l), type(d), nums(c){
+        if (c) 
+            numDims = c->getDims();
+        else 
+            numDims = 0;
         //std::cout << "Type run" << std::endl;
     }
     ~Type() { 
@@ -216,6 +331,7 @@ public:
     
     DataType getDataType() { return type; }
     ConstIntPlus* getNums() { return nums; }
+    int getDims() { return numDims; }
 
     virtual void print(std::ostream &out) const override {
         out << "Type(";
@@ -231,19 +347,10 @@ public:
 
     virtual void sem() override {
         std::cout << "sem type: " << type << std::endl;
-        if (nums == nullptr)
-            switch (type) {
-                case TYPE_int: stypeoftheType = TYPE_INT; break;
-                case TYPE_byte: stypeoftheType = TYPE_BYTE; break;
-                default: ; // should never reach this
-            }
+        if (numDims == 0)
+            stypeoftheType = DataTypeToSymbolType(type);
         else {
-            nums->sem(); // calls sem of const int plus
-            switch (type) {
-                case TYPE_int: stypeoftheType = TYPE_INT_ARRAY; break;
-                case TYPE_byte: stypeoftheType = TYPE_BYTE_ARRAY; break;
-                default: ; // should never reach this
-            }
+            stypeoftheType = DataTypeToSymbolTypeArray(type);
         }    
     }
 
@@ -255,6 +362,7 @@ private:
     //THIS IS TYPE ⟨type⟩ ::= ⟨data-type⟩ (“[” ⟨int-const⟩ “]”)∗
     DataType type; // DATA TYPE IS data-type -> TYPE_INT OR TYPE_BYTE
     ConstIntPlus *nums; 
+    int numDims;
     SymbolType stypeoftheType;   // ΑΝ ΤΟ ΝUMS ΔΕΝ ΕΙΝΑΙ NULLPOINTER ΑΥΤΟ ΓΙΝΕΤΑΙ ΟΤΙ ΤΟ DATATYPE ΣΕ ARRAY
 };
 
@@ -263,11 +371,17 @@ private:
 class FParType: public AST {
 public:
     FParType(const Location& l, DataType d, bool f, ConstIntPlus *c=nullptr): AST(l), data_type(d), isRef(f), dim(c) {
+        if (f) 
+            numDims = 0;
+        else if (c) 
+            numDims = c->getDims() +1;
+        else 
+            numDims = 1;
         //std::cout << "FParType run" << std::endl;
-
     }
+    
     // fpar_type can be type
-    FParType(const Location& l, Type *t) : AST(l), data_type(t->getDataType()), isRef(false), dim(t->getNums()) {
+    FParType(const Location& l, Type *t) : AST(l), data_type(t->getDataType()), isRef(false), dim(t->getNums()) , numDims(t->getDims()){
         //delete t;
     }
     // ~FParType() { delete data_type, delete dim;}
@@ -281,7 +395,15 @@ public:
         }
         out << ")";
     }
-
+    virtual void sem() override {
+        std::cout << "sem fParType" << std::endl;
+        if (numDims == 0)
+            stypeofFParType = DataTypeToSymbolType(data_type);
+        else {
+            stypeofFParType = DataTypeToSymbolTypeArray(data_type);
+        }    
+        
+    } 
     SymbolType getType() {
         return stypeofFParType;
     }
@@ -290,6 +412,7 @@ private:
     DataType data_type;
     bool isRef;
     ConstIntPlus *dim;
+    int numDims;
     SymbolType stypeofFParType;
 };
 
@@ -314,14 +437,21 @@ public:
     // x, y, z as int
     std::vector<SymbolType> getListTypeOfParam() {
         std::vector<SymbolType> ret;
-        for (Id* id : *id_list) {
-            std::cout << "st.insert in fpardef getListTypeOfParam: " << id->getName() << std::endl;
+        for (LValue* id : *id_list) {
             // inserts var name and type to st for implementation of function
             // insert (x, int), insert(y, int), insert(z, int)
-            st.insert(id->getName(), SymbolEntry(fpar_type->getType()));
+            SymbolType stype;
+            if (fpar_type) {
+                fpar_type->sem();
+                stype = fpar_type->getType();
+            }
+            else 
+                stype = TYPE_UNDEFINED;
             // keeps var type for calling function
             // (int, int, int)
-            ret.push_back(fpar_type->getType());           
+            std::cout << "st.insert in fpardef getListTypeOfParam: " << id->getName() << std::endl;
+            st.insert(id->getName(),stype);
+            ret.push_back(stype);           
         } 
         return ret;
     }
@@ -367,17 +497,17 @@ private:
 
 class Header: public AST {
 public:
-    Header(const Location& l, Id *i,DataType d, ParamSection * p) : AST(l),id(i), data_type(d), params(p) {
+    Header(const Location& l, LValue *i,DataType d, ParamSection * p) : AST(l),id(i), data_type(d), params(p) {
         //std::cout << "Header run" << std::endl;
 
     }
-    Header(const Location& l, Id *i, ParamSection * p) : AST(l), id(i), params(p) {
+    Header(const Location& l, LValue *i, ParamSection * p) : AST(l), id(i), params(p) {
         //std::cout << "Header run" << std::endl;
     }
-    Header(const Location& l, Id *i,DataType d) : AST(l), id(i), data_type(d) {
+    Header(const Location& l, LValue *i,DataType d) : AST(l), id(i), data_type(d) {
         //std::cout << "Header run" << std::endl;
     }
-    Header(const Location& l, Id *i) : AST(l), id(i) {
+    Header(const Location& l, LValue *i) : AST(l), id(i) {
         //std::cout << "Header run" << std::endl;
     }
 
@@ -399,7 +529,6 @@ public:
     virtual void sem() override {
         std::cout << "sem header " << id->getName() << std::endl;
         std::string name = id->getName();
-        //MISSING RET TYPE ARRAY
         st.insert(name,SymbolEntry(TYPE_FUNC));
         st.openScope();
         SymbolType retType = DataTypeToSymbolType(data_type);
@@ -417,7 +546,7 @@ public:
     ~Header() { delete id; delete params;}
 
 private:
-    Id *id;
+    LValue *id;
     DataType data_type = TYPE_void;
     ParamSection *params = nullptr;
 };
@@ -573,7 +702,7 @@ public:
         type->sem();
         std::cout << "type found:" << type->getType() << std::endl;
         //st.openScope();
-        for (Id* i : *ids) {
+        for (LValue* i : *ids) {
             st.insert(i->getName(), SymbolEntry(type->getType()));
         }
     }
@@ -582,54 +711,6 @@ private:
     Type *type;
 };
 
-
-class Const_string: public LValue {
-public:
-    Const_string(const Location& l, std::string *s) : LValue(l) {
-        // if (s == nullptr) {
-        // std::cerr << "Error: Attempted to create String literal with null string!" << std::endl;
-        // return;
-        // }
-        //std::cout << "Const_string run" << std::endl;
-        str = *s;
-    }
-    virtual void print(std::ostream &out) const override {
-        out << "Const_string(" << str << ")";
-    }
-    virtual void sem() override { 
-        std::cout << "sem const string: " << str << std::endl;
-        expr_type = TYPE_BYTE_ARRAY; 
-    }
-private:
-    std::string str;
-};
-
-class Array: public LValue {
-public:
-    Array(const Location& l, LValue *lv, Expr *e) : LValue(l), id(lv), expr(e) {
-        //std::cout << "Array run" << std::endl;
-
-    }
-    ~Array() { delete id; delete expr; }
-    virtual void print(std::ostream &out) const override {
-        out << "Array(";
-        id->print(out);
-        out << ", ";
-        expr->print(out);
-        out << ")";
-    }
-
-    virtual void sem() override {
-        std::cout << "sem array" << std::endl;
-
-        id->sem();
-
-        expr->type_check(id->getType());
-    }
-private:
-    LValue *id;
-    Expr *expr;
-};
 
 class Assign: public Stmt {
 public:
@@ -746,7 +827,7 @@ private:
 
 class Loop: public Stmt {
 public:
-    Loop(const Location& l, Stmt *s, Id* v = nullptr) : Stmt(l), stmt(s), id(v) {
+    Loop(const Location& l, Stmt *s, LValue* v = nullptr) : Stmt(l), stmt(s), id(v) {
 
         //std::cout << "Loop run" << std::endl;
        }
@@ -769,12 +850,12 @@ public:
     }
 private:
     Stmt *stmt;
-    Id *id;
+    LValue *id;
 };
 
 class Break: public Stmt {
 public:
-    Break(const Location& l, Id* v = nullptr) : Stmt(l), id(v){
+    Break(const Location& l, LValue* v = nullptr) : Stmt(l), id(v){
         //std::cout << "Break run" << std::endl;
     }
     ~Break() {}
@@ -792,12 +873,12 @@ public:
             yyerror(this->loc,"invalid name of break");
     }
 private:
-    Id *id;
+    LValue *id;
 };
 
 class Continue: public Stmt {
 public:
-    Continue(const Location& l, Id* v = nullptr) : Stmt(l), id(v) {
+    Continue(const Location& l, LValue* v = nullptr) : Stmt(l), id(v) {
         //std::cout << "Continue run" << std::endl;
     }
     ~Continue() {}
@@ -814,7 +895,7 @@ public:
             yyerror(this->loc,"invalid name of continue");
     }
 private:
-    Id *id;
+    LValue *id;
 };
 
 class Skip: public Stmt {
@@ -1023,7 +1104,7 @@ private:
 
 class ProCall: public Stmt {
 public:
-    ProCall(const Location& l, Id* i, CommaExpr *e = nullptr) : Stmt(l), id(i), expr(e) {}
+    ProCall(const Location& l, LValue* i, CommaExpr *e = nullptr) : Stmt(l), id(i), expr(e) {}
     ~ProCall() { delete expr; }
     virtual void print(std::ostream &out) const override {
         out << "ProCall(";
@@ -1052,7 +1133,7 @@ public:
         }
     }
 private:
-    Id *id;
+    LValue *id;
     CommaExpr *expr;
 };
 
@@ -1060,7 +1141,7 @@ private:
 class FunCall: public Expr {
 public:    
     //FunCall(char* s, CommaExpr *e) : id(s), expr(e)  {}
-    FunCall(const Location& l, Id* i, CommaExpr *e = nullptr) : Expr(l), id(i), expr(e) {
+    FunCall(const Location& l, LValue* i, CommaExpr *e = nullptr) : Expr(l), id(i), expr(e) {
         //std::cout << "FunCall run" << std::endl;
     }
     virtual void print(std::ostream &out) const override {
@@ -1092,7 +1173,7 @@ public:
         }          
     }
 private:
-    Id *id;
+    LValue *id;
     CommaExpr *expr;
     
 };

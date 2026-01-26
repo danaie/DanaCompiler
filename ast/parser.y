@@ -152,10 +152,10 @@ local_def_plus:
 ;
 
 header:
-      T_id "is" data_type ':' param_section { Id* id = new Id(@1, $1); $$ = new Header(@$,id,$3,$5); }
-    | T_id "is" data_type   { Id* id = new Id(@1, $1); $$ = new Header(@$,id,$3); }
-    | T_id ':' param_section    { Id* id = new Id(@1, $1); $$ = new Header(@$,id,$3); }
-    | T_id  { Id* id = new Id(@1, $1); $$ = new Header(@$,id); }
+      T_id "is" data_type ':' param_section { LValue* id = new LValue(@1, $1); $$ = new Header(@$,id,$3,$5); }
+    | T_id "is" data_type   { LValue* id = new LValue(@1, $1); $$ = new Header(@$,id,$3); }
+    | T_id ':' param_section    { LValue* id = new LValue(@1, $1); $$ = new Header(@$,id,$3); }
+    | T_id  { LValue* id = new LValue(@1, $1); $$ = new Header(@$,id); }
 ;
 
 
@@ -170,8 +170,8 @@ fpar_def:
 ;
 
 id_plus:
-      id_plus T_id   { Id* id = new Id(@2, $2); $1->append(id); $$ = $1; }
-    | T_id  { Id* id = new Id(@1, $1); $$ = new IdList(@$,id); }
+      id_plus T_id   { LValue* id = new LValue(@2, $2); $1->append(id); $$ = $1; }
+    | T_id  { LValue* id = new LValue(@1, $1); $$ = new IdList(@$,id); }
 ;
 
 data_type:
@@ -211,8 +211,8 @@ var_def:
 ;
 
 proc_call:
-    T_id { Id* id = new Id(@1, $1); $$ = new ProCall(@$,id); }
-|   T_id ':' comma_expr { Id* id = new Id(@1, $1); $$ = new ProCall(@$,id, $3); }
+    T_id { LValue* id = new LValue(@1, $1); $$ = new ProCall(@$,id); }
+|   T_id ':' comma_expr { LValue* id = new LValue(@1, $1); $$ = new ProCall(@$,id, $3); }
 ;
 
 stmt:
@@ -223,11 +223,11 @@ stmt:
 |   "return" ':' expr { $$ = new Return(@$,$3); }
 |   "if" cond ':' block elif_list { $$ = new If(@$,$2,$4,$5); }
 |   "if" cond ':' block elif_list "else" ':' block { $$ = new If(@$,$2,$4, $5, $8); }
-|   "loop" T_id ':' block   { Id* id = new Id(@2, $2); $$ = new Loop(@$,$4,id); }
+|   "loop" T_id ':' block   { LValue* id = new LValue(@2, $2); $$ = new Loop(@$,$4,id); }
 |   "loop" ':' block { $$ = new Loop(@$,$3); }
-|   "break" ':' T_id    { Id* id = new Id(@3, $3); $$ = new Break(@$,id); }
+|   "break" ':' T_id    { LValue* id = new LValue(@3, $3); $$ = new Break(@$,id); }
 |   "break"     { $$ = new Break(@$); }
-|   "continue" ':' T_id   { Id* id = new Id(@3, $3); $$ = new Continue(@$,id); }
+|   "continue" ':' T_id   { LValue* id = new LValue(@3, $3); $$ = new Continue(@$,id); }
 |   "continue"   { $$ = new Continue(@$); }
 ;
 
@@ -252,14 +252,14 @@ comma_expr:
 
 
 func_call:
-   T_id '(' comma_expr ')' { Id* id = new Id(@1, $1); $$ = new FunCall(@$,id, $3); }
-|   T_id '(' ')' { Id* id = new Id(@1, $1); $$ = new FunCall(@$,id); }
+   T_id '(' comma_expr ')' { LValue* id = new LValue(@1, $1); $$ = new FunCall(@$,id, $3); }
+|   T_id '(' ')' { LValue* id = new LValue(@1, $1); $$ = new FunCall(@$,id); }
 ;
 
 l_value:
-    T_id    { $$ = new Id(@1, $1); }
-|   T_string_literal    { $$ = new Const_string(@$,$1); }
-|   l_value '[' expr ']'    { $$ = new Array(@$,$1,$3); }
+    T_id    { $$ = new LValue(@1, $1); }
+|   T_string_literal    { $$ = new LValue(@$,$1,true); }
+|   l_value '[' expr ']'    { $1->addDim($3); }
 ;
 
 expr:

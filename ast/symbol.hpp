@@ -23,12 +23,6 @@ enum SymbolType {
     TYPE_UNDEFINED
 };
 
-// enum ScopeType {
-//     SCOPE_LOOP,
-//     SCOPE_FUNCTION,
-//     SCOPE_BLOCK    
-// };
-
 inline const char* debugTypeStr(SymbolType t) {
     switch(t) {
         case TYPE_INT: return "INT";
@@ -66,16 +60,16 @@ inline std::string printVector(std::vector<SymbolType> v) {
 // }
 
 struct SymbolEntry {
-    // Location loc;
     SymbolType sType; //, retType;
     // std::vector<SymbolType> paramTypes;
 
     // holds array dims
     // int N[][20][50] -> Symbol type = TYPE_INT, arrayDims = [-1, 20, 50]
-    std::vector<int> ArrayDims;
-
+    // std::vector<int> ArrayDims;
+    int dims = 0;
+    
     SymbolEntry() {
-        std::cout << "[DEBUG] SymbolEntry: Default Constructor called." << std::endl;
+        // std::cout << "[DEBUG] SymbolEntry: Default Constructor called." << std::endl;
     }
     SymbolEntry( SymbolType st) :  sType(st) {
         std::cout << "[DEBUG] SymbolEntry: Created basic entry of type " << debugTypeStr(st) << std::endl;
@@ -90,10 +84,10 @@ struct SymbolEntry {
 
     // ARRAY TYPE 
     // needs sympol type + arrays vector
-    SymbolEntry(SymbolType st, std::vector<int> c) :  sType(st) {  
-        ArrayDims = c; 
-        std::cout << "[DEBUG] SymbolEntry: Created VOID/Complex entry with " << c.size() << " params." << std::endl;
+    SymbolEntry(SymbolType st, int d) :  sType(st), dims(d) {  
+        std::cout << "[DEBUG] SymbolEntry: Created VOID/Complex entry with " << d << " params." << std::endl;
     }
+    int getDims() { return dims;}
 
 };
 
