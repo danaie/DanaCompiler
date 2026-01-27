@@ -11,7 +11,7 @@
 
 
 
-enum SymbolType {
+enum BSymbolType {
     TYPE_INT,
     TYPE_BYTE,
     TYPE_BOOL,
@@ -23,19 +23,37 @@ enum SymbolType {
     TYPE_UNDEFINED
 };
 
+struct SymbolType {
+    BSymbolType st;
+    int dim;
+    SymbolType() {}
+    SymbolType(BSymbolType type, int d=0) : st(type), dim(d) {}
+};
+
+inline bool operator==(SymbolType left, SymbolType right) {
+    return (left.st == right.st && left.dim == right.dim);
+}
+inline bool operator!=(SymbolType left, SymbolType right) {
+    return (left.st != right.st || left.dim != right.dim);
+}
+
+
 inline std::string debugTypeStr(SymbolType t) {
-    switch(t) {
-        case TYPE_INT: return "INT";
-        case TYPE_BYTE: return "BYTE";
-        case TYPE_BOOL: return "BOOL";
-        case TYPE_INT_ARRAY: return "INT_ARRAY";
-        case TYPE_BYTE_ARRAY: return "BYTE_ARRAY";
-        case TYPE_VOID: return "VOID";
-        case TYPE_LOOP: return "LOOP";
-        case TYPE_FUNC: return "FUNC";
-        case TYPE_UNDEFINED: return "UNDEFINED";
-        default: return "UNKNOWN";
+    std::string ret;
+    switch(t.st) {
+        case TYPE_INT: ret = "INT";
+        case TYPE_BYTE: ret = "BYTE";
+        case TYPE_BOOL: ret = "BOOL";
+        case TYPE_INT_ARRAY: ret = "INT_ARRAY";
+        case TYPE_BYTE_ARRAY: ret = "BYTE_ARRAY";
+        case TYPE_VOID: ret = "VOID";
+        case TYPE_LOOP: ret = "LOOP";
+        case TYPE_FUNC: ret = "FUNC";
+        case TYPE_UNDEFINED: ret = "UNDEFINED";
+        default: ret = "UNKNOWN";
     }
+    ret = ret + " with " + std::to_string(t.dim) + " dimentions";
+    return ret;
 }
 
 inline std::string printVector(std::vector<SymbolType> v) {
@@ -50,33 +68,12 @@ inline std::string printVector(std::vector<SymbolType> v) {
     return ret;
 }
 
-// inline const char* debugScopeStr(ScopeType t) {
-//     switch(t) {
-//         case SCOPE_LOOP: return "LOOP";
-//         case SCOPE_FUNCTION: return "FUNCTION";
-//         case SCOPE_BLOCK: return "BLOCK";
-//         default: return "UNKNOWN";
-//     }
-// }
-
 struct SymbolEntry {
-    SymbolType sType; //, retType;
-    // std::vector<SymbolType> paramTypes;
-
-    // holds array dims
-    // int N[][20][50] -> Symbol type = TYPE_INT, arrayDims = [-1, 20, 50]
-    // std::vector<int> ArrayDims;
-    int dims = 0;
-    
-    SymbolEntry() {
-        // std::cout << "[DEBUG] SymbolEntry: Default Constructor called." << std::endl;
+    SymbolType sType; 
+    SymbolEntry() {}
+    SymbolEntry(SymbolType st) :  sType(st) {  
+        std::cout << "[DEBUG] SymbolEntry: Created entry of type " << debugTypeStr(st);
     }
-    SymbolEntry(SymbolType st, int d = 0) :  sType(st), dims(d) {  
-        std::cout << "[DEBUG] SymbolEntry: Created entry of type " << debugTypeStr(st) ;
-        (d == 0) ? std::cout << std::endl : std::cout << " with " << d << " dimentions" << std::endl;
-    }
-    int getDims() { return dims;}
-
 };
 
 class Scope {
@@ -85,20 +82,20 @@ public:
     std::cout << "[DEBUG] Scope: Constructor called for type " << std::endl;
     }
     void initSTL() {
-        locals["writeInteger"] = TYPE_FUNC;  
-        locals["writeByte"] = TYPE_FUNC;  
-        locals["writeChar"] = TYPE_FUNC; 
-        locals["writeString"] = TYPE_FUNC; 
-        locals["readInteger"] = TYPE_FUNC;  
-        locals["readByte"] = TYPE_FUNC;  
-        locals["readChar"] = TYPE_FUNC;  
-        locals["readString"] = TYPE_FUNC;
-        locals["extend"] = TYPE_FUNC; 
-        locals["shrink"] = TYPE_FUNC;  
-        locals["strlen"] = TYPE_FUNC; 
-        locals["strcmp"] = TYPE_FUNC;  
-        locals["strcpy"] = TYPE_FUNC;  
-        locals["strcat"] = TYPE_FUNC;  
+        locals["writeInteger"] = SymbolType(TYPE_FUNC);  
+        locals["writeByte"] = SymbolType(TYPE_FUNC);  
+        locals["writeChar"] = SymbolType(TYPE_FUNC); 
+        locals["writeString"] = SymbolType(TYPE_FUNC); 
+        locals["readInteger"] = SymbolType(TYPE_FUNC);  
+        locals["readByte"] = SymbolType(TYPE_FUNC);  
+        locals["readChar"] = SymbolType(TYPE_FUNC);  
+        locals["readString"] = SymbolType(TYPE_FUNC);
+        locals["extend"] = SymbolType(TYPE_FUNC); 
+        locals["shrink"] = SymbolType(TYPE_FUNC);  
+        locals["strlen"] = SymbolType(TYPE_FUNC); 
+        locals["strcmp"] = SymbolType(TYPE_FUNC);  
+        locals["strcpy"] = SymbolType(TYPE_FUNC);  
+        locals["strcat"] = SymbolType(TYPE_FUNC);  
     }
     SymbolEntry * lookup(std::string var) {
         std::cout << "[DEBUG] Scope: Looking up '" << var << "' in current scope... ";
@@ -120,16 +117,8 @@ public:
         locals[var] = se;
         std::cout << "Success." << std::endl;
     }
-    // SymbolType getRetType() {
-    //     return retType;
-    // }
-    // void setRetType(SymbolType st) {
-    //     std::cout << "[DEBUG] Scope: Setting return type to " << debugTypeStr(st) << std::endl;
-    //     retType = st;
-    // }
 private:
     std::map<std::string, SymbolEntry> locals;
-    // SymbolType retType = TYPE_VOID;
 };
 
 class OpenLoops {
@@ -164,21 +153,20 @@ struct Func {
 class OpenFuncs {
 public:
     OpenFuncs() {
-        funcs["writeInteger"] = Func(TYPE_VOID,{TYPE_INT});
-        funcs["writeByte"] = Func(TYPE_VOID, {TYPE_BYTE});
-        funcs["writeChar"] = Func(TYPE_VOID, {TYPE_BYTE});
-        funcs["writeString"] = Func(TYPE_VOID, {TYPE_BYTE_ARRAY});
-        funcs["readInteger"] = Func(TYPE_INT);
-        funcs["readByte"] = Func(TYPE_INT);
-        funcs["readChar"] = Func(TYPE_BYTE);
-        funcs["readString"] = Func(TYPE_VOID, {TYPE_INT,TYPE_BYTE_ARRAY});
-        funcs["extend"] = Func(TYPE_INT, {TYPE_BYTE});
-        funcs["shrink"] = Func(TYPE_BYTE, {TYPE_INT});
-        funcs["strlen"] = Func(TYPE_INT, {TYPE_BYTE_ARRAY});
-        funcs["strcmp"] = Func(TYPE_INT, {TYPE_BYTE_ARRAY, TYPE_BYTE_ARRAY});
-        funcs["strcpy"] = Func(TYPE_VOID, {TYPE_BYTE_ARRAY, TYPE_BYTE_ARRAY});
-        funcs["strcat"] = Func(TYPE_VOID, {TYPE_BYTE_ARRAY, TYPE_BYTE_ARRAY});
-
+        funcs["writeInteger"] = Func(SymbolType(TYPE_VOID),{SymbolType(TYPE_INT)});
+        funcs["writeByte"] = Func(SymbolType(TYPE_VOID), {SymbolType(TYPE_BYTE)});
+        funcs["writeChar"] = Func(SymbolType(TYPE_VOID), {SymbolType(TYPE_BYTE)});
+        funcs["writeString"] = Func(SymbolType(TYPE_VOID), {SymbolType(TYPE_BYTE, 1)});
+        funcs["readInteger"] = Func(SymbolType(TYPE_INT));
+        funcs["readByte"] = Func(SymbolType(TYPE_INT));
+        funcs["readChar"] = Func(SymbolType(TYPE_BYTE));
+        funcs["readString"] = Func(SymbolType(TYPE_VOID), {SymbolType(TYPE_INT),SymbolType(TYPE_BYTE, 1)});
+        funcs["extend"] = Func(SymbolType(TYPE_INT), {SymbolType(TYPE_BYTE)});
+        funcs["shrink"] = Func(SymbolType(TYPE_BYTE), {SymbolType(TYPE_INT)});
+        funcs["strlen"] = Func(SymbolType(TYPE_INT), {SymbolType(TYPE_BYTE, 1)});
+        funcs["strcmp"] = Func(SymbolType(TYPE_INT), {SymbolType(TYPE_BYTE, 1), SymbolType(TYPE_BYTE, 1)});
+        funcs["strcpy"] = Func(SymbolType(TYPE_VOID), {SymbolType(TYPE_BYTE, 1), SymbolType(TYPE_BYTE, 1)});
+        funcs["strcat"] = Func(SymbolType(TYPE_VOID), {SymbolType(TYPE_BYTE, 1), SymbolType(TYPE_BYTE, 1)});
     }
     void openFunc(std::string name, SymbolType ret) { 
         funcs[name] = Func(ret);
@@ -191,7 +179,7 @@ public:
     bool closeFunc() {
         std::cout << "[DEBUG] End of func " << last_added.back() << std::endl;
         bool ret = retUsed;
-        if (retType() == TYPE_VOID) ret = true;
+        if (retType().st == TYPE_VOID) ret = true;
         last_added.pop_back();
         retUsed = false;
         return ret;
@@ -231,7 +219,6 @@ public:
             }
         }
         std::cout << "[DEBUG] SymbolTable: '" << var << "' not found anywhere. Raising Error." << std::endl;
-        // yyerror((std::string("Variable ") + var + " not found\n").c_str());
         return nullptr; // var not found
     }
     void insert(std::string var, SymbolEntry se) {
@@ -242,16 +229,6 @@ public:
         std::cout << "[DEBUG] SymbolTable: insert('" << var << "') requested." << std::endl;
         scopes.back().insert(var,se);
     }
-
-    // void insert1ScopeUp (std::string var, SymbolEntry se) {
-    //     if (scopes.size() < 2) {
-    //         std::cout << "[DEBUG] SymbolTable Error: Attempted insert1ScopeUp with not enouhgh open scopes!" << std::endl;
-    //         return;
-    //     }
-    //     std::cout << "[DEBUG] SymbolTable: insert1ScopeUp('" << var << "') requested." << std::endl;
-    //     scopes[scopes.size()-2].insert(var,se);
-    //     // scopes.back().insert(var,se);
-    // }
 
     void openScope() {
         std::cout << "[DEBUG][*OPENSCOPE*] SymbolTable: openScope(). New Depth: " << (scopes.size() + 1) << std::endl;

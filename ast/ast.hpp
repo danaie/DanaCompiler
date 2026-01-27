@@ -14,39 +14,15 @@ inline SymbolType DataTypeToSymbolType (DataType d) {
     switch (d)
     {
     case TYPE_int:
-        return TYPE_INT; break;
+        return SymbolType(TYPE_INT); break;
     case TYPE_byte:
-        return TYPE_BYTE; break;
+        return SymbolType(TYPE_BYTE); break;
     case TYPE_bool:
-        return TYPE_BOOL; break;
+        return SymbolType(TYPE_BOOL); break;
     case TYPE_void: 
-        return TYPE_VOID; break;
+        return SymbolType(TYPE_VOID); break;
     default:
-        return TYPE_UNDEFINED; break;
-    }
-}
-
-inline SymbolType DataTypeToSymbolTypeArray(DataType d) {
-    switch (d)
-    {
-    case TYPE_int:
-        return TYPE_INT_ARRAY; break;
-    case TYPE_byte:
-        return TYPE_BYTE_ARRAY; break;    
-    default:
-        return TYPE_UNDEFINED; break;
-    }
-}
-
-inline SymbolType SymbolTypeToSymbolTypeArray(SymbolType d) {
-    switch (d)
-    {
-    case TYPE_INT:
-        return TYPE_INT_ARRAY; break;
-    case TYPE_BYTE:
-        return TYPE_BYTE_ARRAY; break;    
-    default:
-        return TYPE_UNDEFINED; break;
+        return SymbolType(TYPE_UNDEFINED); break;
     }
 }
 
@@ -90,11 +66,14 @@ public:
   Expr(const Location &l) : AST(l) {}
   void type_check(SymbolType t) {
     sem();
-    if (expr_type != t) {
-        std::string msg = "Type mismatch expected " + debugTypeStr(t) + " and got " + debugTypeStr(expr_type) + "\n"; 
+    if (t.dim != expr_type.dim) {
+        std::string msg = "Dimention mismatch. Expected " + std::to_string(expr_type.dim) + " and got " + std::to_string(t.dim) + "\n"; 
+        yyerror(this->loc,msg.c_str());
+    }
+    if (expr_type.st != t.st) {
+        std::string msg = "Type mismatch expected " + debugTypeStr(t.st) + " and got " + debugTypeStr(expr_type.st) + "\n"; 
         yyerror(this->loc,msg.c_str()); 
     }
-
   }
   SymbolType getType() {
     return expr_type;
@@ -113,15 +92,11 @@ public:
 class LValue: public Expr {
 public:
     LValue(const Location &l,std::string* s, bool b=false) :Expr(l), var(*s), isString(b) {
-        if (b) {
-            // dimSizes.push_back(s->size());
-            arrayDim = 1;
-        }
-        else 
-            arrayDim = 0;
+        arrayDim = b ? 1 : 0;
     }
     int getDim() { return arrayDim; }
     const std::string getName() const { return var; }
+    // APPEND IN PARSER
     void addDim(Expr *s) {
         dimSizes.push_back(s);
         arrayDim ++;
@@ -137,108 +112,54 @@ public:
 }
 
     virtual void sem() override {
-        std::cout << "sem id: " << var << std::endl;
+        std::cout << "sem lvalue: " << var << std::endl;
         if (isString) {
-            expr_type = TYPE_BYTE_ARRAY; 
+            expr_type.st = TYPE_BYTE;
+            expr_type.dim = 1;
         } 
         else {
             SymbolEntry *e = st.lookup(var);
             if (!e) yyerror(this->loc,(std::string("Variable ") + var + " not found\n").c_str());
-            if (arrayDim != e->getDims()) {
-                std::string msg = "Array Dimention missmatch. Expected " + std::to_string(e->getDims()) + " dimentions and got " + std::to_string(arrayDim);
+            if (arrayDim != e->sType.dim) {
+                std::string msg = "Array Dimention missmatch. Expected " + std::to_string(e->sType.dim) + " dimentions and got " + std::to_string(arrayDim);
                 yyerror(this->loc, msg.c_str());
             }
-            SymbolType baseType = e->sType;
-            expr_type = (arrayDim == 0) ? baseType : SymbolTypeToSymbolTypeArray(baseType);
+            expr_type = e->sType;
         }
     }
 private: 
-    int arrayDim;
+    int arrayDim; // SIZE OF dimSizes
     std::string var;
-    std::vector<Expr*> dimSizes;
+    std::vector<Expr*> dimSizes; // ΜΕΓΕΘΟΣ ΚΑΘΕ DIMENTION TOY ΠΙΝΑΚΑ
     bool isString;
 };
 
-// class Id : public LValue {
-// public:
-//     Id(const Location& l, std::string* s) : LValue(l) {
-//         var = *s;
-//         setName(*s);
-//         //std::cout << "Id run" << var << std::endl;
-//     }
-//     ~Id() { /* delete &var; */ }
-//     virtual void print(std::ostream &out) const override {
-//         out << "Id(" << var << ")";
-//     }
-//     const std::string getName() const { return var; }
-//     virtual void sem() override {
-//         std::cout << "sem id: " << var << std::endl; 
-//         SymbolEntry *e = st.lookup(var);
-//         if (!e) yyerror(this->loc,(std::string("Variable ") + var + " not found\n").c_str());
-//         baseType = e->sType;
-//         arrayDim = e->getDims();
-
-//         expr_type = (arrayDim == 0) ? baseType : ((baseType == TYPE_INT) ? TYPE_INT_ARRAY : TYPE_BYTE_ARRAY);
-//         // expr_type = e->sType;
-//     }
-// private:
-//     std::string var;
-// };
-
-// class Array: public LValue {
-// public:
-//     Array(const Location& l, LValue *lv, Expr *e) : LValue(l), lv(lv), expr(e) {
-//         //std::cout << "Array run" << std::endl;
-
-//     }
-//     ~Array() { delete lv; delete expr; }
-//     virtual void print(std::ostream &out) const override {
-//         out << "Array(";
-//         lv->print(out);
-//         out << ", ";
-//         expr->print(out);
-//         out << ")";
-//     }
-
-//     virtual void sem() override {
-//         std::cout << "sem array" << std::endl;
-
-//         lv->sem();
-
-//         expr->type_check(lv->getType());
-//     }
-// private:
-//     LValue *lv;
-//     Expr *expr;
-// };
-
-// class Const_string: public LValue {
-// public:
-//     Const_string(const Location& l, std::string *s) : LValue(l) {
-//         // if (s == nullptr) {
-//         // std::cerr << "Error: Attempted to create String literal with null string!" << std::endl;
-//         // return;
-//         // }
-//         //std::cout << "Const_string run" << std::endl;
-//         str = *s;
-//     }
-//     virtual void print(std::ostream &out) const override {
-//         out << "Const_string(" << str << ")";
-//     }
-//     virtual void sem() override { 
-//         std::cout << "sem const string: " << str << std::endl;
-//         baseType = TYPE_BYTE;
-//         arrayDim = 1;
-//         expr_type = TYPE_BYTE_ARRAY; 
-//     }
-// private:
-//     std::string str;
-// };
+class LValueCall : public Expr {
+public:
+    LValueCall(const Location& l, LValue *la, Expr *e) : Expr(l), lv(la), exp(e) {}
+    virtual void print(std::ostream &out) const override {
+        out << "LValue call" << std::endl;
+    }
+    virtual void sem () override {
+        std::string lv_name = lv->getName();
+        std::cout << "sem on LValue call of: " << lv_name << std::endl;
+        SymbolEntry *se = st.lookup(lv_name);
+        if (!se) {
+            yyerror(this->loc, ("Undeclared variable " + lv_name + "\n").c_str());
+        }
+        // lv must be array type
+        if (se->sType != TYPE_INT_ARRAY || se->sType != TYPE_BYTE_ARRAY) {
+            yyerror(this->loc, ("Expected array type and got " + debugTypeStr(se->sType) + "\n").c_str());
+        }
+    }
+private:
+    LValue *lv;
+    Expr *exp;
+};
 
 class Const_int: public Expr {
 public:
     Const_int(const Location& l, short int n): Expr(l), num(n) {
-        //std::cout << "Const_int run" << std::endl;
     }
     ~Const_int() {}
     virtual void print(std::ostream &out) const override {
@@ -246,13 +167,12 @@ public:
     }
     virtual void sem() override {
         std::cout << "sem const_int: " << num << std::endl; 
-        expr_type = TYPE_INT; 
+        expr_type.st = TYPE_INT; 
+        expr_type.dim = 0; 
     }
-
 private:
     short int num;
 };
-
 
 class IdList : public AST {
 public:
@@ -307,12 +227,12 @@ public:
         }
         out << ")";
     }
-    int getDims() { return nums.size(); }
+    int getDims() { 
+        return nums.size(); }
     virtual void sem() override {
         std::cout << "sem ConstIntPlus " << std::endl; 
-
         for (size_t i = 0; i < nums.size(); ++i) {
-            nums[i].type_check(TYPE_INT);
+            nums[i].type_check(SymbolType(TYPE_INT, 0));
         }
     }
 private:
@@ -345,32 +265,23 @@ public:
         }
         out << ")";
     }
-    // μαλλον κατι εξτρα για τους πινακες?????
-    // ⟨type⟩::= ⟨data-type⟩ (“[” ⟨int-const⟩ “]”)∗
 
     virtual void sem() override {
         std::cout << "sem type: " << type << std::endl;
-        if (numDims == 0)
-            stypeoftheType = DataTypeToSymbolType(type);
-        else {
-            stypeoftheType = DataTypeToSymbolTypeArray(type);
-        }    
+        stypeoftheType = DataTypeToSymbolType(type);
+        stypeoftheType.dim = numDims;
     }
-
     SymbolType getType() {
         return stypeoftheType;
     }
-
 private:
     //THIS IS TYPE ⟨type⟩ ::= ⟨data-type⟩ (“[” ⟨int-const⟩ “]”)∗
     DataType type; // DATA TYPE IS data-type -> TYPE_INT OR TYPE_BYTE
     ConstIntPlus *nums; 
     int numDims;
-    SymbolType stypeoftheType;   // ΑΝ ΤΟ ΝUMS ΔΕΝ ΕΙΝΑΙ NULLPOINTER ΑΥΤΟ ΓΙΝΕΤΑΙ ΟΤΙ ΤΟ DATATYPE ΣΕ ARRAY
+    SymbolType stypeoftheType;
 };
 
-/* SEM ????????????? */
-/* ARRAYS? */
 class FParType: public AST {
 public:
     FParType(const Location& l, DataType d, bool f, ConstIntPlus *c=nullptr): AST(l), data_type(d), isRef(f), dim(c) {
@@ -400,12 +311,9 @@ public:
     }
     virtual void sem() override {
         std::cout << "sem fParType" << std::endl;
-        if (numDims == 0)
-            stypeofFParType = DataTypeToSymbolType(data_type);
-        else {
-            stypeofFParType = DataTypeToSymbolTypeArray(data_type);
-        }    
-        
+        stypeofFParType = DataTypeToSymbolType(data_type);
+        stypeofFParType.dim = numDims;
+
     } 
     SymbolType getType() { return stypeofFParType; }
     int getDim() { return numDims; }
@@ -418,7 +326,6 @@ private:
     SymbolType stypeofFParType;
 };
 
-// check SCOPES HERE
 class FParDef : public AST {
 public:
     FParDef(const Location& l, IdList *i, FParType *f = nullptr) : AST(l), id_list(i), fpar_type(f) {
@@ -443,18 +350,16 @@ public:
             // inserts var name and type to st for implementation of function
             // insert (x, int), insert(y, int), insert(z, int)
             SymbolType stype;
-            int dim = 0;
             if (fpar_type) {
                 fpar_type->sem();
                 stype = fpar_type->getType();
-                dim = fpar_type->getDim();
             }
             else 
                 stype = TYPE_UNDEFINED;
             // keeps var type for calling function
             // (int, int, int)
             std::cout << "st.insert in fpardef getListTypeOfParam: " << id->getName() << std::endl;
-            st.insert(id->getName(),SymbolEntry(stype,dim));
+            st.insert(id->getName(), SymbolEntry(stype));
             ret.push_back(stype);           
         } 
         return ret;
@@ -533,7 +438,7 @@ public:
     virtual void sem() override {
         std::cout << "sem header " << id->getName() << std::endl;
         std::string name = id->getName();
-        st.insert(name,SymbolEntry(TYPE_FUNC));
+        st.insert(name, SymbolEntry(TYPE_FUNC));
         st.openScope();
         SymbolType retType = DataTypeToSymbolType(data_type);
         if (params != nullptr) {
@@ -543,8 +448,6 @@ public:
         } 
         else      
             st.openFunc(name,retType);   
-        
-        // st.insert1ScopeUp(id->getName(),SymbolEntry(TYPE_FUNC,p,retType));
     }
     
     ~Header() { delete id; delete params;}
@@ -580,7 +483,6 @@ public:
 
     virtual void sem() override {
         std::cout << "sem localdefplus " << std::endl;
-
         for (LocalDef *def : def_list) {
             def->sem();
         }
@@ -612,17 +514,12 @@ public:
     }
     virtual void sem() override {
         std::cout << "sem block" << std::endl;
-
-        // propably sta var defs
-        //st.openScope();
         for (Stmt *s : stmt_list) s->sem();
-        //st.closeScope();
     }
 private:
     std::vector<Stmt *> stmt_list;
 };
 
-//OPEN SCOPE HERE
 class FuncDef: public LocalDef {
 public:
     FuncDef(const Location& loc, Header *h, Block *b, LocalDefPlus *l=nullptr) : LocalDef(loc), head(h), local_def(l), block(b) {
@@ -644,13 +541,8 @@ public:
 
     virtual void sem() override {
         std::cout << "sem funcdef" << std::endl;
-
-        // we have driver def
-        //st.openScope(SCOPE_FUNCTION);
         head->sem();
         if (local_def != nullptr)
-            // we have driver var
-            //st.openScope();
             local_def->sem();
         block->sem();
         st.closeScope();
@@ -686,12 +578,10 @@ private:
     Header *head;
 };
 
-/* SCOPES OPEN BEFORE LOCAL DEFS*/
 class VarDef: public LocalDef {
 public:
     VarDef(const Location& l, IdList *i, Type *t) : LocalDef(l), ids(i), type(t) {
         //std::cout << "VarDef run" << std::endl;
-
     }
     ~VarDef() { delete ids; delete type; }
     virtual void print(std::ostream &out) const override {
@@ -704,8 +594,6 @@ public:
     virtual void sem() override {
         std::cout << "sem var def: " << std::endl;
         type->sem();
-        std::cout << "type found:" << type->getType() << std::endl;
-        //st.openScope();
         for (LValue* i : *ids) {
             st.insert(i->getName(), SymbolEntry(type->getType()));
         }
@@ -741,7 +629,6 @@ private:
     Expr *expr;
 };
 
-
 class Elif: public AST {
 public:
     Elif(const Location& l ) : AST(l), elif_list() {
@@ -769,15 +656,8 @@ public:
     virtual void sem() override {
         std::cout << "sem elif" << std::endl;
         for (auto elif : elif_list) {
-            //expr
             elif.first->type_check(TYPE_BOOL);
-            // open scope inside driver elif
-            // st.openScope();
-            //stmt
             elif.second->sem();
-            // st.closeScope();
-
-            
         }
     }
 private:
@@ -788,7 +668,6 @@ class If: public Stmt {
 public:
     If(const Location& l, Expr *c, Stmt *stmt1, Elif *stmt2 = nullptr, Stmt *stmt3= nullptr) : Stmt(l), cond(c), stmt_if(stmt1), stmt_else(stmt3), stmt_elif(stmt2) {
         //std::cout << "If run" << std::endl;
-
     }
     ~If() { delete cond; delete stmt_if; delete stmt_elif; delete stmt_else; }
     virtual void print(std::ostream &out) const override {
@@ -809,19 +688,11 @@ public:
     virtual void sem() override {
         std::cout << "sem if" << std::endl;
         cond->type_check(TYPE_BOOL);
-        // OPEN SCOPE DRIVER IF
-        // st.openScope();
         stmt_if->sem();
-        // st.closeScope();
         if (stmt_elif != nullptr) stmt_elif->sem();
         if (stmt_else != nullptr) {
-            // OPEN SCOPE DRIVER ELSE
-            // st.openScope();
             stmt_else->sem();
-            // st.closeScope();
-
         }
-
     }
 private:
     Expr *cond;
@@ -832,7 +703,6 @@ private:
 class Loop: public Stmt {
 public:
     Loop(const Location& l, Stmt *s, LValue* v = nullptr) : Stmt(l), stmt(s), id(v) {
-
         //std::cout << "Loop run" << std::endl;
        }
     ~Loop() { delete stmt; }
@@ -846,8 +716,6 @@ public:
     }
     virtual void sem() override {
         std::cout << "sem loop" << std::endl;
-        // OPEN SCOPE DRIVER LOOP
-        // st.openScope(SCOPE_LOOP);
         st.openLoop(id ? id->getName() : "" );
         stmt->sem();
         st.closeLoop();
@@ -944,18 +812,17 @@ public:
         if (expr != nullptr) {
             // πρεπει να χei το type της συναρτησης που την καλεσε
             // To scope θα κλεινει με το τελος του block.
-            if (s == TYPE_UNDEFINED) yyerror(this->loc,"Return outside of function");
+            if (s.st == TYPE_UNDEFINED) yyerror(this->loc,"Return outside of function");
             expr->type_check(s);
         }
         else 
-            if (s != TYPE_VOID) 
+            if (s.st != TYPE_VOID) 
                 yyerror(this->loc,"Non-void function must return a value");
     }
 private:
     Expr *expr;
 };
 
-// stuck here
 class CommaExpr: public Expr {
 public:
     CommaExpr(const Location& l, Expr *e) : Expr(l), v() { v.push_back(e); 
@@ -990,7 +857,6 @@ private:
     std::vector<Expr*> v;
 };
 
-
 class Const_char: public Expr {
 public:
     Const_char(const Location& l, unsigned char c): Expr(l), ch(c) {
@@ -1022,6 +888,8 @@ private:
     bool b;
 };
 
+
+// FIX THISSSSSSSSSSSSSSSSSSSSSSSS (SEM)
 class BinOp: public Expr {
 public:
     BinOp(const Location& loc, Expr *l, char o[2], Expr *r) : Expr(loc), left(l), right(r) {
@@ -1044,7 +912,7 @@ public:
         }
 
         if (op[0] == '&' || op[0] == '|') 
-            if (lType == TYPE_INT)
+            if (lType.st == TYPE_INT)
                 yyerror(this->loc,"expected byte on logical op");
 
         if (op[1] == '\0') 
@@ -1073,6 +941,7 @@ private:
     char op[2];
 };
 
+// FIX THISSSSSSSSSSSSSSSSSSSSSSSS (SEM)
 class UnOp: public Expr {
 public:
     UnOp(const Location& l, char o[2], Expr *e) : Expr(l), expr(e){
@@ -1144,10 +1013,8 @@ private:
     CommaExpr *expr;
 };
 
-
 class FunCall: public Expr {
 public:    
-    //FunCall(char* s, CommaExpr *e) : id(s), expr(e)  {}
     FunCall(const Location& l, LValue* i, CommaExpr *e = nullptr) : Expr(l), id(i), expr(e) {
         //std::cout << "FunCall run" << std::endl;
     }
@@ -1161,7 +1028,6 @@ public:
         out << ")";
     }
     ~FunCall() { delete expr; }
-    // Do i need to do something for ret type?????(propably is done)
     virtual void sem() override {
         std::cout << "sem func call: " << id->getName() << std::endl;
         std::string name = id->getName();
