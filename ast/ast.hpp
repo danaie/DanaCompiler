@@ -90,8 +90,11 @@ public:
   Expr(const Location &l) : AST(l) {}
   void type_check(SymbolType t) {
     sem();
-    if (expr_type != t) 
-      yyerror(this->loc,"type mismatch"); 
+    if (expr_type != t) {
+        std::string msg = "Type mismatch expected " + debugTypeStr(t) + " and got " + debugTypeStr(expr_type) + "\n"; 
+        yyerror(this->loc,msg.c_str()); 
+    }
+
   }
   SymbolType getType() {
     return expr_type;
@@ -652,7 +655,7 @@ public:
         block->sem();
         st.closeScope();
         if (!st.closeFunc()) 
-            yyerror(this->loc, "Control reaches end of non-void function");
+            yyerror(this->loc, "Control reaches end of non-void function ");
 
     }
 private:
@@ -1034,8 +1037,11 @@ public:
         SymbolType lType = left->getType();
         SymbolType rType = right->getType();
 
-        if (lType != rType) 
-            yyerror(this->loc,"type mismatch in binary operation");
+        if (lType != rType) {
+            std::string msg = "Type mismatch in binary operation Left has type " + debugTypeStr(lType) +
+                " while Right has type " + debugTypeStr(rType); 
+            yyerror(this->loc,msg.c_str());
+        }
 
         if (op[0] == '&' || op[0] == '|') 
             if (lType == TYPE_INT)

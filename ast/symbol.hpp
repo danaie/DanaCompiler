@@ -23,7 +23,7 @@ enum SymbolType {
     TYPE_UNDEFINED
 };
 
-inline const char* debugTypeStr(SymbolType t) {
+inline std::string debugTypeStr(SymbolType t) {
     switch(t) {
         case TYPE_INT: return "INT";
         case TYPE_BYTE: return "BYTE";
