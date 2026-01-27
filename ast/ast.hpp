@@ -92,6 +92,7 @@ public:
 class LValue: public Expr {
 public:
     LValue(const Location &l) : Expr(l) {}
+    // LValue(const Location &l, LValue  v) : Expr(l), var(v.getName()) , isString(false) {}
     LValue(const Location &l,std::string* s, bool b=false) :Expr(l), var(*s), isString(b) {
         arrayDim = b ? 1 : 0;
     }
@@ -129,26 +130,27 @@ public:
             expr_type = e->sType;
         }
     }
-private: 
+protected: 
     int arrayDim; // SIZE OF dimSizes
     std::string var;
     std::vector<Expr*> dimSizes; // ΜΕΓΕΘΟΣ ΚΑΘΕ DIMENTION TOY ΠΙΝΑΚΑ
     bool isString;
 };
 
-class LValueCall : public LValue {
+class LValueArray : public LValue {
 public:
-    LValueCall(const Location& l, LValue *la, Expr *e) : LValue(l), lv(la), expr(e) {
+    LValueArray(const Location& l, LValue *la, Expr *e) : LValue(l), lv(la), size(e) {
+        // la->addDim(e);
     }
     virtual void print(std::ostream &out) const override {
-        out << "LValue call" << std::endl;
+        out << "LValue Array" << std::endl;
     }
     virtual void sem () override {
-        std::string lv_name = lv->getName();
-        std::cout << "sem on LValue call of: " << lv_name << std::endl;
-        SymbolEntry *se = st.lookup(lv_name);
+        size->type_check(TYPE_INT);
+        std::cout << "sem on LValue call of: " << var << std::endl;
+        SymbolEntry *se = st.lookup(var);
         if (!se) {
-            yyerror(this->loc, ("Undeclared variable " + lv_name + "\n").c_str());
+            yyerror(this->loc, ("Undeclared variable " + var + "\n").c_str());
         }
         // lv must be array type
         if (se->sType.dim == 0) {
@@ -157,12 +159,13 @@ public:
         lv->sem();
         SymbolType newlv = lv->getType();
         newlv.dim --;
-        expr->type_check(newlv);
+        expr_type = newlv;
     }
 private:
     LValue *lv;
-    Expr *expr;
+    Expr *size;
 };
+
 
 class Const_int: public Expr {
 public:
