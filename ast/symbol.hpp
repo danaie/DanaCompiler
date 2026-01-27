@@ -41,16 +41,16 @@ inline bool operator!=(SymbolType left, SymbolType right) {
 inline std::string debugTypeStr(SymbolType t) {
     std::string ret;
     switch(t.st) {
-        case TYPE_INT: ret = "INT";
-        case TYPE_BYTE: ret = "BYTE";
-        case TYPE_BOOL: ret = "BOOL";
-        case TYPE_INT_ARRAY: ret = "INT_ARRAY";
-        case TYPE_BYTE_ARRAY: ret = "BYTE_ARRAY";
-        case TYPE_VOID: ret = "VOID";
-        case TYPE_LOOP: ret = "LOOP";
-        case TYPE_FUNC: ret = "FUNC";
-        case TYPE_UNDEFINED: ret = "UNDEFINED";
-        default: ret = "UNKNOWN";
+        case TYPE_INT: ret = "INT"; break;
+        case TYPE_BYTE: ret = "BYTE"; break;
+        case TYPE_BOOL: ret = "BOOL"; break;
+        case TYPE_INT_ARRAY: ret = "INT_ARRAY"; break;
+        case TYPE_BYTE_ARRAY: ret = "BYTE_ARRAY"; break;
+        case TYPE_VOID: ret = "VOID"; break;
+        case TYPE_LOOP: ret = "LOOP"; break;
+        case TYPE_FUNC: ret = "FUNC"; break;
+        default : ret = "UNDEFINED";
+        // default: ret = "UNKNOWN";
     }
     ret = ret + " with " + std::to_string(t.dim) + " dimentions";
     return ret;
@@ -72,7 +72,7 @@ struct SymbolEntry {
     SymbolType sType; 
     SymbolEntry() {}
     SymbolEntry(SymbolType st) :  sType(st) {  
-        std::cout << "[DEBUG] SymbolEntry: Created entry of type " << debugTypeStr(st);
+        std::cout << "[DEBUG] SymbolEntry: Created entry of type " << debugTypeStr(st) << std::endl;
     }
 };
 

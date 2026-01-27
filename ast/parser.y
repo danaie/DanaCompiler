@@ -259,7 +259,7 @@ func_call:
 l_value:
     T_id    { $$ = new LValue(@1, $1); }
 |   T_string_literal    { $$ = new LValue(@$,$1,true); }
-|   l_value '[' expr ']'    { $1->addDim($3); }
+|   l_value '[' expr ']'    { $1->addDim($3); $$ = new LValueCall(@$,$1,$3); }
 ;
 
 expr:

@@ -67,7 +67,7 @@ public:
   void type_check(SymbolType t) {
     sem();
     if (t.dim != expr_type.dim) {
-        std::string msg = "Dimention mismatch. Expected " + std::to_string(expr_type.dim) + " and got " + std::to_string(t.dim) + "\n"; 
+        std::string msg = "Dimention mismatch. Expected " + std::to_string(t.dim) + " and got " + std::to_string(expr_type.dim) + "\n"; 
         yyerror(this->loc,msg.c_str());
     }
     if (expr_type.st != t.st) {
@@ -91,6 +91,7 @@ public:
 
 class LValue: public Expr {
 public:
+    LValue(const Location &l) : Expr(l) {}
     LValue(const Location &l,std::string* s, bool b=false) :Expr(l), var(*s), isString(b) {
         arrayDim = b ? 1 : 0;
     }
@@ -100,6 +101,7 @@ public:
     void addDim(Expr *s) {
         dimSizes.push_back(s);
         arrayDim ++;
+        std::cout << "[ADD DIM] Add Dim called for " << var << " and dims became " << arrayDim << std::endl;
     }
     virtual void print(std::ostream &out) const override {
     out << "LValue(" << var;
@@ -134,9 +136,10 @@ private:
     bool isString;
 };
 
-class LValueCall : public Expr {
+class LValueCall : public LValue {
 public:
-    LValueCall(const Location& l, LValue *la, Expr *e) : Expr(l), lv(la), exp(e) {}
+    LValueCall(const Location& l, LValue *la, Expr *e) : LValue(l), lv(la), expr(e) {
+    }
     virtual void print(std::ostream &out) const override {
         out << "LValue call" << std::endl;
     }
@@ -148,13 +151,17 @@ public:
             yyerror(this->loc, ("Undeclared variable " + lv_name + "\n").c_str());
         }
         // lv must be array type
-        if (se->sType != TYPE_INT_ARRAY || se->sType != TYPE_BYTE_ARRAY) {
+        if (se->sType.dim == 0) {
             yyerror(this->loc, ("Expected array type and got " + debugTypeStr(se->sType) + "\n").c_str());
         }
+        lv->sem();
+        SymbolType newlv = lv->getType();
+        newlv.dim --;
+        expr->type_check(newlv);
     }
 private:
     LValue *lv;
-    Expr *exp;
+    Expr *expr;
 };
 
 class Const_int: public Expr {
