@@ -2,6 +2,7 @@
 #define __AST__HPP__
 
 #include <iostream>
+#include <sstream>
 #include <vector>
 #include <utility>
 #include "symbol.hpp"
@@ -66,13 +67,11 @@ public:
   Expr(const Location &l) : AST(l) {}
   void type_check(SymbolType t) {
     sem();
-    if (t.dim != expr_type.dim) {
-        std::string msg = "Dimention mismatch. Expected " + std::to_string(t.dim) + " and got " + std::to_string(expr_type.dim) + "\n"; 
-        yyerror(this->loc,msg.c_str());
-    }
-    if (expr_type.st != t.st) {
-        std::string msg = "Type mismatch expected " + debugTypeStr(t.st) + " and got " + debugTypeStr(expr_type.st) + "\n"; 
-        yyerror(this->loc,msg.c_str()); 
+    if (expr_type != t) {
+        std::ostringstream oss;
+        oss << "Type mismatch. Expected " << t
+            << " and got " << expr_type << std::endl;
+        yyerror(this->loc, oss.str());
     }
   }
   SymbolType getType() {
@@ -92,28 +91,18 @@ public:
 class LValue: public Expr {
 public:
     LValue(const Location &l) : Expr(l) {}
-    // LValue(const Location &l, LValue  v) : Expr(l), var(v.getName()) , isString(false) {}
-    LValue(const Location &l,std::string* s, bool b=false) :Expr(l), var(*s), isString(b) {
+    LValue(const Location &l, std::string* s, bool b=false) :Expr(l), var(*s), isString(b) {
         arrayDim = b ? 1 : 0;
     }
     int getDim() { return arrayDim; }
     const std::string getName() const { return var; }
-    // APPEND IN PARSER
-    void addDim(Expr *s) {
+     void addDim(Expr *s) {
         dimSizes.push_back(s);
         arrayDim ++;
-        std::cout << "[ADD DIM] Add Dim called for " << var << " and dims became " << arrayDim << std::endl;
     }
     virtual void print(std::ostream &out) const override {
-    out << "LValue(" << var;
-    for (auto d : dimSizes) {
-        out << "[";
-        d->print(out);
-        out << "]";
+        out << "LValue(" << var << ")";
     }
-    out << ")";
-}
-
     virtual void sem() override {
         std::cout << "sem lvalue: " << var << std::endl;
         if (isString) {
@@ -122,44 +111,41 @@ public:
         } 
         else {
             SymbolEntry *e = st.lookup(var);
-            if (!e) yyerror(this->loc,(std::string("Variable ") + var + " not found\n").c_str());
-            if (arrayDim != e->sType.dim) {
-                std::string msg = "Array Dimention missmatch. Expected " + std::to_string(e->sType.dim) + " dimentions and got " + std::to_string(arrayDim);
-                yyerror(this->loc, msg.c_str());
+            if (!e) {
+                yyerror(this->loc,("Variable " + var + " not found\n").c_str());
             }
             expr_type = e->sType;
         }
     }
+    std::string getName() { return var; }
 protected: 
     int arrayDim; // SIZE OF dimSizes
     std::string var;
-    std::vector<Expr*> dimSizes; // ΜΕΓΕΘΟΣ ΚΑΘΕ DIMENTION TOY ΠΙΝΑΚΑ
     bool isString;
+    std::vector<Expr*> dimSizes; // ΜΕΓΕΘΟΣ ΚΑΘΕ DIMENTION TOY ΠΙΝΑΚΑ
 };
 
-class LValueArray : public LValue {
+
+
+class LValueCall : public LValue {
 public:
-    LValueArray(const Location& l, LValue *la, Expr *e) : LValue(l), lv(la), size(e) {
+    LValueCall(const Location& l, LValue *la, Expr *e) : LValue(l), lv(la), size(e) {
         // la->addDim(e);
     }
     virtual void print(std::ostream &out) const override {
         out << "LValue Array" << std::endl;
     }
     virtual void sem () override {
+        std::string name = lv->getName();
+        std::cout << "sem on LValue call of: " << name << std::endl;
         size->type_check(TYPE_INT);
-        std::cout << "sem on LValue call of: " << var << std::endl;
-        SymbolEntry *se = st.lookup(var);
-        if (!se) {
-            yyerror(this->loc, ("Undeclared variable " + var + "\n").c_str());
+        lv->sem(); 
+        SymbolType t = lv->getType();
+        if (t.dim == 0) {
+            yyerror(this->loc, ("Expected array type\n"));
         }
-        // lv must be array type
-        if (se->sType.dim == 0) {
-            yyerror(this->loc, ("Expected array type and got " + debugTypeStr(se->sType) + "\n").c_str());
-        }
-        lv->sem();
-        SymbolType newlv = lv->getType();
-        newlv.dim --;
-        expr_type = newlv;
+        t.dim --;
+        expr_type = t;
     }
 private:
     LValue *lv;
@@ -557,7 +543,7 @@ public:
         block->sem();
         st.closeScope();
         if (!st.closeFunc()) 
-            yyerror(this->loc, "Control reaches end of non-void function ");
+            yyerror(this->loc, "Control reaches end of non-void function\n");
 
     }
 private:
@@ -631,7 +617,9 @@ public:
     virtual void sem() override {
         std::cout << "sem assign: " << var->getName() << std::endl; 
         SymbolEntry *e = st.lookup(var->getName());
-        if (!e) yyerror(this->loc,(std::string("Variable ") + var->getName() + " not found\n").c_str());
+        if (!e) {
+            yyerror(this->loc,("Variable " + var->getName() + " not found\n"));
+        }
         expr->type_check(e->sType);
     }
 private:
@@ -750,9 +738,9 @@ public:
     virtual void sem() override {
         std::cout << "sem break: " << (id ? id->getName() : "" ) << std::endl; 
         if (!st.isInsideLoop()) 
-            yyerror(this->loc,"break outside of loop");        
+            yyerror(this->loc,"break outside of loop\n");        
         if (! st.lookupLoop((id ? id->getName() : "" ))) 
-            yyerror(this->loc,"invalid name of break");
+            yyerror(this->loc,"invalid name of break\n");
     }
 private:
     LValue *id;
@@ -772,9 +760,9 @@ public:
     }
     virtual void sem() override {
         if (!st.isInsideLoop()) 
-            yyerror(this->loc,"continue outside of loop");
+            yyerror(this->loc,"continue outside of loop\n");
         if (! st.lookupLoop((id ? id->getName() : "" ))) 
-            yyerror(this->loc,"invalid name of continue");
+            yyerror(this->loc,"invalid name of continue\n");
     }
 private:
     LValue *id;
@@ -822,12 +810,12 @@ public:
         if (expr != nullptr) {
             // πρεπει να χei το type της συναρτησης που την καλεσε
             // To scope θα κλεινει με το τελος του block.
-            if (s.st == TYPE_UNDEFINED) yyerror(this->loc,"Return outside of function");
+            if (s.st == TYPE_UNDEFINED) yyerror(this->loc,"Return outside of function\n");
             expr->type_check(s);
         }
         else 
             if (s.st != TYPE_VOID) 
-                yyerror(this->loc,"Non-void function must return a value");
+                yyerror(this->loc,"Non-void function must return a value\n");
     }
 private:
     Expr *expr;
@@ -916,14 +904,18 @@ public:
         SymbolType rType = right->getType();
 
         if (lType != rType) {
-            std::string msg = "Type mismatch in binary operation Left has type " + debugTypeStr(lType) +
-                " while Right has type " + debugTypeStr(rType); 
-            yyerror(this->loc,msg.c_str());
+            // std::string msg = "Type mismatch in binary operation Left has type " + debugTypeStr(lType) +
+            //     " while Right has type " + debugTypeStr(rType); 
+            // yyerror(this->loc,msg.c_str());
+            std::ostringstream oss;
+            oss << "Type mismatch in binary operation Left has type " << lType 
+                << " while Right has type " << rType << std::endl;
+            yyerror(this->loc, oss.str());
         }
 
         if (op[0] == '&' || op[0] == '|') 
             if (lType.st == TYPE_INT)
-                yyerror(this->loc,"expected byte on logical op");
+                yyerror(this->loc,"expected byte on logical op\n");
 
         if (op[1] == '\0') 
             switch (op[0])
@@ -1006,16 +998,20 @@ public:
         std::string name = id->getName();
         SymbolEntry *se = st.lookup(name);
         if (!se) 
-            yyerror(this->loc,("Called undefinded function " + id->getName() + "\n").c_str());
+            yyerror(this->loc,("Called undefinded function " + id->getName() + "\n"));
         if (se->sType != TYPE_FUNC)
-            yyerror(this->loc,("Called object " + id->getName() + " is not a function\n").c_str());
+            yyerror(this->loc,("Called object " + id->getName() + " is not a function\n"));
         std::vector<SymbolType> p;
         if (expr)
             p = expr->getListOfTypes();
         if (!st.paramMatch(name,p)) {
-            std::string error_msg = "Parameter mismatch expected " + printVector(st.getParams(name))
-                    + " and got " + printVector(p) + "\n";
-            yyerror(this->loc,error_msg.c_str());
+            // std::string error_msg = "Parameter mismatch expected " + printVector(st.getParams(name))
+            //         + " and got " + printVector(p) + "\n";
+            // yyerror(this->loc,error_msg.c_str());
+            std::ostringstream oss;
+            oss  << " Parameter mismatch. Expected " << st.getParams(name)
+                << " and got " << p << std::endl;
+            yyerror(this->loc, oss.str());
         }
     }
 private:
@@ -1043,16 +1039,20 @@ public:
         std::string name = id->getName();
         SymbolEntry *se = st.lookup(name);
         if (!se) 
-            yyerror(this->loc,("Called undefinded function " + id->getName() + "\n").c_str());
+            yyerror(this->loc,("Called undefinded function " + id->getName() + "\n"));
         if (se->sType != TYPE_FUNC)
-            yyerror(this->loc,("Called object " + id->getName() + " is not a function\n").c_str());
+            yyerror(this->loc,("Called object " + id->getName() + " is not a function\n"));
         std::vector<SymbolType> p;
         if (expr)
             p = expr->getListOfTypes();
         if (!st.paramMatch(name,p)) {
-            std::string error_msg = "Parameter mismatch expected " + printVector(st.getParams(name))
-                    + " and got " + printVector(p) + "\n";
-            yyerror(this->loc,error_msg.c_str());
+            // std::string error_msg = "Parameter mismatch expected " + printVector(st.getParams(name))
+            //         + " and got " + printVector(p) + "\n";
+            // yyerror(this->loc,error_msg.c_str());
+            std::ostringstream oss;
+            oss << " Parameter mismatch. Expected " << st.getParams(name)
+                << " and got " << p << std::endl;
+            yyerror(this->loc, oss.str());
         }          
     }
 private:

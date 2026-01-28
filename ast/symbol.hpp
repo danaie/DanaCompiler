@@ -37,42 +37,41 @@ inline bool operator!=(SymbolType left, SymbolType right) {
     return (left.st != right.st || left.dim != right.dim);
 }
 
-
-inline std::string debugTypeStr(SymbolType t) {
-    std::string ret;
-    switch(t.st) {
-        case TYPE_INT: ret = "INT"; break;
-        case TYPE_BYTE: ret = "BYTE"; break;
-        case TYPE_BOOL: ret = "BOOL"; break;
-        case TYPE_INT_ARRAY: ret = "INT_ARRAY"; break;
-        case TYPE_BYTE_ARRAY: ret = "BYTE_ARRAY"; break;
-        case TYPE_VOID: ret = "VOID"; break;
-        case TYPE_LOOP: ret = "LOOP"; break;
-        case TYPE_FUNC: ret = "FUNC"; break;
-        default : ret = "UNDEFINED";
-        // default: ret = "UNKNOWN";
-    }
-    ret = ret + " with " + std::to_string(t.dim) + " dimentions";
-    return ret;
+inline std::ostream& operator<<(std::ostream &out, SymbolType t) {
+  switch(t.st) {
+        case TYPE_INT: out << "INT"; break;
+        case TYPE_BYTE: out << "BYTE"; break;
+        case TYPE_BOOL: out << "BOOL"; break;
+        case TYPE_INT_ARRAY: out << "INT_ARRAY"; break;
+        case TYPE_BYTE_ARRAY: out << "BYTE_ARRAY"; break;
+        case TYPE_VOID: out << "VOID"; break;
+        case TYPE_LOOP: out << "LOOP"; break;
+        case TYPE_FUNC: out << "FUNC"; break;
+        default : out << "UNDEFINED"; break;
+  }
+  if (t.dim > 0)  out << " with " << t.dim  << " dimentions" ;
+  return out;
 }
 
-inline std::string printVector(std::vector<SymbolType> v) {
-    std::string ret = "(";
-    if (!v.empty()) {
-        for (auto t : v) {
-            ret = ret + debugTypeStr(t) + ",";
-        }
-        ret.pop_back();
+
+inline std::ostream& operator<<(std::ostream &out, const std::vector<SymbolType>& v) {
+    out << "(";
+    bool first = true;
+    for (const auto& t : v) {
+        if (!first) out << ",";
+        out << t;
+        first = false;
     }
-    ret += ")";
-    return ret;
+    out << ")";
+    return out;
 }
+
 
 struct SymbolEntry {
     SymbolType sType; 
     SymbolEntry() {}
     SymbolEntry(SymbolType st) :  sType(st) {  
-        std::cout << "[DEBUG] SymbolEntry: Created entry of type " << debugTypeStr(st) << std::endl;
+        std::cout << "[DEBUG] SymbolEntry: Created entry of type " << st << std::endl;
     }
 };
 
@@ -107,7 +106,7 @@ public:
         return &(locals[var]);
     }
     void insert(std::string var, SymbolEntry se) {
-        std::cout << "[DEBUG] Scope: Attempting to insert '" << var << "' (Type: " << debugTypeStr(se.sType) << ")... ";
+        std::cout << "[DEBUG] Scope: Attempting to insert '" << var << "' (Type: " << se.sType << ")... ";
         // We assume that a func and a var can not have the same name
         // Also assume no overloaded functions
         if (locals.find(var) != locals.end()) {
@@ -264,12 +263,12 @@ public:
 
     }
     void openFunc(std::string name, SymbolType ret = TYPE_VOID) {
-        std::cout << "[DEBUG][*OpenFunc*] SymbolTable: openFunc(" << name << ") with return type " << debugTypeStr(ret)  << std::endl;
+        std::cout << "[DEBUG][*OpenFunc*] SymbolTable: openFunc(" << name << ") with return type " << ret  << std::endl;
         funcs.openFunc(name,ret);
     }
     void openFunc(std::string name, std::vector<SymbolType> p, SymbolType ret = TYPE_VOID) {
-        std::cout << "[DEBUG][*OpenFunc*] SymbolTable: openFunc(" << name << ") with return type " << debugTypeStr(ret) 
-                << " and parametres " << printVector(p) << std::endl;
+        std::cout << "[DEBUG][*OpenFunc*] SymbolTable: openFunc(" << name << ") with return type " << ret
+                << " and parametres " << p << std::endl;
         funcs.openFunc(name,p,ret);
     }
     bool closeFunc() { return funcs.closeFunc(); }

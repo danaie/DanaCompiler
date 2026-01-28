@@ -4,6 +4,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <string>
+#include <iostream>
+#include <sstream>
 #include "lexer.hpp"
 #include "ast.hpp"
 #include "symbol.hpp"
@@ -259,7 +261,7 @@ func_call:
 l_value:
     T_id    { $$ = new LValue(@1, $1); }
 |   T_string_literal    { $$ = new LValue(@$,$1,true); }
-|   l_value '[' expr ']'    { LValue *lv = new LValue(@1,$1); $$ = new LValueArray(@$,lv,$3); }
+|   l_value '[' expr ']'    { $1->addDim($3); $$ = new LValueCall(@$,$1,$3); }
 ;
 
 expr:
@@ -302,8 +304,8 @@ cond:
     fprintf(stderr, "Syntax error at line %d near '%s': %s\n", lineno, yytext, msg);
     exit(1);
 }*/
-
-/* void yyerror(YYLTYPE *loc, const char *msg) {
+/* 
+void yyerror(YYLTYPE *loc, const char *msg) {
     fprintf(stderr,
             "\nSyntax error at line %d, column %d: %s\n",
             loc->first_line,
@@ -325,11 +327,30 @@ void yyerror(const Location& loc, const char* msg) {
 
 
 
-
 void yyerror(const char *msg) {
     fprintf(stderr,"%s\n",msg);
     exit(1);
 }
+
+void yyerror(const Location& loc, const std::string& msg) {
+    std::cerr << "Error at "
+              << loc.first_line << ":" << loc.first_column
+              << "-"
+              << loc.last_line << ":" << loc.last_column
+              << ": "
+              << msg
+              << std::endl;
+    exit(1);
+}
+
+
+
+void yyerror(const std::string& msg) {
+    std::cerr << msg << std::endl;
+    exit(1);
+}
+
+
 
 
 int main () {
