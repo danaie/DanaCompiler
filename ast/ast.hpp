@@ -136,8 +136,7 @@ public:
         out << "LValue Array" << std::endl;
     }
     virtual void sem () override {
-        std::string name = lv->getName();
-        std::cout << "sem on LValue call of: " << name << std::endl;
+        std::cout << "sem on LValue call of: " << lv->getName() << std::endl;
         size->type_check(TYPE_INT);
         lv->sem(); 
         SymbolType t = lv->getType();
