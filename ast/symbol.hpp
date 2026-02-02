@@ -9,7 +9,11 @@
 #include "location.hpp"
 #include "lexer.hpp"
 
-
+#ifdef DEBUG
+    #define DEBUG_LOG(x) std::cout << "[DEBUG] " << x << std::endl
+#else
+    #define DEBUG_LOG(x)
+#endif
 
 enum BSymbolType {
     TYPE_INT,
@@ -71,14 +75,16 @@ struct SymbolEntry {
     SymbolType sType; 
     SymbolEntry() {}
     SymbolEntry(SymbolType st) :  sType(st) {  
-        std::cout << "[DEBUG] SymbolEntry: Created entry of type " << st << std::endl;
+        //std::cout << "[DEBUG] SymbolEntry: Created entry of type " << st << std::endl;
+        DEBUG_LOG("SymbolEntry: Created entry of type " << st);
     }
 };
 
 class Scope {
 public:
     Scope() {
-    std::cout << "[DEBUG] Scope: Constructor called for type " << std::endl;
+    // std::cout << "[DEBUG] Scope: Constructor called for type " << std::endl;
+    DEBUG_LOG("Scope: Constructor called for type ");
     }
     void initSTL() {
         locals["writeInteger"] = SymbolType(TYPE_FUNC);  
@@ -97,24 +103,30 @@ public:
         locals["strcat"] = SymbolType(TYPE_FUNC);  
     }
     SymbolEntry * lookup(std::string var) {
-        std::cout << "[DEBUG] Scope: Looking up '" << var << "' in current scope... ";
+        // std::cout << "[DEBUG] Scope: Looking up '" << var << "' in current scope... ";
+        DEBUG_LOG("Scope: Looking up '" << var << "' in current scope... ");
         if(locals.find(var) == locals.end()) {
-            std::cout << "Not found." << std::endl;
+            // std::cout << "Not found." << std::endl;
+            DEBUG_LOG("Not found.");
             return nullptr;
         }
-        std::cout << "Found." << std::endl;
+        // std::cout << "Found." << std::endl;
+        DEBUG_LOG("Found.");
         return &(locals[var]);
     }
     void insert(std::string var, SymbolEntry se) {
-        std::cout << "[DEBUG] Scope: Attempting to insert '" << var << "' (Type: " << se.sType << ")... ";
+        // std::cout << "[DEBUG] Scope: Attempting to insert '" << var << "' (Type: " << se.sType << ")... ";
+        DEBUG_LOG("Scope: Attempting to insert '" << var << "' (Type: " << se.sType << ")... ");
         // We assume that a func and a var can not have the same name
         // Also assume no overloaded functions
         if (locals.find(var) != locals.end()) {
-            std::cout << "FAILED. Duplicate variable name." << var << std::endl;
+            // std::cout << "FAILED. Duplicate variable name." << var << std::endl;
+            DEBUG_LOG("FAILED. Duplicate variable name." << var);
             yyerror((std::string("Duplicate variable name") + var + "\n").c_str());
         }
         locals[var] = se;
-        std::cout << "Success." << std::endl;
+        // std::cout << "Success." << std::endl;
+        DEBUG_LOG("Success.");
     }
 private:
     std::map<std::string, SymbolEntry> locals;
@@ -176,7 +188,8 @@ public:
         last_added.push_back(name);
     }
     bool closeFunc() {
-        std::cout << "[DEBUG] End of func " << last_added.back() << std::endl;
+        //std::cout << "[DEBUG] End of func " << last_added.back() << std::endl;
+        DEBUG_LOG("[DEBUG] End of func " << last_added.back());
         bool ret = retUsed;
         if (retType().st == TYPE_VOID) ret = true;
         last_added.pop_back();
@@ -209,28 +222,34 @@ public:
         scopes.push_back(init);
     }
     SymbolEntry * lookup(std::string var) {
-        std::cout << "[DEBUG] SymbolTable: lookup('" << var << "') starting across " << scopes.size() << " scopes." << std::endl;
+        // std::cout << "[DEBUG] SymbolTable: lookup('" << var << "') starting across " << scopes.size() << " scopes." << std::endl;
+        DEBUG_LOG("SymbolTable: lookup('" << var << "') starting across " << scopes.size() << " scopes.");
         for (auto i = scopes.rbegin(); i != scopes.rend(); i++) {
             SymbolEntry *e = i->lookup(var);
             if (e != nullptr) {
-                std::cout << "[DEBUG] SymbolTable: Found '" << var << "'." << std::endl;
+                // std::cout << "[DEBUG] SymbolTable: Found '" << var << "'." << std::endl;
+                DEBUG_LOG("SymbolTable: Found '" << var << "'.");
                 return e;
             }
         }
-        std::cout << "[DEBUG] SymbolTable: '" << var << "' not found anywhere. Raising Error." << std::endl;
+        // std::cout << "[DEBUG] SymbolTable: '" << var << "' not found anywhere. Raising Error." << std::endl;
+        DEBUG_LOG("SymbolTable: '" << var << "' not found anywhere. Raising Error.");
         return nullptr; // var not found
     }
     void insert(std::string var, SymbolEntry se) {
         if (scopes.empty()) {
-            std::cout << "[DEBUG] SymbolTable Error: Attempted insert with no open scopes!" << std::endl;
+            //std::cout << "[DEBUG] SymbolTable Error: Attempted insert with no open scopes!" << std::endl;
+            DEBUG_LOG("SymbolTable Error: Attempted insert with no open scopes!");
             return;
         }
-        std::cout << "[DEBUG] SymbolTable: insert('" << var << "') requested." << std::endl;
+        //std::cout << "[DEBUG] SymbolTable: insert('" << var << "') requested." << std::endl;
+        DEBUG_LOG("SymbolTable: insert('" << var << "') requested.");
         scopes.back().insert(var,se);
     }
 
     void openScope() {
-        std::cout << "[DEBUG][*OPENSCOPE*] SymbolTable: openScope(). New Depth: " << (scopes.size() + 1) << std::endl;
+        // std::cout << "[DEBUG][*OPENSCOPE*] SymbolTable: openScope(). New Depth: " << (scopes.size() + 1) << std::endl;
+        DEBUG_LOG("[*OPENSCOPE*] SymbolTable: openScope(). New Depth: " << (scopes.size() + 1));
         scopes.push_back(Scope());
     }
     void closeScope() {

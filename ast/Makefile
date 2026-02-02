@@ -5,6 +5,9 @@ CXXFLAGS=-Wall -std=c++11
 
 default: dana
 
+debug: CXXFLAGS += -DDEBUG -g
+debug: dana
+
 lexer.cpp: lexer.l
 	flex -s -o lexer.cpp lexer.l
 

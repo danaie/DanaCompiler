@@ -104,7 +104,7 @@ public:
         out << "LValue(" << var << ")";
     }
     virtual void sem() override {
-        std::cout << "sem lvalue: " << var << std::endl;
+        DEBUG_LOG("sem lvalue: " << var);
         if (isString) {
             expr_type.st = TYPE_BYTE;
             expr_type.dim = 1;
@@ -136,7 +136,7 @@ public:
         out << "LValue Array" << std::endl;
     }
     virtual void sem () override {
-        std::cout << "sem on LValue call of: " << lv->getName() << std::endl;
+        DEBUG_LOG("sem on LValue call of: " << lv->getName());
         size->type_check(TYPE_INT);
         lv->sem(); 
         SymbolType t = lv->getType();
@@ -161,7 +161,7 @@ public:
         out << "Const_int(" << num << ")";
     }
     virtual void sem() override {
-        std::cout << "sem const_int: " << num << std::endl; 
+        DEBUG_LOG("sem const_int: " << num);
         expr_type.st = TYPE_INT; 
         expr_type.dim = 0; 
     }
@@ -190,13 +190,9 @@ public:
     }
 
     using iterator = std::vector<LValue*>::iterator;
-
     iterator begin() { return ids.begin(); }
     iterator end() { return ids.end(); }
-
     virtual void sem() override {
-        std::cout << "sem list: " << std::endl; 
-
         for (size_t i = 0; i < ids.size(); ++i) {
             ids[i]->sem();
         }
@@ -225,7 +221,8 @@ public:
     int getDims() { 
         return nums.size(); }
     virtual void sem() override {
-        std::cout << "sem ConstIntPlus " << std::endl; 
+        // std::cout << "sem ConstIntPlus " << std::endl; 
+        DEBUG_LOG("sem ConstIntPlus");
         for (size_t i = 0; i < nums.size(); ++i) {
             nums[i].type_check(SymbolType(TYPE_INT, 0));
         }
@@ -262,7 +259,8 @@ public:
     }
 
     virtual void sem() override {
-        std::cout << "sem type: " << type << std::endl;
+        //std::cout << "sem type: " << type << std::endl;
+        DEBUG_LOG("sem type: " << type);
         stypeoftheType = DataTypeToSymbolType(type);
         stypeoftheType.dim = numDims;
     }
@@ -305,7 +303,8 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        std::cout << "sem fParType" << std::endl;
+        //std::cout << "sem fParType" << std::endl;
+        DEBUG_LOG("sem fParType: ");
         stypeofFParType = DataTypeToSymbolType(data_type);
         stypeofFParType.dim = numDims;
 
@@ -353,7 +352,8 @@ public:
                 stype = TYPE_UNDEFINED;
             // keeps var type for calling function
             // (int, int, int)
-            std::cout << "st.insert in fpardef getListTypeOfParam: " << id->getName() << std::endl;
+            //std::cout << "st.insert in fpardef getListTypeOfParam: " << id->getName() << std::endl;
+            DEBUG_LOG("st.insert in fpardef getListTypeOfParam: " << id->getName());
             st.insert(id->getName(), SymbolEntry(stype));
             ret.push_back(stype);           
         } 
@@ -385,7 +385,8 @@ public:
     // anti gia sem
     // calls getListTypeOfParam for every fpardef -> () + (int, int, int) + (byte) + (int, byte, byte)
     std::vector<SymbolType> getVectorOfParams () {
-        std::cout << "called getVectorOfParams in param section " << std::endl;
+        //std::cout << "called getVectorOfParams in param section " << std::endl;
+        DEBUG_LOG("called getVectorOfParams in param section ");
         std::vector<SymbolType> ret;
         std::vector<SymbolType> i;
         for (auto fpardef : params) {
@@ -431,7 +432,8 @@ public:
     }
 
     virtual void sem() override {
-        std::cout << "sem header " << id->getName() << std::endl;
+        //std::cout << "sem header " << id->getName() << std::endl;
+        DEBUG_LOG("sem header " << id->getName());
         std::string name = id->getName();
         st.insert(name, SymbolEntry(TYPE_FUNC));
         st.openScope();
@@ -477,7 +479,8 @@ public:
     }
 
     virtual void sem() override {
-        std::cout << "sem localdefplus " << std::endl;
+        //std::cout << "sem localdefplus " << std::endl;
+        DEBUG_LOG("sem localdefplus");
         for (LocalDef *def : def_list) {
             def->sem();
         }
@@ -508,7 +511,9 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        std::cout << "sem block" << std::endl;
+        //std::cout << "sem block" << std::endl;
+        DEBUG_LOG("sem block");
+        
         for (Stmt *s : stmt_list) s->sem();
     }
 private:
@@ -535,7 +540,8 @@ public:
     }
 
     virtual void sem() override {
-        std::cout << "sem funcdef" << std::endl;
+        //std::cout << "sem funcdef" << std::endl;
+        DEBUG_LOG("sem funcdef");
         head->sem();
         if (local_def != nullptr)
             local_def->sem();
@@ -565,7 +571,8 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        std::cout << "sem func decl" << std::endl;
+        //std::cout << "sem func decl" << std::endl;
+        DEBUG_LOG("sem func decl");
 
         head->sem();
     }
@@ -587,7 +594,8 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        std::cout << "sem var def: " << std::endl;
+        //std::cout << "sem var def: " << std::endl;
+        DEBUG_LOG("sem var def");
         type->sem();
         for (LValue* i : *ids) {
             st.insert(i->getName(), SymbolEntry(type->getType()));
@@ -614,7 +622,8 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        std::cout << "sem assign: " << var->getName() << std::endl; 
+        //std::cout << "sem assign: " << var->getName() << std::endl; 
+        DEBUG_LOG("sem assign: " << var->getName());
         SymbolEntry *e = st.lookup(var->getName());
         if (!e) {
             yyerror(this->loc,("Variable " + var->getName() + " not found\n"));
@@ -651,7 +660,8 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        std::cout << "sem elif" << std::endl;
+        //std::cout << "sem elif" << std::endl;
+        DEBUG_LOG("sem elif");
         for (auto elif : elif_list) {
             elif.first->type_check(TYPE_BOOL);
             elif.second->sem();
@@ -683,7 +693,8 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        std::cout << "sem if" << std::endl;
+        //std::cout << "sem if" << std::endl;
+        DEBUG_LOG("sem if");
         cond->type_check(TYPE_BOOL);
         stmt_if->sem();
         if (stmt_elif != nullptr) stmt_elif->sem();
@@ -712,7 +723,8 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        std::cout << "sem loop" << std::endl;
+        //std::cout << "sem loop" << std::endl;
+        DEBUG_LOG("sem loop");
         st.openLoop(id ? id->getName() : "" );
         stmt->sem();
         st.closeLoop();
@@ -735,7 +747,8 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        std::cout << "sem break: " << (id ? id->getName() : "" ) << std::endl; 
+        //std::cout << "sem break: " << (id ? id->getName() : "" ) << std::endl; 
+        DEBUG_LOG("sem break: " << (id ? id->getName() : "" ));
         if (!st.isInsideLoop()) 
             yyerror(this->loc,"break outside of loop\n");        
         if (! st.lookupLoop((id ? id->getName() : "" ))) 
@@ -787,7 +800,8 @@ public:
         out << "Exit()";
     }
     virtual void sem() override {
-        std::cout << "sem skip" << std::endl;
+        //std::cout << "sem skip" << std::endl;
+        DEBUG_LOG("sem skip");
     /*CHECK that the function has not return type */
     }
 };
@@ -804,7 +818,8 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        std::cout << "sem return" << std::endl;
+        //std::cout << "sem return" << std::endl;
+        DEBUG_LOG("sem return");
         SymbolType s = st.getCurrentFuncRetType();
         if (expr != nullptr) {
             // πρεπει να χei το type της συναρτησης που την καλεσε
@@ -842,7 +857,8 @@ public:
         out << ")";
     }
     std::vector<SymbolType> getListOfTypes(){
-        std::cout << "getListOfTypes in commaexpr called" << std::endl;
+        //std::cout << "getListOfTypes in commaexpr called" << std::endl;
+        DEBUG_LOG("getListOfTypes in commaexpr called");
         std::vector<SymbolType> ret;
         for (auto expr: v) {
             expr->sem();
@@ -863,7 +879,8 @@ public:
         out << "Const_char(" << ch << ")";
     }
     virtual void sem() override { 
-        std::cout << "sem const char: " << ch << std::endl;
+        //std::cout << "sem const char: " << ch << std::endl;
+        DEBUG_LOG("sem const char: " << ch);
         expr_type = TYPE_BYTE; }
 private:
     unsigned char ch;
@@ -879,7 +896,8 @@ public:
         out << "ConstBool(" << (b ? "true" : "false") << ")";
     }   
     virtual void sem() override { 
-        std::cout << "sem const bool true or false" << std::endl;
+        //std::cout << "sem const bool true or false" << std::endl;
+        DEBUG_LOG("sem const bool true or false");
         expr_type = TYPE_BYTE; }
 private:
     bool b;
@@ -895,7 +913,8 @@ public:
         //std::cout << "BinOp run:" << op <<std::endl;
     }
     virtual void sem() override {
-        std::cout << "sem binop" << std::endl;
+        //std::cout << "sem binop" << std::endl;
+        DEBUG_LOG("sem binop");
         // calls sem from Const_int
         left->sem();
         right->sem();
@@ -957,7 +976,8 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        std::cout << "sem unop" << std::endl;
+        //std::cout << "sem unop" << std::endl;
+        DEBUG_LOG("sem unop");
 
         switch (op[0])
         {
@@ -993,7 +1013,8 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        std::cout << "sem procall: " << id->getName() << std::endl;
+        //std::cout << "sem procall: " << id->getName() << std::endl;
+        DEBUG_LOG("sem procall: " << id->getName());
         std::string name = id->getName();
         SymbolEntry *se = st.lookup(name);
         if (!se) 
@@ -1034,7 +1055,8 @@ public:
     }
     ~FunCall() { delete expr; }
     virtual void sem() override {
-        std::cout << "sem func call: " << id->getName() << std::endl;
+        //std::cout << "sem func call: " << id->getName() << std::endl;
+        DEBUG_LOG("sem func call: " << id->getName());
         std::string name = id->getName();
         SymbolEntry *se = st.lookup(name);
         if (!se) 
