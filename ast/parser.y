@@ -355,6 +355,6 @@ void yyerror(const std::string& msg) {
 
 int main () {
     int result = yyparse();
-    if (result == 0) printf("Success.\n");
+    if (result == 0) printf("Successfull sem.\n");
     return result;
 }

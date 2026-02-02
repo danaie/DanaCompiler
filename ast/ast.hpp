@@ -117,7 +117,7 @@ public:
             expr_type = e->sType;
         }
     }
-    std::string getName() { return var; }
+    virtual std::string getName() { return var; }
 protected: 
     int arrayDim; // SIZE OF dimSizes
     std::string var;
@@ -130,7 +130,6 @@ protected:
 class LValueCall : public LValue {
 public:
     LValueCall(const Location& l, LValue *la, Expr *e) : LValue(l), lv(la), size(e) {
-        // la->addDim(e);
     }
     virtual void print(std::ostream &out) const override {
         out << "LValue Array" << std::endl;
@@ -145,6 +144,9 @@ public:
         }
         t.dim --;
         expr_type = t;
+    }
+    virtual std::string getName() {
+        return lv->getName();
     }
 private:
     LValue *lv;
@@ -435,9 +437,9 @@ public:
         //std::cout << "sem header " << id->getName() << std::endl;
         DEBUG_LOG("sem header " << id->getName());
         std::string name = id->getName();
-        st.insert(name, SymbolEntry(TYPE_FUNC));
-        st.openScope();
         SymbolType retType = DataTypeToSymbolType(data_type);
+        st.insert(name, SymbolEntry(TYPE_FUNC, retType));
+        st.openScope();
         if (params != nullptr) {
             // (int, int, int, byte, byte, ...)
             std::vector<SymbolType> p = params->getVectorOfParams();
@@ -623,12 +625,13 @@ public:
     }
     virtual void sem() override {
         //std::cout << "sem assign: " << var->getName() << std::endl; 
+        var->sem();
         DEBUG_LOG("sem assign: " << var->getName());
-        SymbolEntry *e = st.lookup(var->getName());
-        if (!e) {
-            yyerror(this->loc,("Variable " + var->getName() + " not found\n"));
-        }
-        expr->type_check(e->sType);
+        //SymbolEntry *e = st.lookup(var->getName());
+        // if (!e) {
+        //     yyerror(this->loc,("Variable " + var->getName() + " not found\n"));
+        // }
+        expr->type_check(var->getType());
     }
 private:
     LValue *var;
@@ -1074,7 +1077,8 @@ public:
             oss << " Parameter mismatch. Expected " << st.getParams(name)
                 << " and got " << p << std::endl;
             yyerror(this->loc, oss.str());
-        }          
+        }
+        expr_type = se->retType;         
     }
 private:
     LValue *id;

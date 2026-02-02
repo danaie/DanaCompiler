@@ -18,15 +18,16 @@
 enum BSymbolType {
     TYPE_INT,
     TYPE_BYTE,
-    TYPE_BOOL,
     TYPE_INT_ARRAY,
     TYPE_BYTE_ARRAY,
+    TYPE_BOOL,
     TYPE_VOID,
     TYPE_LOOP,
     TYPE_FUNC,
     TYPE_UNDEFINED
 };
 
+// IF DIM = -1 AND BST = BYTE THEN IT'S BOOL!
 struct SymbolType {
     BSymbolType st;
     int dim;
@@ -41,13 +42,28 @@ inline bool operator!=(SymbolType left, SymbolType right) {
     return (left.st != right.st || left.dim != right.dim);
 }
 
+inline bool checkBYTEisBOOL(SymbolType left, SymbolType right) {
+    if (left.st == TYPE_BYTE && left.dim == -1) {
+        return (right.st == TYPE_BYTE);
+    }
+    if (right.st == TYPE_BYTE && right.dim == -1) {
+        return (left.st == TYPE_BYTE);
+    }
+    return false;
+}
+
 inline std::ostream& operator<<(std::ostream &out, SymbolType t) {
-  switch(t.st) {
+    // if (t.st == TYPE_BYTE && t.dim == -1) {
+    //     out << "BOOL";
+    //     return out;
+    // }
+
+    switch(t.st) {
         case TYPE_INT: out << "INT"; break;
         case TYPE_BYTE: out << "BYTE"; break;
-        case TYPE_BOOL: out << "BOOL"; break;
         case TYPE_INT_ARRAY: out << "INT_ARRAY"; break;
         case TYPE_BYTE_ARRAY: out << "BYTE_ARRAY"; break;
+        case TYPE_BOOL: out << "BOOL"; break;
         case TYPE_VOID: out << "VOID"; break;
         case TYPE_LOOP: out << "LOOP"; break;
         case TYPE_FUNC: out << "FUNC"; break;
@@ -72,9 +88,13 @@ inline std::ostream& operator<<(std::ostream &out, const std::vector<SymbolType>
 
 
 struct SymbolEntry {
-    SymbolType sType; 
+    SymbolType sType, retType=TYPE_VOID; 
     SymbolEntry() {}
     SymbolEntry(SymbolType st) :  sType(st) {  
+        //std::cout << "[DEBUG] SymbolEntry: Created entry of type " << st << std::endl;
+        DEBUG_LOG("SymbolEntry: Created entry of type " << st);
+    }
+    SymbolEntry(SymbolType st, SymbolType ret) :  sType(st), retType(ret) {  
         //std::cout << "[DEBUG] SymbolEntry: Created entry of type " << st << std::endl;
         DEBUG_LOG("SymbolEntry: Created entry of type " << st);
     }
@@ -87,20 +107,20 @@ public:
     DEBUG_LOG("Scope: Constructor called for type ");
     }
     void initSTL() {
-        locals["writeInteger"] = SymbolType(TYPE_FUNC);  
-        locals["writeByte"] = SymbolType(TYPE_FUNC);  
-        locals["writeChar"] = SymbolType(TYPE_FUNC); 
-        locals["writeString"] = SymbolType(TYPE_FUNC); 
-        locals["readInteger"] = SymbolType(TYPE_FUNC);  
-        locals["readByte"] = SymbolType(TYPE_FUNC);  
-        locals["readChar"] = SymbolType(TYPE_FUNC);  
-        locals["readString"] = SymbolType(TYPE_FUNC);
-        locals["extend"] = SymbolType(TYPE_FUNC); 
-        locals["shrink"] = SymbolType(TYPE_FUNC);  
-        locals["strlen"] = SymbolType(TYPE_FUNC); 
-        locals["strcmp"] = SymbolType(TYPE_FUNC);  
-        locals["strcpy"] = SymbolType(TYPE_FUNC);  
-        locals["strcat"] = SymbolType(TYPE_FUNC);  
+        locals["writeInteger"] = SymbolEntry(TYPE_FUNC, TYPE_INT);  
+        locals["writeByte"] = SymbolEntry(TYPE_FUNC, TYPE_BYTE);  
+        locals["writeChar"] = SymbolEntry(TYPE_FUNC, TYPE_BYTE); 
+        locals["writeString"] = SymbolEntry(TYPE_FUNC, SymbolType(TYPE_BYTE, 1)); 
+        locals["readInteger"] = SymbolEntry(TYPE_FUNC, TYPE_INT);  
+        locals["readByte"] = SymbolEntry(TYPE_FUNC, TYPE_BYTE);  
+        locals["readChar"] = SymbolEntry(TYPE_FUNC, TYPE_BYTE);  
+        locals["readString"] = SymbolEntry(TYPE_FUNC, TYPE_INT);
+        locals["extend"] = SymbolEntry(TYPE_FUNC, TYPE_BYTE); 
+        locals["shrink"] = SymbolEntry(TYPE_FUNC, TYPE_INT);  
+        locals["strlen"] = SymbolEntry(TYPE_FUNC, TYPE_INT); 
+        locals["strcmp"] = SymbolEntry(TYPE_FUNC, TYPE_INT);  
+        locals["strcpy"] = SymbolEntry(TYPE_FUNC);  
+        locals["strcat"] = SymbolEntry(TYPE_FUNC);  
     }
     SymbolEntry * lookup(std::string var) {
         // std::cout << "[DEBUG] Scope: Looking up '" << var << "' in current scope... ";
@@ -182,10 +202,12 @@ public:
     void openFunc(std::string name, SymbolType ret) { 
         funcs[name] = Func(ret);
         last_added.push_back(name);
+        DEBUG_LOG("added func " << name << " with ret type " << ret);
     }
     void openFunc(std::string name,  std::vector<SymbolType> p, SymbolType ret) { 
         funcs[name] = Func(ret,p); 
         last_added.push_back(name);
+        DEBUG_LOG("added func " << name << " with ret type " << ret << " with params " << p);
     }
     bool closeFunc() {
         //std::cout << "[DEBUG] End of func " << last_added.back() << std::endl;
@@ -208,6 +230,9 @@ public:
     std::vector<SymbolType> getParams(std::string name) {
         return funcs[name].paramTypes;
     }
+    SymbolType lookup(std::string name) {
+        return funcs[name].retType;
+    }
 private:
     std::map<std::string,Func> funcs;
     std::vector<std::string> last_added;
@@ -228,7 +253,7 @@ public:
             SymbolEntry *e = i->lookup(var);
             if (e != nullptr) {
                 // std::cout << "[DEBUG] SymbolTable: Found '" << var << "'." << std::endl;
-                DEBUG_LOG("SymbolTable: Found '" << var << "'.");
+                DEBUG_LOG("SymbolTable: Found '" << var << " with type " << e->sType << "'.");
                 return e;
             }
         }
@@ -301,6 +326,9 @@ public:
     }
     std::vector<SymbolType> getParams(std::string name) {
         return funcs.getParams(name);
+    }
+    SymbolType getRetType (std::string name) {
+        return funcs.lookup(name);
     }
 private:
     std::vector<Scope> scopes;
