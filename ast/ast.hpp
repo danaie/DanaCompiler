@@ -74,6 +74,23 @@ public:
         yyerror(this->loc, oss.str());
     }
   }
+  void type_check_bool(SymbolType t) {
+    sem();
+    if (expr_type.st == TYPE_BYTE || expr_type.st == TYPE_BOOL) {
+        if (t.st != TYPE_BYTE && t.st != TYPE_BOOL) {
+            std::ostringstream oss;
+            oss << "Type mismatch! Expected BYTE"
+                << " and got " << expr_type << std::endl;
+            yyerror(this->loc, oss.str());
+        }
+    }
+    else if (expr_type != t) {
+        std::ostringstream oss;
+        oss << "Type mismatch. Expected " << t
+            << " and got " << expr_type << std::endl;
+        yyerror(this->loc, oss.str());
+    }
+  }
   SymbolType getType() {
     return expr_type;
   }
@@ -631,7 +648,7 @@ public:
         // if (!e) {
         //     yyerror(this->loc,("Variable " + var->getName() + " not found\n"));
         // }
-        expr->type_check(var->getType());
+        expr->type_check_bool(var->getType());
     }
 private:
     LValue *var;
@@ -907,7 +924,6 @@ private:
 };
 
 
-// FIX THISSSSSSSSSSSSSSSSSSSSSSSS (SEM)
 class BinOp: public Expr {
 public:
     BinOp(const Location& loc, Expr *l, char o[2], Expr *r) : Expr(loc), left(l), right(r) {
@@ -925,12 +941,24 @@ public:
         SymbolType rType = right->getType();
 
         if (lType != rType) {
-            // std::string msg = "Type mismatch in binary operation Left has type " + debugTypeStr(lType) +
-            //     " while Right has type " + debugTypeStr(rType); 
-            // yyerror(this->loc,msg.c_str());
+            if (lType.st == TYPE_BYTE || lType.st == TYPE_BOOL) {
+                if (rType.st != TYPE_BYTE && rType != TYPE_BOOL) {
+                    std::ostringstream oss;
+                    oss << "Type mismatch in binary operation Left has type " << lType 
+                        << " while Right has type " << rType << std::endl;
+                    yyerror(this->loc, oss.str());
+                }
+            }
+            else {
+                std::ostringstream oss;
+                oss << "Type mismatch in binary operation Left has type " << lType 
+                    << " while Right has type " << rType << std::endl;
+                yyerror(this->loc, oss.str());
+            }
+        }
+        if (lType.dim >0) {
             std::ostringstream oss;
-            oss << "Type mismatch in binary operation Left has type " << lType 
-                << " while Right has type " << rType << std::endl;
+            oss << "Invalid binary operant: Arrays are not allowed" << std::endl;
             yyerror(this->loc, oss.str());
         }
 
@@ -990,7 +1018,7 @@ public:
             break;
         }
         case '!': {
-            expr->type_check(TYPE_BYTE); // the char for true or false
+            expr->type_check_bool(TYPE_BYTE); // the char for true or false
             expr_type = TYPE_BOOL;
             break;
         }

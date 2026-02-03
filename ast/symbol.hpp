@@ -115,7 +115,7 @@ public:
         locals["readByte"] = SymbolEntry(TYPE_FUNC, TYPE_BYTE);  
         locals["readChar"] = SymbolEntry(TYPE_FUNC, TYPE_BYTE);  
         locals["readString"] = SymbolEntry(TYPE_FUNC, TYPE_INT);
-        locals["extend"] = SymbolEntry(TYPE_FUNC, TYPE_BYTE); 
+        locals["extend"] = SymbolEntry(TYPE_FUNC, TYPE_INT); 
         locals["shrink"] = SymbolEntry(TYPE_FUNC, TYPE_INT);  
         locals["strlen"] = SymbolEntry(TYPE_FUNC, TYPE_INT); 
         locals["strcmp"] = SymbolEntry(TYPE_FUNC, TYPE_INT);  
