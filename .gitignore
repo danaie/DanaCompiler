@@ -17,4 +17,5 @@ ast/*
 !ast/symbol.hpp
 !ast/ast.hpp
 !ast/location.hpp
+!ast/runallerros
 .vscode

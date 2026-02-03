@@ -649,6 +649,10 @@ public:
         // if (!e) {
         //     yyerror(this->loc,("Variable " + var->getName() + " not found\n"));
         // }
+        SymbolType temp = var->getType();
+        if (temp.dim >0) {
+            yyerror(loc,"Invalid assignment: Cannot assign an array variable\n");
+        }
         expr->type_check_bool(var->getType());
     }
 private:
