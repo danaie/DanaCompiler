@@ -141,8 +141,8 @@ public:
         // Also assume no overloaded functions
         if (locals.find(var) != locals.end()) {
             // std::cout << "FAILED. Duplicate variable name." << var << std::endl;
-            DEBUG_LOG("FAILED. Duplicate variable name." << var);
-            yyerror((std::string("Duplicate variable name") + var + "\n").c_str());
+            DEBUG_LOG("FAILED. Duplicate variable name. " << var);
+            yyerror((std::string("Duplicate variable name ") + var + "\n").c_str());
         }
         locals[var] = se;
         // std::cout << "Success." << std::endl;
@@ -209,14 +209,14 @@ public:
         last_added.push_back(name);
         DEBUG_LOG("added func " << name << " with ret type " << ret << " with params " << p);
     }
-    bool closeFunc() {
+    void closeFunc() {
         //std::cout << "[DEBUG] End of func " << last_added.back() << std::endl;
         DEBUG_LOG("[DEBUG] End of func " << last_added.back());
-        bool ret = retUsed;
-        if (retType().st == TYPE_VOID) ret = true;
+        // bool ret = retUsed;
+        // if (retType().st == TYPE_VOID) ret = true;
         last_added.pop_back();
-        retUsed = false;
-        return ret;
+        // retUsed = false;
+        // return ret;
     }
     SymbolType retType() {
         if (last_added.empty()) return TYPE_UNDEFINED;
@@ -315,7 +315,7 @@ public:
                 << " and parametres " << p << std::endl;
         funcs.openFunc(name,p,ret);
     }
-    bool closeFunc() { return funcs.closeFunc(); }
+    void closeFunc() { funcs.closeFunc(); }
     SymbolType getCurrentFuncRetType () {
         std::cout << "[DEBUG] SymbolTable: Getting CurrentFuncRetType..." << std::endl;
         return funcs.retType();

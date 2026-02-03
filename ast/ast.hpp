@@ -566,8 +566,9 @@ public:
             local_def->sem();
         block->sem();
         st.closeScope();
-        if (!st.closeFunc()) 
-            yyerror(this->loc, "Control reaches end of non-void function\n");
+        st.closeFunc();
+        // if (!st.closeFunc()) 
+        //     yyerror(this->loc, "Control reaches end of non-void function\n");
 
     }
 private:
