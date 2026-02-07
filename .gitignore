@@ -18,4 +18,6 @@ ast/*
 !ast/ast.hpp
 !ast/location.hpp
 !ast/runallerros
+!ast/errors.hpp
+!ast/errors.cpp
 .vscode

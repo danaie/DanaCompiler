@@ -9,6 +9,7 @@
 #include "location.hpp"
 #include "lexer.hpp"
 
+
 #ifdef DEBUG
     #define DEBUG_LOG(x) std::cout << "[DEBUG] " << x << std::endl
 #else
@@ -134,7 +135,7 @@ public:
         DEBUG_LOG("Found.");
         return &(locals[var]);
     }
-    void insert(std::string var, SymbolEntry se) {
+    bool insert(std::string var, SymbolEntry se) {
         // std::cout << "[DEBUG] Scope: Attempting to insert '" << var << "' (Type: " << se.sType << ")... ";
         DEBUG_LOG("Scope: Attempting to insert '" << var << "' (Type: " << se.sType << ")... ");
         // We assume that a func and a var can not have the same name
@@ -142,11 +143,12 @@ public:
         if (locals.find(var) != locals.end()) {
             // std::cout << "FAILED. Duplicate variable name." << var << std::endl;
             DEBUG_LOG("FAILED. Duplicate variable name. " << var);
-            yyerror((std::string("Duplicate variable name ") + var + "\n").c_str());
+            return false;
         }
         locals[var] = se;
         // std::cout << "Success." << std::endl;
         DEBUG_LOG("Success.");
+        return true;
     }
 private:
     std::map<std::string, SymbolEntry> locals;
@@ -261,15 +263,15 @@ public:
         DEBUG_LOG("SymbolTable: '" << var << "' not found anywhere. Raising Error.");
         return nullptr; // var not found
     }
-    void insert(std::string var, SymbolEntry se) {
+    bool insert(std::string var, SymbolEntry se) {
         if (scopes.empty()) {
             //std::cout << "[DEBUG] SymbolTable Error: Attempted insert with no open scopes!" << std::endl;
             DEBUG_LOG("SymbolTable Error: Attempted insert with no open scopes!");
-            return;
+            return false; //should never reach
         }
         //std::cout << "[DEBUG] SymbolTable: insert('" << var << "') requested." << std::endl;
         DEBUG_LOG("SymbolTable: insert('" << var << "') requested.");
-        scopes.back().insert(var,se);
+        return scopes.back().insert(var,se);
     }
 
     void openScope() {

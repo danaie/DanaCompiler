@@ -1,5 +1,6 @@
 %{
 #include "lexer.hpp"
+#include "errors.hpp"
 #include "parser.hpp"
 #include "ast.hpp"
 #include <stack>
@@ -22,7 +23,8 @@ int colno = 1;
 
 int pending_autoends = 0;
 
-// extern YYLTYPE yylloc;
+extern Location last_token_loc;
+extern std::string current_line;
 
 
 #define YY_USER_ACTION                                  \
@@ -30,7 +32,16 @@ int pending_autoends = 0;
     yylloc.first_column = colno;                        \
     yylloc.last_line = lineno;                          \
     yylloc.last_column = colno + yyleng - 1;            \
-    colno += yyleng;                                    
+    last_token_loc = yylloc;                             \
+    colno += yyleng;                                    \
+    /* store current line text */                        \
+    if (yytext[0] == '\n') {                            \
+        current_line.clear();                            \
+        lineno++;                                       \
+        colno = 1;                                      \
+    } else {                                            \
+        current_line += yytext;                         \
+    }
 
 
 // void yyerror(const char *msg);
@@ -146,9 +157,7 @@ if (pending_autoends > 0) {
                 }
 <COMMENT>\n     { lineno++; colno = 1; }
 <COMMENT><<EOF>> {
-                    snprintf(error_msg, sizeof(error_msg),
-                             "Error: Unfinished comment at line %d", lineno);
-                    yyerror(yylloc, error_msg);
+                    lexical_error(lineno,colno,yytext, "Unfinished comment");
                 }
 <COMMENT>.      {  colno++; /* consume comment content */ }
 
@@ -185,15 +194,11 @@ if (pending_autoends > 0) {
 \"([^\"\\]|(\\x{HEX}{HEX})|\\0|\\'|\\\"|\\\\|\\n|\\t)*\"  {  yylval.var = new std::string(yytext); return T_string_literal; }
 
 \"[^\"]*\n      {
-                    snprintf(error_msg, sizeof(error_msg),
-                             "Error: Multiline string not allowed at line %d", lineno);
-                    yyerror(yylloc, error_msg);
+                    lexical_error(lineno,colno,yytext, "Multiline string not allowed");
                 }
 
 \'[^']{2}       {
-                    snprintf(error_msg, sizeof(error_msg),
-                             "Error: Invalid character literal at line %d", lineno);
-                    yyerror(yylloc, error_msg);
+                    lexical_error(lineno,colno,yytext, "Invalid character literal");
                 }
 
 <INITIAL><<EOF>> {
@@ -217,10 +222,7 @@ if (pending_autoends > 0) {
 
 
 .               {
-                    snprintf(error_msg, sizeof(error_msg),
-                             "Error: Illegal character '%c' at line %d, column %d",
-                             yytext[0], lineno, colno);
-                    yyerror(yylloc, error_msg);
+                    lexical_error(lineno,colno,yytext, "Illegal character");
                 }
 
 %%

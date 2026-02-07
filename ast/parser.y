@@ -7,6 +7,7 @@
 #include <iostream>
 #include <sstream>
 #include "lexer.hpp"
+#include "errors.hpp"
 #include "ast.hpp"
 #include "symbol.hpp"
 #include "location.hpp"
@@ -21,6 +22,7 @@
 // } YYLTYPE;
 
 SymbolTable st;
+Location last_token_loc = {0,0,0,0};
 // YYLTYPE* current_ast_loc;
 extern char *yytext;
 
@@ -63,6 +65,7 @@ extern char *yytext;
     #include <vector>
     #include "ast.hpp"
     #include "symbol.hpp"
+    void yyerror(const Location&, const char*);
 }
 
 
@@ -299,22 +302,21 @@ cond:
 
 %%
 
+void yyerror(const Location& loc, const char* s) {
+    syntax_error(loc, s, yytext);
+}
 
-/*void yyerror(const char *msg) {
-    fprintf(stderr, "Syntax error at line %d near '%s': %s\n", lineno, yytext, msg);
+void yyerror(const char* msg) {
+    // forward to the location-aware version with dummy location
+    syntax_error(last_token_loc, msg, yytext);
+}
+
+/* void yyerror(const char *msg) {
+    fprintf(stderr,"%s\n",msg);
     exit(1);
-}*/
-/* 
-void yyerror(YYLTYPE *loc, const char *msg) {
-    fprintf(stderr,
-            "\nSyntax error at line %d, column %d: %s\n",
-            loc->first_line,
-            loc->first_column,
-            msg);
-
 } */
 
-void yyerror(const Location& loc, const char* msg) {
+/* void yyerror(const Location& loc, const char* msg) {
     fprintf(stderr,
         "Error at %d:%d-%d:%d: %s\n",
         loc.first_line,
@@ -327,10 +329,7 @@ void yyerror(const Location& loc, const char* msg) {
 
 
 
-void yyerror(const char *msg) {
-    fprintf(stderr,"%s\n",msg);
-    exit(1);
-}
+
 
 void yyerror(const Location& loc, const std::string& msg) {
     std::cerr << "Error at "
@@ -348,7 +347,7 @@ void yyerror(const Location& loc, const std::string& msg) {
 void yyerror(const std::string& msg) {
     std::cerr << msg << std::endl;
     exit(1);
-}
+} */
 
 
 
