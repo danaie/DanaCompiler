@@ -11,7 +11,8 @@ extern std::string current_line;
 void lexical_error(int line, int column, const std::string &token, const std::string &msg);
 
 // Syntax error
-void syntax_error(const Location &loc, const std::string &msg, const std::string &token = "");
+// void syntax_error(const Location &loc, const std::string &msg, const std::string &token = "");
+void syntax_error(const Location &loc, const std::string &msg, const std::string &token, const std::string &lexeme);
 
 // Semantic error
 void semantic_error(const Location &loc, const std::string &msg);

@@ -27,21 +27,22 @@ extern Location last_token_loc;
 extern std::string current_line;
 
 
-#define YY_USER_ACTION                                  \
-    yylloc.first_line = lineno;                         \
-    yylloc.first_column = colno;                        \
-    yylloc.last_line = lineno;                          \
-    yylloc.last_column = colno + yyleng - 1;            \
-    last_token_loc = yylloc;                             \
-    colno += yyleng;                                    \
-    /* store current line text */                        \
-    if (yytext[0] == '\n') {                            \
-        current_line.clear();                            \
-        lineno++;                                       \
-        colno = 1;                                      \
-    } else {                                            \
-        current_line += yytext;                         \
-    }
+#define YY_USER_ACTION                                      \
+    yylloc.first_line = lineno;                             \
+    yylloc.first_column = colno;                            \
+    for (int i = 0; i < yyleng; i++) {                      \
+        if (yytext[i] == '\n') {                            \
+            lineno++;                                       \
+            colno = 1;                                      \
+            current_line.clear();                           \
+        } else {                                            \
+            current_line += yytext[i];                      \
+            colno++;                                        \
+        }                                                   \
+    }                                                       \
+    yylloc.last_line = lineno;                              \
+    yylloc.last_column = colno - 1;                         \
+    last_token_loc = yylloc;
 
 
 // void yyerror(const char *msg);
@@ -155,14 +156,14 @@ if (pending_autoends > 0) {
                     comment_depth--;
                     if (comment_depth == 0) BEGIN(INITIAL);
                 }
-<COMMENT>\n     { lineno++; colno = 1; }
+<COMMENT>\n     { /*lineno++; colno = 1;*/ }
 <COMMENT><<EOF>> {
                     lexical_error(lineno,colno,yytext, "Unfinished comment");
                 }
-<COMMENT>.      {  colno++; /* consume comment content */ }
+<COMMENT>.      {  /*colno++;  consume comment content */ }
 
-^{W}+\n         { lineno++; colno = 1; white_counter = 0; }
-\n              { lineno++; colno = 1; white_counter = 0; }
+^{W}+\n         { /*lineno++; colno = 1;*/ white_counter = 0; }
+\n              { /*lineno++; colno = 1;*/ white_counter = 0; }
 
 
 ^{W}+           {

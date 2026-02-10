@@ -28,10 +28,14 @@ extern char *yytext;
 
 %}
 
-%define parse.error verbose
-%define api.location.type {Location}
-%locations
 
+
+%define api.location.type {Location}
+
+
+%define parse.error detailed
+%define parse.lac full
+%locations
 
 
 
@@ -63,6 +67,7 @@ extern char *yytext;
 %code requires {
     #include <string>
     #include <vector>
+    #include <string>
     #include "ast.hpp"
     #include "symbol.hpp"
     void yyerror(const Location&, const char*);
@@ -134,6 +139,73 @@ extern char *yytext;
 %type<param_section> param_section
 %type<header> header
 %type<comma_expr> comma_expr
+
+
+%code {
+
+static std::string token_name(int token)
+{
+  switch (token)
+  {
+    case T_id:        return "identifier";
+    case T_assign:    return ":=";
+    case T_neq:       return "<>";
+    case T_lesEq:     return "<=";
+    case T_grEq:      return ">=";
+    case T_and:        return "and";
+    case T_as:         return "as";
+    case T_begin:      return "begin";
+    case T_break:      return "break";
+    case T_byte:       return "byte";
+    case T_continue:   return "continue";
+    case T_decl:       return "decl";
+    case T_def:        return "def";
+    case T_elif:       return "elif";
+    case T_else:       return "else";
+    case T_end:        return "end";
+    case T_exit:       return "exit";
+    case T_false:      return "false";
+    case T_if:         return "if";
+    case T_is:         return "is";
+    case T_int:        return "int";
+    case T_loop:       return "loop";
+    case T_not:        return "not";
+    case T_or:         return "or";
+    case T_ref:        return "ref";
+    case T_return:     return  "return";
+    case T_skip:       return "skip";
+    case T_true:       return "true";
+    case T_var:        return "var";
+    case T_autoend:    return "autoend";
+    case T_const_int:  return "Integer const";   
+    case T_const_char: return "Character const";   
+    case T_string_literal:  return "String literal";
+
+    /* character tokens */
+    case '+': return "'+'";
+    case '-': return "'-'";
+    case '*': return "'*'";
+    case '/': return "'/'";
+    case '%': return "'%'";
+    case '(': return "'('";
+    case ')': return "')'";
+    case '[': return "'['";
+    case ']': return "']'";
+    case ':': return "':'";
+    case ',': return "','";
+    case '=': return "'='";
+    case '<': return "'<'";
+    case '>': return "'>'";
+    case '!': return "'!'";
+    case '&': return "'&'";
+    case '|': return "'|'";
+
+    default:
+      return "";
+  }
+}
+}
+
 
 %%
 
@@ -302,13 +374,18 @@ cond:
 
 %%
 
+
+
 void yyerror(const Location& loc, const char* s) {
-    syntax_error(loc, s, yytext);
+    /* syntax_error(loc, s, yytext); */
+    syntax_error(loc, s, token_name(yychar), yytext);
+    
 }
 
+
+
 void yyerror(const char* msg) {
-    // forward to the location-aware version with dummy location
-    syntax_error(last_token_loc, msg, yytext);
+    syntax_error(last_token_loc, msg, token_name(yychar), yytext);
 }
 
 /* void yyerror(const char *msg) {
