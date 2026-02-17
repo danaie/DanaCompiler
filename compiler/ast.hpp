@@ -52,7 +52,6 @@ inline std::ostream& operator<<(std::ostream &out, DataType t) {
   return out;
 }
 
-
 class AST {
 public:
     Location loc;
@@ -62,7 +61,7 @@ public:
 
     virtual void print(std::ostream&) const = 0;
     virtual void sem() {}
-    virtual llvm::Value* codegen() const = 0;
+    virtual llvm::Value* codegen() = 0;
 
     // needs fixing 
     void llvm_compile_and_dump() {
@@ -90,23 +89,27 @@ public:
             std::vector<llvm::Constant *> { c8('\n'), c8('\0') }
             ), "nl");
         TheNL->setAlignment(llvm::Align(1));
+        // declare void @exit(i64)
+        llvm::FunctionType *exit_type =
+            llvm::FunctionType::get(llvm::Type::getVoidTy(TheContext),{ i64 },false);
+        TheExit = 
+            llvm::Function::Create(exit_type,llvm::Function::ExternalLinkage,"exit",TheModule.get());
+        TheExit->setDoesNotReturn();
         // declare void @writeInteger(i64)
         llvm::FunctionType *writeInteger_type =
-        llvm::FunctionType::get(llvm::Type::getVoidTy(TheContext),
+            llvm::FunctionType::get(llvm::Type::getVoidTy(TheContext),
                             std::vector<llvm::Type *> { i64 }, false);
         TheWriteInteger =
-        llvm::Function::Create(writeInteger_type, llvm::Function::ExternalLinkage,
+            llvm::Function::Create(writeInteger_type, llvm::Function::ExternalLinkage,
                         "writeInteger", TheModule.get());
         // declare void @writeString(i8*)
         llvm::FunctionType *writeString_type =
-        llvm::FunctionType::get(llvm::Type::getVoidTy(TheContext),
+            llvm::FunctionType::get(llvm::Type::getVoidTy(TheContext),
                             std::vector<llvm::Type *> { llvm::PointerType::get(i8, 0) }, false);
         TheWriteString =
         llvm::Function::Create(writeString_type, llvm::Function::ExternalLinkage,
                         "writeString", TheModule.get());
         // Define and start the main function.
-        // llvm::Function *main =
-        //     llvm::cast<llvm::Function>(TheModule->getOrInsertFunction("main", i32));
         llvm::Function *main =
             llvm::Function::Create(llvm::FunctionType::get(i32, false),llvm::Function::ExternalLinkage,
                 "main",TheModule.get());
@@ -137,18 +140,26 @@ public:
   static llvm::GlobalVariable *TheNL;
   static llvm::Function *TheWriteInteger;
   static llvm::Function *TheWriteString;
+  static llvm::Function *TheExit;
 
   // Useful LLVM types.
+  static llvm::Type *i1;
   static llvm::Type *i8;
   static llvm::Type *i32;
   static llvm::Type *i64;
 
   // Useful LLVM helper functions.
+  llvm::ConstantInt* c1(char c) const {
+    return llvm::ConstantInt::get(TheContext, llvm::APInt(1, c, true));
+  }
   llvm::ConstantInt* c8(char c) const {
     return llvm::ConstantInt::get(TheContext, llvm::APInt(8, c, true));
   }
   llvm::ConstantInt* c32(int n) const {
     return llvm::ConstantInt::get(TheContext, llvm::APInt(32, n, true));
+  }
+  llvm::ConstantInt* c64(int n) const {
+    return llvm::ConstantInt::get(TheContext, llvm::APInt(64, n, true));
   }
 };
 
@@ -284,7 +295,7 @@ public:
         expr_type.st = TYPE_INT; 
         expr_type.dim = 0; 
     }
-    virtual llvm::Value* codegen() const override {
+    virtual llvm::Value* codegen() override {
         return c32(num);
     }
 private:
@@ -905,6 +916,12 @@ public:
         if (! st.lookupLoop((id ? id->getName() : "" ))) 
             semantic_error(this->loc,"invalid name of continue\n");
     }
+    virtual llvm::Value* codegen() override {
+        // llvm::BasicBlock* ContinueBB = st.getCurrentLoopContinueBlock(id ? id->getName() : "");
+        // Builder.CreateBr(ContinueBB);
+        return nullptr;
+    }
+
 private:
     LValue *id;
 };
@@ -917,6 +934,7 @@ public:
     virtual void print(std::ostream &out) const override {
         out << "Skip()";
     }
+    virtual llvm::Value* codegen() override { return nullptr; }
 };
 
 
@@ -928,10 +946,11 @@ public:
     virtual void print(std::ostream &out) const override {
         out << "Exit()";
     }
-    virtual void sem() override {
-        //std::cout << "sem skip" << std::endl;
-        DEBUG_LOG("sem skip");
-    /*CHECK that the function has not return type */
+    virtual void sem() override { }
+    virtual llvm::Value* codegen() override {
+        Builder.CreateCall(TheExit, c64(0));
+        Builder.CreateUnreachable();
+        return nullptr;
     }
 };
 
@@ -960,6 +979,16 @@ public:
             if (s.st != TYPE_VOID) 
                 semantic_error(this->loc,"Non-void function must return a value\n");
     }
+    virtual llvm::Value* codegen() override {
+        if (expr) {
+            llvm::Value *RetValue = expr->codegen();
+            Builder.CreateRet(RetValue);
+        } else {
+            Builder.CreateRetVoid();
+        }
+        return nullptr;
+    }
+
 private:
     Expr *expr;
 };
@@ -1012,7 +1041,7 @@ public:
         DEBUG_LOG("sem const char: " << ch);
         expr_type = TYPE_BYTE;
     }
-    virtual llvm::Value* codegen() const override {
+    virtual llvm::Value* codegen() override {
         return c8(ch);
     }
     
@@ -1034,8 +1063,8 @@ public:
         DEBUG_LOG("sem const bool true or false");
         expr_type = TYPE_BYTE;
     }
-    virtual llvm::Value* codegen() const override {
-        return c8(b ? 1 : 0);
+    virtual llvm::Value* codegen() override {
+        return c1(b ? 1 : 0);
     }
 private:
     bool b;
@@ -1097,45 +1126,45 @@ public:
         // μονο η σύγκριση και οι λογικοι τελεστες εχουν 2 op
         else expr_type = TYPE_BOOL;
     }
-    virtual llvm::Value* codegen() const override {
+    virtual llvm::Value* codegen() override {
         llvm::Value *l = left->codegen();
         if (op[0] == '&' && op[1] == '&') {
-            llvm::Function *TheFunction = Builder.GetInsertBlock()->getParent();
             llvm::BasicBlock *CurrentBB = Builder.GetInsertBlock();
+            llvm::Function *TheFunction = CurrentBB->getParent();
             llvm::BasicBlock *RhsBB =
                 llvm::BasicBlock::Create(TheContext, "rhs", TheFunction);
             llvm::BasicBlock *EndandBB =
                 llvm::BasicBlock::Create(TheContext, "endand", TheFunction);
-            llvm::Value *cond = Builder.CreateICmpNE(l,llvm::ConstantInt::get(l->getType(), 0),"lhs_bool");
-            Builder.CreateCondBr(cond, RhsBB, EndandBB);
+            llvm::Value* false_val = c1(int(false));
+            llvm::Value* doShortCirc = Builder.CreateICmpEQ(l, false_val, "andtmp");
+            Builder.CreateCondBr(doShortCirc, EndandBB, RhsBB);
             Builder.SetInsertPoint(RhsBB);
             llvm::Value *r = right->codegen();
-            // could mayby check if true or false
-            llvm::Value *ret = Builder.CreateAnd(l, r, "andtmp");
+            llvm::Value* ret  = r;//= Builder.CreateICmpNE(r, false_val, "andtmp");
             Builder.CreateBr(EndandBB);
             Builder.SetInsertPoint(EndandBB);
-            llvm::PHINode *phi = Builder.CreatePHI(i8, 2, "lazyand");
-            phi->addIncoming(llvm::ConstantInt::getFalse(TheContext), CurrentBB);
+            llvm::PHINode *phi = Builder.CreatePHI(i1, 2, "lazyand");
+            phi->addIncoming(false_val, CurrentBB);
             phi->addIncoming(ret, RhsBB);
             return phi;
         }
         else if (op[0] == '|' && op[1] == '|') {
-            llvm::Function *TheFunction = Builder.GetInsertBlock()->getParent();
             llvm::BasicBlock *CurrentBB = Builder.GetInsertBlock();
+            llvm::Function *TheFunction = CurrentBB->getParent();
             llvm::BasicBlock *RhsBB =
                 llvm::BasicBlock::Create(TheContext, "rhs", TheFunction);
-            llvm::BasicBlock *EndandBB =
-                llvm::BasicBlock::Create(TheContext, "endand", TheFunction);
-            llvm::Value *cond = Builder.CreateICmpEQ(l,llvm::ConstantInt::get(l->getType(), 0),"lhs_bool");
-            Builder.CreateCondBr(cond, RhsBB, EndandBB);
+            llvm::BasicBlock *EndorBB =
+                llvm::BasicBlock::Create(TheContext, "endor", TheFunction);
+            llvm::Value* true_val = c1(int(true));
+            llvm::Value* doShortCirc = Builder.CreateICmpEQ(l, true_val, "ortmp");
+            Builder.CreateCondBr(doShortCirc, EndorBB ,RhsBB);
             Builder.SetInsertPoint(RhsBB);
             llvm::Value *r = right->codegen();
-            // could mayby check if true or false
-            llvm::Value *ret = Builder.CreateOr(l, r, "andtmp");
-            Builder.CreateBr(EndandBB);
-            Builder.SetInsertPoint(EndandBB);
-            llvm::PHINode *phi = Builder.CreatePHI(i8, 2, "lazyand");
-            phi->addIncoming(llvm::ConstantInt::getFalse(TheContext), CurrentBB);
+            llvm::Value *ret = r;
+            Builder.CreateBr(EndorBB);
+            Builder.SetInsertPoint(EndorBB);
+            llvm::PHINode *phi = Builder.CreatePHI(i8, 2, "lazyor");
+            phi->addIncoming(true_val, CurrentBB);
             phi->addIncoming(ret, RhsBB);
             return phi;
         }
@@ -1160,7 +1189,7 @@ public:
             }
         }
         else if (op[0] == '<' && op[1] == '>') {
-            return Builder.CreateICmpNE(l, r, "eqtmp");
+            return Builder.CreateICmpNE(l, r, "neqtmp");
         }
         return nullptr;
     }
@@ -1177,7 +1206,6 @@ private:
     char op[2];
 };
 
-// FIX THISSSSSSSSSSSSSSSSSSSSSSSS (SEM)
 class UnOp: public Expr {
 public:
     UnOp(const Location& l, char o[2], Expr *e) : Expr(l), expr(e){
@@ -1208,6 +1236,16 @@ public:
             break;
         }
         }
+    }
+    virtual llvm::Value* codegen() override {
+        llvm::Value *e = expr->codegen();
+        switch (op[0]) {
+        case '+': return e;
+        case '-': return Builder.CreateNeg(e, "negtemp");
+        case '!': return Builder.CreateNot(e, "nottemp");
+        }
+        return nullptr;
+        
     }
     ~UnOp() { delete expr;  }
 private:
