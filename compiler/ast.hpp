@@ -173,7 +173,7 @@ class Stmt: public AST {
 public:
     Stmt(const Location& l) : AST(l) {}
     // propably wont needed, just for now to avoid errors
-    virtual llvm::Value* codegen() const override {
+    virtual llvm::Value* codegen() override {
         return nullptr;
     }
 
@@ -364,7 +364,7 @@ public:
             nums[i].type_check(SymbolType(TYPE_INT, 0));
         }
     }
-    virtual llvm::Value* codegen() const override {
+    virtual llvm::Value* codegen() override {
         for (size_t i = 0; i < nums.size(); ++i) {
             nums[i].codegen();
         }
@@ -660,7 +660,7 @@ public:
         for (Stmt *s : stmt_list) s->sem();
     }
 
-    virtual llvm::Value* codegen() const override {
+    virtual llvm::Value* codegen() override {
         for (Stmt *s : stmt_list)
           s->codegen();
         return nullptr;
@@ -881,7 +881,7 @@ public:
         }
     }
 
-    virtual llvm::Value* codegen() const override {
+    virtual llvm::Value* codegen() override {
         // current function, when we create a new block, we use this to put it inside the current block
         llvm::Function *TheFunction = Builder.GetInsertBlock()->getParent();
         llvm::BasicBlock *MergeBB = llvm::BasicBlock::Create(TheContext, "endif");
@@ -943,7 +943,7 @@ public:
         st.closeLoop();
     }
     // VERY INCOMPLETE.....
-    virtual llvm::Value* codegen() const override {
+    virtual llvm::Value* codegen() override {
         llvm::Function *TheFunction = Builder.GetInsertBlock()->getParent();
         llvm::BasicBlock *LoopBB = llvm::BasicBlock::Create(TheContext, "loop_body", TheFunction);
         llvm::BasicBlock *AfterBB = llvm::BasicBlock::Create(TheContext, "after_loop");
