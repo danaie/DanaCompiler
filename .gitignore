@@ -20,4 +20,16 @@ ast/*
 !ast/runallerros
 !ast/errors.hpp
 !ast/errors.cpp
+compiler/*
+!compiler/parser.y
+!compiler/lexer.l
+!compiler/lexer.hpp
+!compiler/Makefile
+!compiler/runall
+!compiler/symbol.hpp
+!compiler/ast.hpp
+!compiler/location.hpp
+!compiler/runallerros
+!compiler/errors.hpp
+!compiler/errors.cpp
 .vscode

@@ -16,10 +16,12 @@
 #include <llvm/IR/Value.h>
 #include <llvm/IR/Verifier.h>
 #include <llvm/Support/raw_ostream.h>
+#include <llvm/Support/Alignment.h>
 #include <llvm/Transforms/Scalar.h>
 #include <llvm/Transforms/Scalar/GVN.h>
+#include <llvm/Transforms/InstCombine/InstCombine.h>
 
-using namespace llvm;
+
 
 enum DataType { TYPE_int, TYPE_byte, TYPE_bool, TYPE_void, UNDEFINED_TYPE };
 
@@ -60,18 +62,18 @@ public:
 
     virtual void print(std::ostream&) const = 0;
     virtual void sem() {}
-    virtual Value* compile() const = 0;
+    virtual llvm::Value* codegen() const = 0;
 
     // needs fixing 
     void llvm_compile_and_dump() {
         // Initialize the module and the optimization passes.
-        TheModule = std::make_unique<Module>("dana program", TheContext);
-        TheFPM = std::make_unique<legacy::FunctionPassManager>(TheModule.get());
-        TheFPM->add(createPromoteMemoryToRegisterPass());
-        TheFPM->add(createInstructionCombiningPass());
-        TheFPM->add(createReassociatePass());
-        TheFPM->add(createGVNPass());
-        TheFPM->add(createCFGSimplificationPass());
+        TheModule = std::make_unique<llvm::Module>("dana program", TheContext);
+        TheFPM = std::make_unique<llvm::legacy::FunctionPassManager>(TheModule.get());
+        TheFPM->add(llvm::createSROAPass());
+        TheFPM->add(llvm::createInstructionCombiningPass());
+        TheFPM->add(llvm::createReassociatePass());
+        TheFPM->add(llvm::createGVNPass());
+        TheFPM->add(llvm::createCFGSimplificationPass());
         TheFPM->doInitialization();
         // // Define and initialize global symbols.
         // // @vars = global [26 x i32] zeroinitializer, align 16
@@ -81,69 +83,72 @@ public:
         //     ConstantAggregateZero::get(vars_type), "vars");
         // TheVars->setAlignment(16);
         // @nl = private constant [2 x i8] c"\0A\00", align 1
-        ArrayType *nl_type = ArrayType::get(i8, 2);
-        TheNL = new GlobalVariable(
-            *TheModule, nl_type, true, GlobalValue::PrivateLinkage,
-            ConstantArray::get(nl_type,
-            std::vector<Constant *> { c8('\n'), c8('\0') }
+        llvm::ArrayType *nl_type = llvm::ArrayType::get(i8, 2);
+        TheNL = new llvm::GlobalVariable(
+            *TheModule, nl_type, true, llvm::GlobalValue::PrivateLinkage,
+            llvm::ConstantArray::get(nl_type,
+            std::vector<llvm::Constant *> { c8('\n'), c8('\0') }
             ), "nl");
-        TheNL->setAlignment(1);
+        TheNL->setAlignment(llvm::Align(1));
         // declare void @writeInteger(i64)
-        FunctionType *writeInteger_type =
-        FunctionType::get(Type::getVoidTy(TheContext),
-                            std::vector<Type *> { i64 }, false);
+        llvm::FunctionType *writeInteger_type =
+        llvm::FunctionType::get(llvm::Type::getVoidTy(TheContext),
+                            std::vector<llvm::Type *> { i64 }, false);
         TheWriteInteger =
-        Function::Create(writeInteger_type, Function::ExternalLinkage,
+        llvm::Function::Create(writeInteger_type, llvm::Function::ExternalLinkage,
                         "writeInteger", TheModule.get());
         // declare void @writeString(i8*)
-        FunctionType *writeString_type =
-        FunctionType::get(Type::getVoidTy(TheContext),
-                            std::vector<Type *> { PointerType::get(i8, 0) }, false);
+        llvm::FunctionType *writeString_type =
+        llvm::FunctionType::get(llvm::Type::getVoidTy(TheContext),
+                            std::vector<llvm::Type *> { llvm::PointerType::get(i8, 0) }, false);
         TheWriteString =
-        Function::Create(writeString_type, Function::ExternalLinkage,
+        llvm::Function::Create(writeString_type, llvm::Function::ExternalLinkage,
                         "writeString", TheModule.get());
         // Define and start the main function.
-        Function *main =
-        cast<Function>(TheModule->getOrInsertFunction("main", i32));
-        BasicBlock *BB = BasicBlock::Create(TheContext, "entry", main);
+        // llvm::Function *main =
+        //     llvm::cast<llvm::Function>(TheModule->getOrInsertFunction("main", i32));
+        llvm::Function *main =
+            llvm::Function::Create(llvm::FunctionType::get(i32, false),llvm::Function::ExternalLinkage,
+                "main",TheModule.get());
+        llvm::BasicBlock *BB = llvm::BasicBlock::Create(TheContext, "entry", main);
         Builder.SetInsertPoint(BB);
         // Emit the program code.
-        compile();
+        codegen();
         Builder.CreateRet(c32(0));
         // Verify the IR.
-        bool bad = verifyModule(*TheModule, &errs());
+        bool bad = llvm::verifyModule(*TheModule, &llvm::errs());
         if (bad) {
         std::cerr << "The IR is bad!" << std::endl;
         std::exit(1);
         }
         TheFPM->run(*main);
         // Print out the IR.
-        TheModule->print(outs(), nullptr);
+        TheModule->print(llvm::outs(), nullptr);
     }
   protected:
   // Global LLVM variables related to the LLVM suite.
-  static LLVMContext TheContext;
-  static IRBuilder<> Builder;
-  static std::unique_ptr<Module> TheModule;
-  static std::unique_ptr<legacy::FunctionPassManager> TheFPM;
+  static llvm::LLVMContext TheContext;
+  static llvm::IRBuilder<> Builder;
+  static std::unique_ptr<llvm::Module> TheModule;
+  static std::unique_ptr<llvm::legacy::FunctionPassManager> TheFPM;
 
   // Global LLVM variables related to the generated code.
-  static GlobalVariable *TheVars;
-  static GlobalVariable *TheNL;
-  static Function *TheWriteInteger;
-  static Function *TheWriteString;
+  static llvm::GlobalVariable *TheVars;
+  static llvm::GlobalVariable *TheNL;
+  static llvm::Function *TheWriteInteger;
+  static llvm::Function *TheWriteString;
 
   // Useful LLVM types.
-  static Type *i8;
-  static Type *i32;
-  static Type *i64;
+  static llvm::Type *i8;
+  static llvm::Type *i32;
+  static llvm::Type *i64;
 
   // Useful LLVM helper functions.
-  ConstantInt* c8(char c) const {
-    return ConstantInt::get(TheContext, APInt(8, c, true));
+  llvm::ConstantInt* c8(char c) const {
+    return llvm::ConstantInt::get(TheContext, llvm::APInt(8, c, true));
   }
-  ConstantInt* c32(int n) const {
-    return ConstantInt::get(TheContext, APInt(32, n, true));
+  llvm::ConstantInt* c32(int n) const {
+    return llvm::ConstantInt::get(TheContext, llvm::APInt(32, n, true));
   }
 };
 
@@ -195,7 +200,6 @@ protected:
 };
 
 /* should call func def or func decl or var-def */
-// NO SEM NEEDED.
 class LocalDef: public AST {
 public:
     LocalDef(const Location& l) : AST(l) {}
@@ -258,7 +262,7 @@ public:
         t.dim --;
         expr_type = t;
     }
-    virtual std::string getName() {
+    virtual std::string getName() override {
         return lv->getName();
     }
 private:
@@ -280,7 +284,7 @@ public:
         expr_type.st = TYPE_INT; 
         expr_type.dim = 0; 
     }
-    virtual Value* compile() const override {
+    virtual llvm::Value* codegen() const override {
         return c32(num);
     }
 private:
@@ -1008,7 +1012,7 @@ public:
         DEBUG_LOG("sem const char: " << ch);
         expr_type = TYPE_BYTE;
     }
-    virtual Value* compile() const override {
+    virtual llvm::Value* codegen() const override {
         return c8(ch);
     }
     
@@ -1030,8 +1034,8 @@ public:
         DEBUG_LOG("sem const bool true or false");
         expr_type = TYPE_BYTE;
     }
-    virtual Value* compile() const override {
-        return c8(ch);
+    virtual llvm::Value* codegen() const override {
+        return c8(b ? 1 : 0);
     }
 private:
     bool b;
@@ -1093,31 +1097,49 @@ public:
         // μονο η σύγκριση και οι λογικοι τελεστες εχουν 2 op
         else expr_type = TYPE_BOOL;
     }
-    virtual Value* compile() const override {
-        Value *l = left->compile();
+    virtual llvm::Value* codegen() const override {
+        llvm::Value *l = left->codegen();
         if (op[0] == '&' && op[1] == '&') {
-            Function *TheFunction = Builder.GetInsertBlock()->getParent();
-            BasicBlock *RhsBB =
-                BasicBlock::Create(TheContext, "rhs", TheFunction);
-            BasicBlock *EndandBB =
-                BasicBlock::Create(TheContext, "endand", TheFunction);
-            Builder.CreateCondBr(l, RhsBB, EndandBB);
+            llvm::Function *TheFunction = Builder.GetInsertBlock()->getParent();
+            llvm::BasicBlock *CurrentBB = Builder.GetInsertBlock();
+            llvm::BasicBlock *RhsBB =
+                llvm::BasicBlock::Create(TheContext, "rhs", TheFunction);
+            llvm::BasicBlock *EndandBB =
+                llvm::BasicBlock::Create(TheContext, "endand", TheFunction);
+            llvm::Value *cond = Builder.CreateICmpNE(l,llvm::ConstantInt::get(l->getType(), 0),"lhs_bool");
+            Builder.CreateCondBr(cond, RhsBB, EndandBB);
             Builder.SetInsertPoint(RhsBB);
-            Value *r = right->compile();
+            llvm::Value *r = right->codegen();
             // could mayby check if true or false
-            Value *ret = Builder.CreateAnd(l, r, "andtmp");
+            llvm::Value *ret = Builder.CreateAnd(l, r, "andtmp");
             Builder.CreateBr(EndandBB);
             Builder.SetInsertPoint(EndandBB);
-            // PHINode *PN = Builder.CreatePHI(llvm::Type::getInt1Ty(TheContext), 2);
-            // PN->addIncoming(llvm::ConstantInt::getFalse(TheContext), CurrentBB);
-            // PN->addIncoming(ret, RhsBB);
-            // return value is wrong
-            return ret
+            llvm::PHINode *phi = Builder.CreatePHI(i8, 2, "lazyand");
+            phi->addIncoming(llvm::ConstantInt::getFalse(TheContext), CurrentBB);
+            phi->addIncoming(ret, RhsBB);
+            return phi;
         }
         else if (op[0] == '|' && op[1] == '|') {
-            
+            llvm::Function *TheFunction = Builder.GetInsertBlock()->getParent();
+            llvm::BasicBlock *CurrentBB = Builder.GetInsertBlock();
+            llvm::BasicBlock *RhsBB =
+                llvm::BasicBlock::Create(TheContext, "rhs", TheFunction);
+            llvm::BasicBlock *EndandBB =
+                llvm::BasicBlock::Create(TheContext, "endand", TheFunction);
+            llvm::Value *cond = Builder.CreateICmpEQ(l,llvm::ConstantInt::get(l->getType(), 0),"lhs_bool");
+            Builder.CreateCondBr(cond, RhsBB, EndandBB);
+            Builder.SetInsertPoint(RhsBB);
+            llvm::Value *r = right->codegen();
+            // could mayby check if true or false
+            llvm::Value *ret = Builder.CreateOr(l, r, "andtmp");
+            Builder.CreateBr(EndandBB);
+            Builder.SetInsertPoint(EndandBB);
+            llvm::PHINode *phi = Builder.CreatePHI(i8, 2, "lazyand");
+            phi->addIncoming(llvm::ConstantInt::getFalse(TheContext), CurrentBB);
+            phi->addIncoming(ret, RhsBB);
+            return phi;
         }
-        Value *r = right->compile();
+        llvm::Value *r = right->codegen();
         if (op[1] == '\0') 
             switch (op[0]) {
                 case '+': return Builder.CreateAdd(l, r, "addtmp");

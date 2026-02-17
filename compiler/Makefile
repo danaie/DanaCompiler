@@ -1,6 +1,6 @@
 .PHONY: clean distclean default
 
-CXX=g++
+CXX=clang
 CXXFLAGS=-Wall -std=c++11 `llvm-config --cxxflags`
 LDFLAGS=`llvm-config --ldflags --system-libs --libs all`
 
