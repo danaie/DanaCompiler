@@ -280,50 +280,53 @@ public:
         scopes.push_back(Scope());
     }
     void closeScope() {
-        std::cout << "[DEBUG][*CLOSESCOPE*] SymbolTable: closeScope(). Remaining Depth: " << (scopes.size() - 1) << std::endl;
+        DEBUG_LOG("[*CLOSESCOPE*] SymbolTable: closeScope(). Remaining Depth: " << (scopes.size() - 1));
         scopes.pop_back();
     }
     bool isInsideLoop() {
-        std::cout << "[DEBUG] SymbolTable: Checking isInsideLoop..." << std::endl;
+        DEBUG_LOG("SymbolTable: Checking isInsideLoop...");
         if (!loops.empty()) {
-            std::cout << "[DEBUG] SymbolTable: Inside Loop = TRUE" << std::endl;
+            DEBUG_LOG("SymbolTable: Inside Loop = TRUE");
             return true;
         }
-        std::cout << "[DEBUG] SymbolTable: Inside Loop = FALSE" << std::endl;
+        DEBUG_LOG("SymbolTable: Inside Loop = FALSE");
         return false;
     }
     void openLoop(std::string name) { 
-        std::cout << "[DEBUG][*OpenLoop*] SymbolTable: openLoop(" << name << ")"  << std::endl;
+        DEBUG_LOG("[*OpenLoop*] SymbolTable: openLoop(" << name << ")");
         loops.openLooop(name); 
     }
     void closeLoop() { 
-        std::cout << "[DEBUG][*CloseLoop*] SymbolTable: closeLoop()" << std::endl;
+        DEBUG_LOG("[*CloseLoop*] SymbolTable: closeLoop()");
         loops.closeLoop(); 
     }
     bool lookupLoop(std::string name) { 
-        std::cout << "[DEBUG] SymbolTable: Checking lookupLoop with name "<< name << std::endl;
+        DEBUG_LOG("SymbolTable: Checking lookupLoop with name "<< name);
         bool ret = loops.lookup(name);
         ret ? std::cout << "[DEBUG] SymbolTable: lookup Loop = TRUE" << std::endl :
             std::cout << "[DEBUG] SymbolTable: lookup Loop = FALSE" << std::endl;
-        return ret;
+       
+        // ret ? DEBUG_LOG("SymbolTable: lookup Loop = TRUE") :
+        //    DEBUG_LOG("SymbolTable: lookup Loop = FALSE");
+        
+           return ret;
 
     }
     void openFunc(std::string name, SymbolType ret = TYPE_VOID) {
-        std::cout << "[DEBUG][*OpenFunc*] SymbolTable: openFunc(" << name << ") with return type " << ret  << std::endl;
+        DEBUG_LOG("[*OpenFunc*] SymbolTable: openFunc(" << name << ") with return type " << ret);
         funcs.openFunc(name,ret);
     }
     void openFunc(std::string name, std::vector<SymbolType> p, SymbolType ret = TYPE_VOID) {
-        std::cout << "[DEBUG][*OpenFunc*] SymbolTable: openFunc(" << name << ") with return type " << ret
-                << " and parametres " << p << std::endl;
+        DEBUG_LOG("[*OpenFunc*] SymbolTable: openFunc(" << name << ") with return type " << ret << " and parametres " << p);
         funcs.openFunc(name,p,ret);
     }
     void closeFunc() { funcs.closeFunc(); }
     SymbolType getCurrentFuncRetType () {
-        std::cout << "[DEBUG] SymbolTable: Getting CurrentFuncRetType..." << std::endl;
+        DEBUG_LOG("SymbolTable: Getting CurrentFuncRetType...");
         return funcs.retType();
     }
     bool paramMatch(std::string name, std::vector<SymbolType> p) {
-        std::cout << "[DEBUG] SymbolTable: Checking if parametres match ..." << std::endl;
+        DEBUG_LOG("SymbolTable: Checking if parametres match...");
         return funcs.paramcheck(name, p);
     }
     std::vector<SymbolType> getParams(std::string name) {
