@@ -250,20 +250,29 @@ public:
             expr_type = e->sType;
         }
     }
+    // returns a pointers that points to the location of current lvalue location.
+    virtual llvm::Value* getPointer() {
+        SymbolEntry *e = st.lookup(var);
+        return e->llvmVal; 
+    }
+
     virtual llvm::Value* codegen() override {
         if (isString) {
-            // ????
+            // arrays are saved globally , return pointer to first element
+            return Builder.CreateGlobalStringPtr(var, "strtmp");
         } 
         else {
             SymbolEntry *e = st.lookup(var);
+            llvm::Type* llvmTy = nullptr;
+            if (e->sType.st == TYPE_INT) llvmTy = i32;
+            else if (e->sType.st == TYPE_BYTE) llvmTy = i8;
             if (arrayDim == 0) {
-                
-                llvm::Type* llvmTy = nullptr;
-                if (e->sType.st == TYPE_INT) llvmTy = i32;
-                else if (e->sType.st == TYPE_BYTE) llvmTy = i8;
                 return Builder.CreateLoad(llvmTy, e->llvmVal, var.c_str());
             }
-                        
+            else {
+                // array -> we just return the pointer
+                return e->llvmVal;
+            }         
         }
     }
     virtual std::string getName() { return var; }
@@ -297,6 +306,31 @@ public:
     virtual std::string getName() override {
         return lv->getName();
     }
+    virtual llvm::Value* getPointer() override {
+        // llvm::Value* basePtr = lv->codegen(); 
+        llvm::Value* basePtr = lv->getPointer(); 
+        llvm::Value* indexVal = size->codegen();
+
+        llvm::Type* elemType = nullptr;
+        if (expr_type.st == TYPE_INT) elemType = i32;
+        else if (expr_type.st == TYPE_BYTE) elemType = i8;
+        return Builder.CreateInBoundsGEP(elemType, basePtr, indexVal, "arrayidx");
+    }
+
+    virtual llvm::Value* codegen() override {
+        llvm::Value* elementPtr = getPointer();
+
+        if (expr_type.dim == 0) {
+            llvm::Type* elemType = nullptr;
+            if (expr_type.st == TYPE_INT) elemType = i32;
+            else if (expr_type.st == TYPE_BYTE) elemType = i8;
+            return Builder.CreateLoad(elemType, elementPtr, "loadtmp");
+        } 
+        else {
+            return elementPtr; 
+        }
+    }
+
 private:
     LValue *lv;
     Expr *size;
@@ -349,6 +383,11 @@ public:
     virtual void sem() override {
         for (size_t i = 0; i < ids.size(); ++i) {
             ids[i]->sem();
+        }
+    }
+    virtual llvm::Value* codegen() override {
+        for (size_t i = 0; i < ids.size(); ++i) {
+            ids[i]->codegen();
         }
     }
 private:
@@ -417,7 +456,6 @@ public:
     }
 
     virtual void sem() override {
-        //std::cout << "sem type: " << type << std::endl;
         DEBUG_LOG("sem type: " << type);
         stypeoftheType = DataTypeToSymbolType(type);
         stypeoftheType.dim = numDims;
@@ -425,6 +463,43 @@ public:
     SymbolType getType() {
         return stypeoftheType;
     }
+    // type does not generate executable code 
+    virtual llvm::Value* codegen() override {
+        return nullptr; 
+    }
+    // might not need this
+
+    /* virtual llvm::Type* getLLVMType() {
+        // Step 1: Get the base scalar type
+        llvm::Type* baseType = nullptr;
+        if (type == TYPE_INT) {
+            baseType = i32; // Assuming i32 is globally defined (Builder.getInt32Ty())
+        } 
+        else if (type == TYPE_BYTE) {
+            baseType = i8;  // Assuming i8 is globally defined (Builder.getInt8Ty())
+        }
+
+        // Step 2: If it's a scalar (not an array), just return the base type
+        if (numDims == 0) {
+            return baseType;
+        }
+
+        // Step 3: If it's an array, build the llvm::ArrayType
+        llvm::Type* currentType = baseType;
+        
+        // ASSUMPTION: I am assuming ConstIntPlus has a way to give you 
+        // a std::vector of the integer sizes, e.g., for [5][10], it returns {5, 10}
+        std::vector<int> sizes = nums->getValues(); 
+
+        // We iterate BACKWARDS to wrap the types correctly 
+        // For [5][10], we first wrap i32 in 10 -> [10 x i32]
+        // Then we wrap that in 5 -> [5 x [10 x i32]]
+        for (int i = sizes.size() - 1; i >= 0; i--) {
+            currentType = llvm::ArrayType::get(currentType, sizes[i]);
+        }
+
+        return currentType;
+    } */
 private:
     //THIS IS TYPE ⟨type⟩ ::= ⟨data-type⟩ (“[” ⟨int-const⟩ “]”)∗
     DataType type; // DATA TYPE IS data-type -> TYPE_INT OR TYPE_BYTE
@@ -469,6 +544,10 @@ public:
     } 
     SymbolType getType() { return stypeofFParType; }
     int getDim() { return numDims; }
+
+    virtual llvm::Value* codegen() override {
+        return nullptr; 
+    }
 
 private:
     DataType data_type;
@@ -718,6 +797,35 @@ public:
         //     semantic_error(this->loc, "Control reaches end of non-void function\n");
 
     }
+
+    virtual llvm::Value* codegen() override {
+        llvm::Function *TheFunction = Builder.GetInsertBlock()->getParent();
+        llvm::BasicBlock *headBB = llvm::BasicBlock::Create(TheContext, "head", TheFunction);
+        llvm::BasicBlock *localdefsBB = llvm::BasicBlock::Create(TheContext, "localdefs", TheFunction);
+        llvm::BasicBlock *blockBB = llvm::BasicBlock::Create(TheContext, "block", TheFunction);
+        llvm::BasicBlock *afterBB = llvm::BasicBlock::Create(TheContext, "afterFuncDef", TheFunction);
+
+        //compile head first
+        Builder.SetInsertPoint(headBB);
+        head->codegen();
+        Builder.CreateBr(localdefsBB);
+
+        //compile local defs
+        Builder.SetInsertPoint(localdefsBB);
+        if (local_def != nullptr)
+            local_def->codegen();
+        Builder.CreateBr(blockBB);
+
+        //compile block
+        Builder.SetInsertPoint(blockBB);
+        block->codegen();
+        st.closeScope();
+        Builder.CreateBr(afterBB);
+
+        Builder.SetInsertPoint(afterBB);
+        return nullptr;
+
+    }
 private:
     Header *head;
     LocalDefPlus *local_def;
@@ -740,8 +848,11 @@ public:
     virtual void sem() override {
         //std::cout << "sem func decl" << std::endl;
         DEBUG_LOG("sem func decl");
-
         head->sem();
+    }
+    virtual llvm::Value* codegen() override {
+        head->codegen();
+        return nullptr;
     }
 private:
     Header *head;
@@ -789,10 +900,7 @@ private:
 
 class Assign: public Stmt {
 public:
-    Assign(const Location& l, LValue *left, Expr *right): Stmt(l), var(left), expr(right) {
-        //std::cout << "Assign run" << std::endl;
-
-    }
+    Assign(const Location& l, LValue *left, Expr *right): Stmt(l), var(left), expr(right) {}
     ~Assign() { delete expr; delete var;}
     virtual void print(std::ostream &out) const override {
         out << "Assign(";
@@ -802,18 +910,19 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        //std::cout << "sem assign: " << var->getName() << std::endl; 
         var->sem();
         DEBUG_LOG("sem assign: " << var->getName());
-        //SymbolEntry *e = st.lookup(var->getName());
-        // if (!e) {
-        //     semantic_error(this->loc,("Variable " + var->getName() + " not found\n"));
-        // }
         SymbolType temp = var->getType();
         if (temp.dim >0) {
             semantic_error(loc,"Invalid assignment: Cannot assign an array variable\n");
         }
         expr->type_check_bool(var->getType());
+    }
+
+    virtual llvm::Value* codegen() override {
+        llvm::Value* varPtr = var->getPointer();
+        llvm::Value* exprVal = expr->codegen();
+        return Builder.CreateStore(exprVal, varPtr);   
     }
 private:
     LValue *var;
@@ -970,7 +1079,6 @@ public:
         stmt->sem();
         st.closeLoop();
     }
-    // VERY INCOMPLETE.....
     virtual llvm::Value* codegen() override {
         llvm::Function *TheFunction = Builder.GetInsertBlock()->getParent();
         llvm::BasicBlock *LoopBB = llvm::BasicBlock::Create(TheContext, "loop_body", TheFunction);

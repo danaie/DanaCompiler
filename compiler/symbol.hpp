@@ -97,21 +97,18 @@ struct SymbolEntry {
 
     SymbolEntry() {}
     SymbolEntry(SymbolType st) :  sType(st) {  
-        //std::cout << "[DEBUG] SymbolEntry: Created entry of type " << st << std::endl;
         DEBUG_LOG("SymbolEntry: Created entry of type " << st);
     }
     SymbolEntry(SymbolType st, SymbolType ret) :  sType(st), retType(ret) {  
-        //std::cout << "[DEBUG] SymbolEntry: Created entry of type " << st << std::endl;
         DEBUG_LOG("SymbolEntry: Created entry of type " << st);
     }
-    SymbolEntry(SymbolType st, llvm::Value* val) :  sType(st), llvmValue(val) {}
+    SymbolEntry(SymbolType st, llvm::Value* val) :  sType(st), llvmVal(val) {}
     SymbolEntry(SymbolType st, SymbolType ret, llvm::Value* val) :  sType(st), retType(ret), llvmVal(val) {}
 };
 
 class Scope {
 public:
     Scope() {
-    // std::cout << "[DEBUG] Scope: Constructor called for type " << std::endl;
     DEBUG_LOG("Scope: Constructor called for type ");
     }
     void initSTL() {
