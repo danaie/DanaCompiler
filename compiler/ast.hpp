@@ -161,6 +161,7 @@ inline std::ostream & operator<< (std::ostream &out, const AST &ast) {
 class Stmt: public AST {
 public:
     Stmt(const Location& l) : AST(l) {}
+    // propably wont needed, just for now to avoid errors
     virtual llvm::Value* codegen() const override {
         return nullptr;
     }
@@ -329,8 +330,8 @@ private:
 
 class ConstIntPlus: public Expr {
 public:
-    ConstIntPlus(const Location& l, Const_int n): Expr(l), nums()  { nums.push_back(n); 
-        //std::cout << "ConstIntPlus run" << std::endl;
+    ConstIntPlus(const Location& l, Const_int n): Expr(l), nums()  { 
+        nums.push_back(n); 
     }
     ~ConstIntPlus() { /* for (Const_int n : nums) delete n; */}
     void append(Const_int n) { nums.push_back(n); }
@@ -347,10 +348,14 @@ public:
     int getDims() { 
         return nums.size(); }
     virtual void sem() override {
-        // std::cout << "sem ConstIntPlus " << std::endl; 
         DEBUG_LOG("sem ConstIntPlus");
         for (size_t i = 0; i < nums.size(); ++i) {
             nums[i].type_check(SymbolType(TYPE_INT, 0));
+        }
+    }
+    virtual llvm::Value* codegen() const override {
+        for (size_t i = 0; i < nums.size(); ++i) {
+            nums[i].codegen();
         }
     }
 private:
