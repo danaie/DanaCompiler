@@ -250,6 +250,22 @@ public:
             expr_type = e->sType;
         }
     }
+    virtual llvm::Value* codegen() override {
+        if (isString) {
+            // ????
+        } 
+        else {
+            SymbolEntry *e = st.lookup(var);
+            if (arrayDim == 0) {
+                
+                llvm::Type* llvmTy = nullptr;
+                if (e->sType.st == TYPE_INT) llvmTy = i32;
+                else if (e->sType.st == TYPE_BYTE) llvmTy = i8;
+                return Builder.CreateLoad(llvmTy, e->llvmVal, var.c_str());
+            }
+                        
+        }
+    }
     virtual std::string getName() { return var; }
 protected: 
     int arrayDim; // SIZE OF dimSizes
@@ -752,6 +768,19 @@ public:
             st.insert(i->getName(), SymbolEntry(type->getType()));
         }
     }
+    virtual llvm::Value* codegen() override {
+        llvm::Type* llvmTy = nullptr;
+        if (type->getDataType() == TYPE_int) llvmTy = i32;
+        else if (type->getDataType() == TYPE_byte) llvmTy = i8;
+        for (LValue* i : *ids) {
+            llvm::Function* currentFunction =
+                Builder.GetInsertBlock()->getParent();
+            llvm::AllocaInst *Alloca = Builder.CreateAlloca(llvmTy, nullptr, i->getName());
+            SymbolEntry entry(type->getType(), Alloca);
+            st.insert(i->getName(),entry);
+        }
+}
+
 private:
     IdList *ids;
     Type *type;
@@ -912,7 +941,6 @@ public:
         Builder.CreateBr(MergeBB); 
         TheFunction->insert(TheFunction->end(), MergeBB);
         Builder.SetInsertPoint(MergeBB);
-
         return nullptr;
     }
 private:

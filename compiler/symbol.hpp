@@ -9,6 +9,7 @@
 #include "location.hpp"
 #include "lexer.hpp"
 
+#include <llvm/IR/Value.h>
 
 #ifdef DEBUG
     #define DEBUG_LOG(x) std::cout << "[DEBUG] " << x << std::endl
@@ -90,6 +91,10 @@ inline std::ostream& operator<<(std::ostream &out, const std::vector<SymbolType>
 
 struct SymbolEntry {
     SymbolType sType, retType=TYPE_VOID; 
+
+    //for codegen
+    llvm::Value* llvmVal = nullptr;   
+
     SymbolEntry() {}
     SymbolEntry(SymbolType st) :  sType(st) {  
         //std::cout << "[DEBUG] SymbolEntry: Created entry of type " << st << std::endl;
@@ -99,6 +104,8 @@ struct SymbolEntry {
         //std::cout << "[DEBUG] SymbolEntry: Created entry of type " << st << std::endl;
         DEBUG_LOG("SymbolEntry: Created entry of type " << st);
     }
+    SymbolEntry(SymbolType st, llvm::Value* val) :  sType(st), llvmValue(val) {}
+    SymbolEntry(SymbolType st, SymbolType ret, llvm::Value* val) :  sType(st), retType(ret), llvmVal(val) {}
 };
 
 class Scope {
