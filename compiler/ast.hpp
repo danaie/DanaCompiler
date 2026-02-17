@@ -161,6 +161,10 @@ inline std::ostream & operator<< (std::ostream &out, const AST &ast) {
 class Stmt: public AST {
 public:
     Stmt(const Location& l) : AST(l) {}
+    virtual llvm::Value* codegen() const override {
+        return nullptr;
+    }
+
 };
 
 class Expr: public AST {
@@ -639,6 +643,13 @@ public:
         
         for (Stmt *s : stmt_list) s->sem();
     }
+
+    virtual llvm::Value* codegen() const override {
+        for (Stmt *s : stmt_list)
+          s->codegen();
+        return nullptr;
+  }
+
 private:
     std::vector<Stmt *> stmt_list;
 };
@@ -796,6 +807,28 @@ public:
             elif.second->sem();
         }
     }
+    // elif needs to know where to merge -> codegen with merge block parameter
+    llvm::Value* codegen_elif(llvm::BasicBlock* MergeBB) const {
+        llvm::Function *TheFunction = Builder.GetInsertBlock()->getParent();
+
+        for (const auto& elif_pair : elif_list) {
+            Expr* elif_cond = elif_pair.first;
+            Stmt* elif_body = elif_pair.second;
+            llvm::Value *ElifCond = elif_cond->codegen();
+            llvm::BasicBlock *ElifTrueBB = llvm::BasicBlock::Create(TheContext, "elif_true", TheFunction);
+            llvm::BasicBlock *ElifFalseBB = llvm::BasicBlock::Create(TheContext, "elif_false", TheFunction);
+            Builder.CreateCondBr(ElifCond, ElifTrueBB, ElifFalseBB);
+            // true path
+            Builder.SetInsertPoint(ElifFalseBB);
+            elif_body->codegen();
+            Builder.CreateBr(MergeBB);
+            // false path -> go to next elif
+            Builder.SetInsertPoint(ElifFalseBB);
+        }
+        return nullptr;
+    }
+
+
 private:
     std::vector<std::pair<Expr *,Stmt *>> elif_list;
 };
@@ -831,6 +864,41 @@ public:
             stmt_else->sem();
         }
     }
+
+    virtual llvm::Value* codegen() const override {
+        // current function, when we create a new block, we use this to put it inside the current block
+        llvm::Function *TheFunction = Builder.GetInsertBlock()->getParent();
+        llvm::BasicBlock *MergeBB = llvm::BasicBlock::Create(TheContext, "endif");
+
+        // main if
+        llvm::Value *c = cond->codegen(); // if c is i1 boolean
+        llvm::BasicBlock *trueIfBB = llvm::BasicBlock::Create(TheContext, "true_if", TheFunction);
+        llvm::BasicBlock *falseIfBB = llvm::BasicBlock::Create(TheContext, "false_if", TheFunction);
+
+        Builder.CreateCondBr(c, trueIfBB, falseIfBB);
+
+        // compile main if body
+        Builder.SetInsertPoint(trueIfBB);
+        stmt_if->codegen();  
+        // closes block, terminator needs a insert point to make new instructions       
+        Builder.CreateBr(MergeBB);
+
+        // go to false -> elif and else
+        Builder.SetInsertPoint(falseIfBB); 
+        if (stmt_elif != nullptr) {
+            // call code gen for elif list but with merge bb 
+            stmt_elif->codegen_elif(MergeBB); 
+        }
+        if (stmt_else != nullptr) {
+        stmt_else->codegen();
+        }
+    
+        Builder.CreateBr(MergeBB); 
+        TheFunction->insert(TheFunction->end(), MergeBB);
+        Builder.SetInsertPoint(MergeBB);
+
+        return nullptr;
+    }
 private:
     Expr *cond;
     Stmt *stmt_if, *stmt_else;
@@ -858,6 +926,19 @@ public:
         stmt->sem();
         st.closeLoop();
     }
+    // VERY INCOMPLETE.....
+    virtual llvm::Value* codegen() const override {
+        llvm::Function *TheFunction = Builder.GetInsertBlock()->getParent();
+        llvm::BasicBlock *LoopBB = llvm::BasicBlock::Create(TheContext, "loop_body", TheFunction);
+        llvm::BasicBlock *AfterBB = llvm::BasicBlock::Create(TheContext, "after_loop");
+        Builder.CreateBr(LoopBB);
+        Builder.SetInsertPoint(LoopBB);
+        stmt->codegen();
+        TheFunction->insert(TheFunction->end(), AfterBB);
+        Builder.SetInsertPoint(AfterBB);
+        return nullptr;
+    }
+
 private:
     Stmt *stmt;
     LValue *id;
