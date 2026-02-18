@@ -338,10 +338,7 @@ public:
     }
     bool lookupLoop(std::string name) { 
         DEBUG_LOG("SymbolTable: Checking lookupLoop with name "<< name);
-        bool ret = loops.lookup(name);
-        ret ? std::cout << "[DEBUG] SymbolTable: lookup Loop = TRUE" << std::endl :
-            std::cout << "[DEBUG] SymbolTable: lookup Loop = FALSE" << std::endl;
-           return ret;
+        return loops.lookup(name);
     }
     llvm::BasicBlock* findLoopBodyBB(std::string name) {
         return loops.findBodyBB(name);

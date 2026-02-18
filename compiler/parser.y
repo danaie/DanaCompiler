@@ -214,6 +214,7 @@ program:
         //std::cout << "AST: " << *$1 << std::endl;
 
         $1->sem();
+        $1->llvm_compile_and_dump();
         delete $1;}
 ;
 
@@ -431,6 +432,6 @@ void yyerror(const std::string& msg) {
 
 int main () {
     int result = yyparse();
-    if (result == 0) printf("Successfull sem.\n");
+    //if (result == 0) printf("Successfull sem.\n");
     return result;
 }
