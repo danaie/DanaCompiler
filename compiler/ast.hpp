@@ -62,53 +62,143 @@ public:
     virtual void print(std::ostream&) const = 0;
     virtual void sem() {}
     virtual llvm::Value* codegen() = 0;
+    void declarestd() {
+        auto i8PtrTy = llvm::PointerType::get(i8, 0);
+        auto voidTy = llvm::Type::getVoidTy(TheContext);
+        // writeInteger(int)
+        TheWriteInteger = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "writeInteger",
+                llvm::FunctionType::get(voidTy, {i32}, false)
+            ).getCallee()
+        );
+        // writeByte(byte)
+        TheWriteByte = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "writeByte",
+                llvm::FunctionType::get(voidTy, {i8}, false)
+            ).getCallee()
+        );
+        // writeChar(byte)
+        TheWriteChar = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "writeChar",
+                llvm::FunctionType::get(voidTy, {i8}, false)
+            ).getCallee()
+        );
+        // writeString(byte[])
+        TheWriteString = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "writeString",
+                llvm::FunctionType::get(voidTy, {i8PtrTy}, false)
+            ).getCallee()
+        );
+        // readInteger() -> int
+        TheReadInteger = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "readInteger",
+                llvm::FunctionType::get(i32, {}, false)
+            ).getCallee()
+        );
+        // readByte() -> byte
+        TheReadByte = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "readByte",
+                llvm::FunctionType::get(i8, {}, false)
+            ).getCallee()
+        );
+        // readChar() -> byte
+        TheReadChar = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "readChar",
+                llvm::FunctionType::get(i8, {}, false)
+            ).getCallee()
+        );
+        // readString(int, byte[])
+        TheReadString = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "readString",
+                llvm::FunctionType::get(voidTy, {i32, i8PtrTy}, false)
+            ).getCallee()
+        );
+        // extend(byte) -> int
+        TheExtend = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "extend",
+                llvm::FunctionType::get(i32, {i8}, false)
+            ).getCallee()
+        );
+        // shrink(int) -> byte
+        TheShrink = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "shrink",
+                llvm::FunctionType::get(i8, {i32}, false)
+            ).getCallee()
+        );
+        // strlen(byte[]) -> int
+        TheStrlen = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "strlen",
+                llvm::FunctionType::get(i32, {i8PtrTy}, false)
+            ).getCallee()
+        );
+        // strcmp(byte[], byte[]) -> int
+        TheStrcmp = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "strcmp",
+                llvm::FunctionType::get(i32, {i8PtrTy, i8PtrTy}, false)
+            ).getCallee()
+        );
+        // strcpy(byte[], byte[])
+        TheStrcpy = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "strcpy",
+                llvm::FunctionType::get(voidTy, {i8PtrTy, i8PtrTy}, false)
+            ).getCallee()
+        );
+        // strcat(byte[], byte[])
+        TheStrcat = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "strcat",
+                llvm::FunctionType::get(voidTy, {i8PtrTy, i8PtrTy}, false)
+            ).getCallee()
+        );
+    }
 
     // needs fixing 
-    void llvm_compile_and_dump() {
+    void llvm_compile_and_dump(bool optimize=true) {
         // Initialize the module and the optimization passes.
         TheModule = std::make_unique<llvm::Module>("dana program", TheContext);
         TheFPM = std::make_unique<llvm::legacy::FunctionPassManager>(TheModule.get());
-        TheFPM->add(llvm::createSROAPass());
-        TheFPM->add(llvm::createInstructionCombiningPass());
-        TheFPM->add(llvm::createReassociatePass());
-        TheFPM->add(llvm::createGVNPass());
-        TheFPM->add(llvm::createCFGSimplificationPass());
+        if (optimize) {
+            TheFPM->add(llvm::createSROAPass());
+            TheFPM->add(llvm::createInstructionCombiningPass());
+            TheFPM->add(llvm::createReassociatePass());
+            TheFPM->add(llvm::createGVNPass());
+            TheFPM->add(llvm::createCFGSimplificationPass());
+        }
         TheFPM->doInitialization();
-        // // Define and initialize global symbols.
-        // // @vars = global [26 x i32] zeroinitializer, align 16
-        // ArrayType *vars_type = ArrayType::get(i32, 26);
-        // TheVars = new GlobalVariable(
-        //     *TheModule, vars_type, false, GlobalValue::PrivateLinkage,
-        //     ConstantAggregateZero::get(vars_type), "vars");
-        // TheVars->setAlignment(16);
+                
+        declarestd();
         // @nl = private constant [2 x i8] c"\0A\00", align 1
         llvm::ArrayType *nl_type = llvm::ArrayType::get(i8, 2);
         TheNL = new llvm::GlobalVariable(
             *TheModule, nl_type, true, llvm::GlobalValue::PrivateLinkage,
-            llvm::ConstantArray::get(nl_type,
-            std::vector<llvm::Constant *> { c8('\n'), c8('\0') }
-            ), "nl");
+            llvm::ConstantArray::get(nl_type,std::vector<llvm::Constant *> { c8('\n'), c8('\0') }), "nl");
         TheNL->setAlignment(llvm::Align(1));
-        // declare void @exit(i64)
-        llvm::FunctionType *exit_type =
-            llvm::FunctionType::get(llvm::Type::getVoidTy(TheContext),{ i64 },false);
-        TheExit = 
-            llvm::Function::Create(exit_type,llvm::Function::ExternalLinkage,"exit",TheModule.get());
+        // declare void @exit(i32)
+        TheExit = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "exit",
+                llvm::FunctionType::get(llvm::Type::getVoidTy(TheContext), {i32}, false)
+            ).getCallee()
+        );
         TheExit->setDoesNotReturn();
-        // declare void @writeInteger(i64)
-        llvm::FunctionType *writeInteger_type =
-            llvm::FunctionType::get(llvm::Type::getVoidTy(TheContext),
-                            std::vector<llvm::Type *> { i64 }, false);
-        TheWriteInteger =
-            llvm::Function::Create(writeInteger_type, llvm::Function::ExternalLinkage,
-                        "writeInteger", TheModule.get());
-        // declare void @writeString(i8*)
-        llvm::FunctionType *writeString_type =
-            llvm::FunctionType::get(llvm::Type::getVoidTy(TheContext),
-                            std::vector<llvm::Type *> { llvm::PointerType::get(i8, 0) }, false);
-        TheWriteString =
-        llvm::Function::Create(writeString_type, llvm::Function::ExternalLinkage,
-                        "writeString", TheModule.get());
+        // llvm::FunctionType *exit_type =
+        //     llvm::FunctionType::get(llvm::Type::getVoidTy(TheContext),{ i32 },false);
+        // TheExit = 
+        //     llvm::Function::Create(exit_type,llvm::Function::ExternalLinkage,"exit",TheModule.get());
+        // TheExit->setDoesNotReturn();
         // Define and start the main function.
         llvm::Function *main =
             llvm::Function::Create(llvm::FunctionType::get(i32, false),llvm::Function::ExternalLinkage,
@@ -136,10 +226,21 @@ public:
   static std::unique_ptr<llvm::legacy::FunctionPassManager> TheFPM;
 
   // Global LLVM variables related to the generated code.
-  static llvm::GlobalVariable *TheVars;
   static llvm::GlobalVariable *TheNL;
   static llvm::Function *TheWriteInteger;
+  static llvm::Function *TheWriteByte;
+  static llvm::Function *TheWriteChar;
   static llvm::Function *TheWriteString;
+  static llvm::Function *TheReadInteger;
+  static llvm::Function *TheReadByte;
+  static llvm::Function *TheReadChar;
+  static llvm::Function *TheReadString;
+  static llvm::Function *TheExtend;
+  static llvm::Function *TheShrink;
+  static llvm::Function *TheStrlen;
+  static llvm::Function *TheStrcmp;
+  static llvm::Function *TheStrcpy;
+  static llvm::Function *TheStrcat;
   static llvm::Function *TheExit;
 
   // Useful LLVM types.
@@ -1082,15 +1183,20 @@ public:
     virtual llvm::Value* codegen() override {
         llvm::Function *TheFunction = Builder.GetInsertBlock()->getParent();
         llvm::BasicBlock *LoopBB = llvm::BasicBlock::Create(TheContext, "loop_body", TheFunction);
-        llvm::BasicBlock *AfterBB = llvm::BasicBlock::Create(TheContext, "after_loop");
+        llvm::BasicBlock *AfterBB = llvm::BasicBlock::Create(TheContext, "after_loop", TheFunction);
+        Loopinfo loop = Loopinfo((id ? id->getName() : ""), LoopBB, AfterBB);
+        st.openLoop(loop);
         Builder.CreateBr(LoopBB);
         Builder.SetInsertPoint(LoopBB);
         stmt->codegen();
-        TheFunction->insert(TheFunction->end(), AfterBB);
+        if (!LoopBB->getTerminator()) {
+            Builder.CreateBr(LoopBB);
+        }
+        st.closeLoop();
+        // TheFunction->insert(TheFunction->end(), LoopBB);
         Builder.SetInsertPoint(AfterBB);
         return nullptr;
     }
-
 private:
     Stmt *stmt;
     LValue *id;
@@ -1116,6 +1222,15 @@ public:
         if (! st.lookupLoop((id ? id->getName() : "" ))) 
             semantic_error(this->loc,"invalid name of break\n");
     }
+    virtual llvm::Value* codegen() override {
+        llvm::BasicBlock* breakTarget = st.findLoopExitBB((id ? id->getName() : "" ));
+        Builder.CreateBr(breakTarget);
+        llvm::BasicBlock* newBB =
+            llvm::BasicBlock::Create(TheContext,"after_break",Builder.GetInsertBlock()->getParent());
+        Builder.SetInsertPoint(newBB);
+        return nullptr;
+    }
+
 private:
     LValue *id;
 };
@@ -1139,11 +1254,13 @@ public:
             semantic_error(this->loc,"invalid name of continue\n");
     }
     virtual llvm::Value* codegen() override {
-        // llvm::BasicBlock* ContinueBB = st.getCurrentLoopContinueBlock(id ? id->getName() : "");
-        // Builder.CreateBr(ContinueBB);
+        llvm::BasicBlock* continueTarget = st.findLoopBodyBB((id ? id->getName() : "" ));
+        Builder.CreateBr(continueTarget);
+        llvm::BasicBlock* newBB =
+            llvm::BasicBlock::Create(TheContext,"after_break",Builder.GetInsertBlock()->getParent());
+        Builder.SetInsertPoint(newBB);
         return nullptr;
     }
-
 private:
     LValue *id;
 };

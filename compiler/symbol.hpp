@@ -158,25 +158,57 @@ private:
     std::map<std::string, SymbolEntry> locals;
 };
 
+struct Loopinfo {
+    std::string name;
+    llvm::BasicBlock* bodyBB = nullptr;
+    llvm::BasicBlock* exitBB = nullptr;
+    Loopinfo(std::string n) : name(n) {}
+    Loopinfo(std::string n, llvm::BasicBlock* b, llvm::BasicBlock* e) : name(n), bodyBB(b), exitBB(e) {} 
+} ;
+
 class OpenLoops {
 public:
-    void openLooop(std::string s ) { loops.push_back(s); }
+    void openLooop(Loopinfo s) { loops.push_back(s); }
     bool lookup(std::string s) { 
         if (s == "") {
             if (!loops.empty()) return true;
         }
         else {
             for (auto it = loops.rbegin(); it != loops.rend(); ++it) {
-                if (*it == s)
+                if (it->name == s)
                     return true;
             }
         }
         return false;
     }
+    llvm::BasicBlock* findBodyBB(std::string s) { 
+        if (s == "") {
+            if (!loops.empty()) return loops.back().bodyBB;
+        }
+        else {
+            for (auto it = loops.rbegin(); it != loops.rend(); ++it) {
+                if (it->name == s)
+                    return it->bodyBB;
+            }
+        }
+        return nullptr; //it should never reach here
+    }
+    llvm::BasicBlock* findExitBB(std::string s) { 
+        if (s == "") {
+            if (!loops.empty()) return loops.back().exitBB;
+        }
+        else {
+            for (auto it = loops.rbegin(); it != loops.rend(); ++it) {
+                if (it->name == s)
+                    return it->exitBB;
+            }
+        }
+        return nullptr; //it should never reach here
+    }
     void closeLoop() { loops.pop_back(); }
     bool empty() {return loops.empty();}
 private:
-    std::vector<std::string> loops;
+    std::vector<Loopinfo> loops;
 };
 
 struct Func {
@@ -296,9 +328,9 @@ public:
         DEBUG_LOG("SymbolTable: Inside Loop = FALSE");
         return false;
     }
-    void openLoop(std::string name) { 
-        DEBUG_LOG("[*OpenLoop*] SymbolTable: openLoop(" << name << ")");
-        loops.openLooop(name); 
+    void openLoop(Loopinfo lp) { 
+        DEBUG_LOG("[*OpenLoop*] SymbolTable: openLoop(" << lp.name << ")");
+        loops.openLooop(lp); 
     }
     void closeLoop() { 
         DEBUG_LOG("[*CloseLoop*] SymbolTable: closeLoop()");
@@ -309,12 +341,13 @@ public:
         bool ret = loops.lookup(name);
         ret ? std::cout << "[DEBUG] SymbolTable: lookup Loop = TRUE" << std::endl :
             std::cout << "[DEBUG] SymbolTable: lookup Loop = FALSE" << std::endl;
-       
-        // ret ? DEBUG_LOG("SymbolTable: lookup Loop = TRUE") :
-        //    DEBUG_LOG("SymbolTable: lookup Loop = FALSE");
-        
            return ret;
-
+    }
+    llvm::BasicBlock* findLoopBodyBB(std::string name) {
+        return loops.findBodyBB(name);
+    }
+    llvm::BasicBlock* findLoopExitBB(std::string name) {
+        return loops.findExitBB(name);
     }
     void openFunc(std::string name, SymbolType ret = TYPE_VOID) {
         DEBUG_LOG("[*OpenFunc*] SymbolTable: openFunc(" << name << ") with return type " << ret);

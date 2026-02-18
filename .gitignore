@@ -28,6 +28,7 @@ compiler/*
 !compiler/runall
 !compiler/symbol.hpp
 !compiler/ast.hpp
+!compiler/ast.cpp
 !compiler/location.hpp
 !compiler/runallerros
 !compiler/errors.hpp
