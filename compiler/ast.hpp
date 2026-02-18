@@ -194,27 +194,34 @@ public:
             ).getCallee()
         );
         TheExit->setDoesNotReturn();
-        // llvm::FunctionType *exit_type =
-        //     llvm::FunctionType::get(llvm::Type::getVoidTy(TheContext),{ i32 },false);
-        // TheExit = 
-        //     llvm::Function::Create(exit_type,llvm::Function::ExternalLinkage,"exit",TheModule.get());
-        // TheExit->setDoesNotReturn();
-        // Define and start the main function.
-        llvm::Function *main =
-            llvm::Function::Create(llvm::FunctionType::get(i32, false),llvm::Function::ExternalLinkage,
-                "main",TheModule.get());
-        llvm::BasicBlock *BB = llvm::BasicBlock::Create(TheContext, "entry", main);
-        Builder.SetInsertPoint(BB);
-        // Emit the program code.
+       
+        
+       
         codegen();
-        Builder.CreateRet(c32(0));
+
+        llvm::FunctionType *MainFuncType = llvm::FunctionType::get(llvm::Type::getInt32Ty(TheContext), false);
+        llvm::Function *MainFunc = llvm::Function::Create(MainFuncType, llvm::Function::ExternalLinkage, "main", TheModule.get());
+
+        llvm::BasicBlock *EntryBB = llvm::BasicBlock::Create(TheContext, "entry", MainFunc);
+        
+        Builder.SetInsertPoint(EntryBB);
+
+        for (auto &Func : TheModule->functions()) {
+            if (&Func == MainFunc) continue;
+            if (Func.isDeclaration()) continue;
+            if (Func.arg_size() != 0) continue;
+            Builder.CreateCall(&Func);
+        }
+
+        Builder.CreateRet(llvm::ConstantInt::get(llvm::Type::getInt32Ty(TheContext), 0));
+        
         // Verify the IR.
         bool bad = llvm::verifyModule(*TheModule, &llvm::errs());
         if (bad) {
         std::cerr << "The IR is bad!" << std::endl;
         std::exit(1);
         }
-        TheFPM->run(*main);
+        // TheFPM->run(*main);
         // Print out the IR.
         TheModule->print(llvm::outs(), nullptr);
     }
@@ -1000,10 +1007,10 @@ public:
         // save block before func
         llvm::BasicBlock *beforeBB = Builder.GetInsertBlock();
         // create function with head codegen
-        llvm::Function *TheFunction = llvm::cast<llvm::Function>(head->codegen());
+        llvm::Function *TheFunction = head->codegen();
         if (!TheFunction) return nullptr;
 
-        llvm::BasicBlock *funcBB = llvm::BasicBlock::Create(TheContext, "func", TheFunction);
+        llvm::BasicBlock *funcBB = llvm::BasicBlock::Create(TheContext, "entry", TheFunction);
         Builder.SetInsertPoint(funcBB);
 
         // here we do alloca every param

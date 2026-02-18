@@ -1,8 +1,8 @@
 .PHONY: clean distclean default
 
 CXX=clang
-CXXFLAGS=-Wall -std=c++11 `llvm-config --cxxflags`
-LDFLAGS=`llvm-config --ldflags --system-libs --libs all`
+CXXFLAGS=-Wall `llvm-config --cxxflags` 
+LDFLAGS=`llvm-config --ldflags --system-libs --libs all` -lstdc++
 
 default: dana
 
@@ -23,6 +23,8 @@ lexer.o: lexer.cpp lexer.hpp parser.hpp ast.hpp symbol.hpp errors.hpp
 parser.o: parser.cpp lexer.hpp ast.hpp symbol.hpp errors.hpp
 
 errors.o: errors.cpp errors.hpp
+
+ast.o: ast.cpp ast.hpp
 
 dana: lexer.o parser.o errors.o ast.o
 	$(CXX) $(CXXFLAGS) -o $@ $^ $(LDFLAGS)
