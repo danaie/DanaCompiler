@@ -61,7 +61,7 @@ public:
 
     virtual void print(std::ostream&) const = 0;
     virtual void sem() {}
-    virtual llvm::Value* codegen() = 0;
+    virtual llvm::Value* codegen() {return nullptr;}
     void declarestd() {
         auto i8PtrTy = llvm::PointerType::get(i8, 0);
         auto voidTy = llvm::Type::getVoidTy(TheContext);
@@ -786,13 +786,13 @@ public:
     }
     // complete list of params names for later alloca
     std::vector<std::string> getParamNames() {
-    std::vector<std::string> ret;
-    for (auto fpardef : params) {
-        std::vector<std::string> paramNames = fpardef->getParamNames();
-        ret.insert(ret.end(), paramNames.begin(), paramNames.end());
+        std::vector<std::string> ret;
+        for (auto fpardef : params) {
+            std::vector<std::string> paramNames = fpardef->getParamNames();
+            ret.insert(ret.end(), paramNames.begin(), paramNames.end());
+        }
+        return ret;
     }
-    return ret;
-}
 private:
     std::vector<FParDef*> params;
 };
