@@ -24,7 +24,7 @@ parser.o: parser.cpp lexer.hpp ast.hpp symbol.hpp errors.hpp
 
 errors.o: errors.cpp errors.hpp
 
-dana: lexer.o parser.o errors.o
+dana: lexer.o parser.o errors.o ast.o
 	$(CXX) $(CXXFLAGS) -o $@ $^ $(LDFLAGS)
 
 clean:

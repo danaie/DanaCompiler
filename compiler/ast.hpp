@@ -490,6 +490,7 @@ public:
         for (size_t i = 0; i < ids.size(); ++i) {
             ids[i]->codegen();
         }
+        return nullptr;
     }
 private:
     std::vector<LValue*> ids;
@@ -524,6 +525,7 @@ public:
         for (size_t i = 0; i < nums.size(); ++i) {
             nums[i].codegen();
         }
+        return nullptr;
     }
 private:
     std::vector<Const_int> nums;
@@ -648,13 +650,13 @@ public:
         llvm::Type *BaseTy = nullptr;
 
         switch (data_type) {
-            case TYPE_INT:
+            case TYPE_int:
                 BaseTy = llvm::Type::getInt32Ty(TheContext); 
                 break;
-            case TYPE_BYTE:
+            case TYPE_byte:
                 BaseTy = llvm::Type::getInt8Ty(TheContext); 
                 break;
-            case TYPE_VOID:
+            case TYPE_void:
                 BaseTy = llvm::Type::getVoidTy(TheContext); 
                 break;
             default:
@@ -847,13 +849,13 @@ public:
     // prepare return Type
     llvm::Type *RetType = nullptr;
     switch (data_type) {
-        case TYPE_INT:
+        case TYPE_int:
             RetType = llvm::Type::getInt32Ty(TheContext);
             break;
-        case TYPE_BYTE:
+        case TYPE_byte:
             RetType = llvm::Type::getInt8Ty(TheContext);
             break;
-        case TYPE_VOID:
+        case TYPE_void:
         default:
             RetType = llvm::Type::getVoidTy(TheContext);
             break;
@@ -922,6 +924,7 @@ public:
         for (LocalDef *def : def_list) {
             def->codegen();
         }
+        return nullptr;
     }
 private:
     std::vector<LocalDef*> def_list;
@@ -1091,6 +1094,7 @@ public:
     }
     virtual llvm::Value* codegen() override {
         head->codegen();
+        return nullptr;
     }
 private:
     Header *head;
@@ -1126,6 +1130,7 @@ public:
             SymbolEntry entry(type->getType(), Alloca);
             st.insert(i->getName(),entry);
         }
+        return nullptr;
 }
 
 private:
