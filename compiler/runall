@@ -1,5 +1,5 @@
 for f in ../programs/dana/programs/*.dana; do
   echo "Running $f ..."
-  ./dana < "$f"
+  ./danac.sh $f
   echo
 done

@@ -5,4 +5,8 @@ if [ "$1" != "" ]; then
     ./dana < $1 > a.ll || exit 1
     llc a.ll -o a.s
     clang a.s lib.a -o a.out
+    if [ -e ./a.out ]; then
+        ./a.out
+        echo ""
+    fi
 fi
