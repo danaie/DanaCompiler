@@ -33,4 +33,5 @@ compiler/*
 !compiler/runallerros
 !compiler/errors.hpp
 !compiler/errors.cpp
+!compiler/stdlib_runtime.cpp
 .vscode
