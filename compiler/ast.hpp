@@ -521,10 +521,8 @@ public:
     }
     
     // fpar_type can be type
-    FParType(const Location& l, Type *t) : AST(l), data_type(t->getDataType()), isRef(false), dim(t->getNums()) , numDims(t->getDims()){
-        //delete t;
-    }
-    // ~FParType() { delete data_type, delete dim;}
+    // fpar_type -> for code gen all we need is llvm type and handle references
+    FParType(const Location& l, Type *t) : AST(l), data_type(t->getDataType()), isRef(false), dim(t->getNums()) , numDims(t->getDims()){}
     virtual void print(std::ostream &out) const override {
         out << "FParType(";
         out << data_type;
@@ -545,9 +543,34 @@ public:
     SymbolType getType() { return stypeofFParType; }
     int getDim() { return numDims; }
 
-    virtual llvm::Value* codegen() override {
-        return nullptr; 
-    }
+    llvm::Type* getLLVMType(llvm::LLVMContext &TheContext) {
+        llvm::Type *BaseTy = nullptr;
+
+        switch (data_type) {
+            case TYPE_INT:
+                BaseTy = llvm::Type::getInt32Ty(TheContext); 
+                break;
+            case TYPE_BYTE:
+                BaseTy = llvm::Type::getInt8Ty(TheContext); 
+                break;
+            case TYPE_VOID:
+                BaseTy = llvm::Type::getVoidTy(TheContext); 
+                break;
+            default:
+                return nullptr; // we have sem , this will never happen (hopefully)
+        }
+
+        // Arrays and References -> pointer to the value.
+        if (isRef || numDims > 0) {
+            // should work??? something about llvm18 having only ptrs with no type.............
+            // i32 -> i32*
+            // static PointerType * getUnqual (Type *ElementType)
+ 	        // This constructs a pointer to an object of the specified type in the default address space (address space zero).
+            return llvm::PointerType::getUnqual(BaseTy);
+        }
+
+        return BaseTy;
+}
 
 private:
     DataType data_type;
@@ -557,12 +580,10 @@ private:
     SymbolType stypeofFParType;
 };
 
+// fpar def -> for code gen we need a vector of llvm types
 class FParDef : public AST {
 public:
-    FParDef(const Location& l, IdList *i, FParType *f = nullptr) : AST(l), id_list(i), fpar_type(f) {
-        //std::cout << "FParDef run" << std::endl;
-
-    }
+    FParDef(const Location& l, IdList *i, FParType *f = nullptr) : AST(l), id_list(i), fpar_type(f) {}
     ~FParDef() { delete id_list; delete fpar_type; } 
     virtual void print(std::ostream &out) const override {
         out << "FParDef(";
@@ -589,13 +610,32 @@ public:
                 stype = TYPE_UNDEFINED;
             // keeps var type for calling function
             // (int, int, int)
-            //std::cout << "st.insert in fpardef getListTypeOfParam: " << id->getName() << std::endl;
             DEBUG_LOG("st.insert in fpardef getListTypeOfParam: " << id->getName());
             if (!st.insert(id->getName(), SymbolEntry(stype))) 
                 semantic_error(this->loc,(std::string("Duplicate variable name ") + id->getName() + "\n").c_str());
             ret.push_back(stype);           
         } 
         return ret;
+    }
+    // anti gia codegen
+    // "x, y : int" -> {i32, i32}
+    // do we need inserts/ alloca? who knows................................
+    std::vector<llvm::Type*> getLLVMfparTypes() {
+        std::vector<llvm::Type*> ret;
+        llvm::Type *llvmFparType = fpar_type->getLLVMType(TheContext); 
+        for (LValue* id : *id_list) {
+            ret.push_back(llvmFparType);
+        }
+        return ret;
+    }
+
+    // returns vector with param names
+    std::vector<std::string> getParamNames() {
+        std::vector<std::string> names;
+        for (LValue* id : *id_list) {
+            names.push_back(id->getName());
+        }
+        return names;
     }
 private:
     IdList *id_list;
@@ -623,7 +663,6 @@ public:
     // anti gia sem
     // calls getListTypeOfParam for every fpardef -> () + (int, int, int) + (byte) + (int, byte, byte)
     std::vector<SymbolType> getVectorOfParams () {
-        //std::cout << "called getVectorOfParams in param section " << std::endl;
         DEBUG_LOG("called getVectorOfParams in param section ");
         std::vector<SymbolType> ret;
         std::vector<SymbolType> i;
@@ -633,26 +672,35 @@ public:
         }
         return ret;
     }
+    // full vector of llvm param types
+    std::vector<llvm::Type*> getLLVMparamTypes() {
+        std::vector<llvm::Type*> ret;
+        for (auto fpardef : params) {
+            std::vector<llvm::Type*> i = fpardef->getLLVMfparTypes();          
+            ret.insert(ret.end(), i.begin(), i.end());  
+        }
+        return ret;
+    }
+    // complete list of params names for later alloca
+    std::vector<std::string> getParamNames() {
+    std::vector<std::string> ret;
+    for (auto fpardef : params) {
+        std::vector<std::string> paramNames = fpardef->getParamNames();
+        ret.insert(ret.end(), paramNames.begin(), paramNames.end());
+    }
+    return ret;
+}
 private:
     std::vector<FParDef*> params;
 };
 
-
+// HERE WE CREATE THE LLVM FUNCTION
 class Header: public AST {
 public:
-    Header(const Location& l, LValue *i,DataType d, ParamSection * p) : AST(l),id(i), data_type(d), params(p) {
-        //std::cout << "Header run" << std::endl;
-
-    }
-    Header(const Location& l, LValue *i, ParamSection * p) : AST(l), id(i), params(p) {
-        //std::cout << "Header run" << std::endl;
-    }
-    Header(const Location& l, LValue *i,DataType d) : AST(l), id(i), data_type(d) {
-        //std::cout << "Header run" << std::endl;
-    }
-    Header(const Location& l, LValue *i) : AST(l), id(i) {
-        //std::cout << "Header run" << std::endl;
-    }
+    Header(const Location& l, LValue *i,DataType d, ParamSection * p) : AST(l),id(i), data_type(d), params(p) {}
+    Header(const Location& l, LValue *i, ParamSection * p) : AST(l), id(i), params(p) {}
+    Header(const Location& l, LValue *i,DataType d) : AST(l), id(i), data_type(d) {}
+    Header(const Location& l, LValue *i) : AST(l), id(i) {}
 
     virtual void print(std::ostream &out) const override {
         out << "Header(";
@@ -670,7 +718,6 @@ public:
     }
 
     virtual void sem() override {
-        //std::cout << "sem header " << id->getName() << std::endl;
         DEBUG_LOG("sem header " << id->getName());
         std::string name = id->getName();
         SymbolType retType = DataTypeToSymbolType(data_type);
@@ -685,7 +732,55 @@ public:
             st.openFunc(name,retType);   
     }
     
-    ~Header() { delete id; delete params;}
+    ~Header() { delete id; delete params; }
+    
+    // function inherits from value in llvm ... should work...????????????
+    virtual llvm::Function* codegen() override {
+    
+    // type of params
+    std::vector<llvm::Type*> ArgTypes;
+    if (params != nullptr) {
+        ArgTypes = params->getLLVMparamTypes();
+    }
+
+    // prepare return Type
+    llvm::Type *RetType = nullptr;
+    switch (data_type) {
+        case TYPE_INT:
+            RetType = llvm::Type::getInt32Ty(TheContext);
+            break;
+        case TYPE_BYTE:
+            RetType = llvm::Type::getInt8Ty(TheContext);
+            break;
+        case TYPE_VOID:
+        default:
+            RetType = llvm::Type::getVoidTy(TheContext);
+            break;
+    }
+
+    // Function Type
+    // (ResultType, Args, isVarArg)
+    llvm::FunctionType *functiontype = llvm::FunctionType::get(RetType, ArgTypes, false);
+    // here the function is created
+    // ExternalLinkage = accessible from other parts of the program
+    // static Function * Create (FunctionType *Ty, LinkageTypes Linkage, const Twine &N, Module &M)
+ 	// Creates a new function and attaches it to a module.
+    llvm::Function *func = llvm::Function::Create(functiontype, llvm::Function::ExternalLinkage, id->getName(), TheModule.get());
+    
+    // add params names
+    if (params != nullptr) {
+        std::vector<std::string> paramNames = params->getParamNames();
+        int i = 0;
+        for (auto &Arg : func->args()) {
+            Arg.setName(paramNames[i]);  
+            i++;
+        }     
+    }
+    st.openScope();
+    return func;
+}
+
+ParamSection* getParams() { return params; }
 
 private:
     LValue *id;
@@ -696,8 +791,8 @@ private:
 // list of local defs
 class LocalDefPlus: public LocalDef {
 public:
-    LocalDefPlus(const Location& loc, LocalDef *l) : LocalDef(loc), def_list() { def_list.push_back(l); 
-        //std::cout << "LocalDefPlus run" << std::endl;
+    LocalDefPlus(const Location& loc, LocalDef *l) : LocalDef(loc), def_list() { 
+        def_list.push_back(l); 
     }
     ~LocalDefPlus() { 
         for (LocalDef *s : def_list) {
@@ -717,10 +812,14 @@ public:
     }
 
     virtual void sem() override {
-        //std::cout << "sem localdefplus " << std::endl;
         DEBUG_LOG("sem localdefplus");
         for (LocalDef *def : def_list) {
             def->sem();
+        }
+    }
+    virtual llvm::Value* codegen() override {
+        for (LocalDef *def : def_list) {
+            def->codegen();
         }
     }
 private:
@@ -767,10 +866,7 @@ private:
 
 class FuncDef: public LocalDef {
 public:
-    FuncDef(const Location& loc, Header *h, Block *b, LocalDefPlus *l=nullptr) : LocalDef(loc), head(h), local_def(l), block(b) {
-        //std::cout << "FuncDef run" << std::endl;
-
-    }
+    FuncDef(const Location& loc, Header *h, Block *b, LocalDefPlus *l=nullptr) : LocalDef(loc), head(h), local_def(l), block(b) {}
     ~FuncDef() { delete head; delete local_def; delete block; }
     virtual void print(std::ostream &out) const override {
         out << "FuncDef(";
@@ -785,7 +881,6 @@ public:
     }
 
     virtual void sem() override {
-        //std::cout << "sem funcdef" << std::endl;
         DEBUG_LOG("sem funcdef");
         head->sem();
         if (local_def != nullptr)
@@ -793,38 +888,85 @@ public:
         block->sem();
         st.closeScope();
         st.closeFunc();
-        // if (!st.closeFunc()) 
-        //     semantic_error(this->loc, "Control reaches end of non-void function\n");
+        
 
     }
 
     virtual llvm::Value* codegen() override {
-        llvm::Function *TheFunction = Builder.GetInsertBlock()->getParent();
-        llvm::BasicBlock *headBB = llvm::BasicBlock::Create(TheContext, "head", TheFunction);
-        llvm::BasicBlock *localdefsBB = llvm::BasicBlock::Create(TheContext, "localdefs", TheFunction);
-        llvm::BasicBlock *blockBB = llvm::BasicBlock::Create(TheContext, "block", TheFunction);
-        llvm::BasicBlock *afterBB = llvm::BasicBlock::Create(TheContext, "afterFuncDef", TheFunction);
+        // save block before func
+        llvm::BasicBlock *beforeBB = Builder.GetInsertBlock();
+        // create function with head codegen
+        llvm::Function *TheFunction = llvm::cast<llvm::Function>(head->codegen());
+        if (!TheFunction) return nullptr;
 
-        //compile head first
-        Builder.SetInsertPoint(headBB);
-        head->codegen();
-        Builder.CreateBr(localdefsBB);
+        llvm::BasicBlock *funcBB = llvm::BasicBlock::Create(TheContext, "func", TheFunction);
+        Builder.SetInsertPoint(funcBB);
 
-        //compile local defs
-        Builder.SetInsertPoint(localdefsBB);
-        if (local_def != nullptr)
+        // here we do alloca every param
+        ParamSection *params = head->getParams();
+        std::vector<std::string> paramNames;
+        if (params) 
+            paramNames = params->getParamNames();
+
+        unsigned Idx = 0;
+        for (auto &Arg : TheFunction->args()) {
+            std::string ArgName = paramNames[Idx++];
+
+            llvm::IRBuilder<> TmpB(&TheFunction->getEntryBlock(), TheFunction->getEntryBlock().begin());
+            llvm::AllocaInst *Alloca = TmpB.CreateAlloca(Arg.getType(), nullptr, ArgName);
+            Builder.CreateStore(&Arg, Alloca);
+
+            SymbolEntry se;
+            se.llvmVal = Alloca; 
+            st.insert(ArgName, se);
+        }
+
+        if (local_def) {
             local_def->codegen();
-        Builder.CreateBr(blockBB);
-
-        //compile block
-        Builder.SetInsertPoint(blockBB);
+        }
         block->codegen();
-        st.closeScope();
-        Builder.CreateBr(afterBB);
+        // if there is no terminator -> for voids
+        if (!Builder.GetInsertBlock()->getTerminator()) {
+            if (TheFunction->getReturnType()->isVoidTy()) {
+                Builder.CreateRetVoid();
+            } 
+            else {
+            // Function expects a value but reached end? (Undefined Behavior)
+            Builder.CreateUnreachable(); 
+            }
+        }
 
-        Builder.SetInsertPoint(afterBB);
+        st.closeScope();        
+        llvm::verifyFunction(*TheFunction); // Checks for broken IR
+
+        // RESTORE STATE
+        if (beforeBB) Builder.SetInsertPoint(beforeBB);
         return nullptr;
 
+        // llvm::BasicBlock *headBB = llvm::BasicBlock::Create(TheContext, "head", TheFunction);
+        // llvm::BasicBlock *localdefsBB = llvm::BasicBlock::Create(TheContext, "localdefs", TheFunction);
+        // llvm::BasicBlock *blockBB = llvm::BasicBlock::Create(TheContext, "block", TheFunction);
+        // llvm::BasicBlock *afterBB = llvm::BasicBlock::Create(TheContext, "afterFuncDef", TheFunction);
+
+        // //compile head first
+        // Builder.SetInsertPoint(headBB);
+        // head->codegen();
+        // Builder.CreateBr(localdefsBB);
+
+        // //compile local defs
+        // Builder.SetInsertPoint(localdefsBB);
+        // if (local_def != nullptr)
+        //     local_def->codegen();
+        // Builder.CreateBr(blockBB);
+
+        // //compile block
+        // Builder.SetInsertPoint(blockBB);
+        // block->codegen();
+        // st.closeScope();
+        // Builder.CreateBr(afterBB);
+
+        // Builder.SetInsertPoint(afterBB);
+        // return nullptr;
     }
 private:
     Header *head;
@@ -835,10 +977,7 @@ private:
 // just calls sem of header
 class FuncDecl: public LocalDef {
 public:
-    FuncDecl(const Location& l, Header *h) : LocalDef(l), head(h) {
-        //std::cout << "FunDecl run" << std::endl;
-
-    }
+    FuncDecl(const Location& l, Header *h) : LocalDef(l), head(h) {}
     ~FuncDecl() { delete head; }
     virtual void print(std::ostream &out) const override {
         out << "FuncDecl(";
@@ -846,13 +985,11 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        //std::cout << "sem func decl" << std::endl;
         DEBUG_LOG("sem func decl");
         head->sem();
     }
     virtual llvm::Value* codegen() override {
         head->codegen();
-        return nullptr;
     }
 private:
     Header *head;
@@ -861,7 +998,6 @@ private:
 class VarDef: public LocalDef {
 public:
     VarDef(const Location& l, IdList *i, Type *t) : LocalDef(l), ids(i), type(t) {
-        //std::cout << "VarDef run" << std::endl;
     }
     ~VarDef() { delete ids; delete type; }
     virtual void print(std::ostream &out) const override {
@@ -872,7 +1008,6 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        //std::cout << "sem var def: " << std::endl;
         DEBUG_LOG("sem var def");
         type->sem();
         for (LValue* i : *ids) {
@@ -931,9 +1066,7 @@ private:
 
 class Elif: public AST {
 public:
-    Elif(const Location& l ) : AST(l), elif_list() {
-        //std::cout << "Elif run" << std::endl;
-    }
+    Elif(const Location& l ) : AST(l), elif_list() {}
     ~Elif() { 
         for (auto& p : elif_list) {
             delete p.first;   
@@ -1246,6 +1379,15 @@ public:
         }
         return ret;
     }
+
+    virtual std::vector<llvm::Value*> codegen_params() {
+        std::vector<llvm::Value*> ret;
+        for (auto expr: v) {
+            ret.push_back(expr->codegen());
+        }
+        return ret;
+
+    }
 private:
     std::vector<Expr*> v;
 };
@@ -1489,7 +1631,6 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        //std::cout << "sem procall: " << id->getName() << std::endl;
         DEBUG_LOG("sem procall: " << id->getName());
         std::string name = id->getName();
         SymbolEntry *se = st.lookup(name);
@@ -1501,15 +1642,33 @@ public:
         if (expr)
             p = expr->getListOfTypes();
         if (!st.paramMatch(name,p)) {
-            // std::string error_msg = "Parameter mismatch expected " + printVector(st.getParams(name))
-            //         + " and got " + printVector(p) + "\n";
-            // semantic_error(this->loc,error_msg.c_str());
             std::ostringstream oss;
             oss  << " Parameter mismatch. Expected " << st.getParams(name)
                 << " and got " << p << std::endl;
             semantic_error(this->loc, oss.str());
         }
     }
+    virtual llvm::Value* codegen() override {
+    llvm::Function *CalleeF = TheModule->getFunction(id->getName());
+
+    // will never happen , we have sem
+    if (!CalleeF) {
+        return nullptr; 
+    }
+    // compile args
+    std::vector<llvm::Value*> ArgsV;
+    if (expr != nullptr) {
+        ArgsV = expr->codegen_params();
+    }
+    // might need to do something or check about param size...?
+    // what happens if void expects i8 but it gets i32...? is it possible to happen?
+    // or a ref??????????????????
+
+    // return null in case of a void
+    return Builder.CreateCall(CalleeF, ArgsV, "");
+    }
+        
+
 private:
     LValue *id;
     CommaExpr *expr;
@@ -1518,7 +1677,6 @@ private:
 class FunCall: public Expr {
 public:    
     FunCall(const Location& l, LValue* i, CommaExpr *e = nullptr) : Expr(l), id(i), expr(e) {
-        //std::cout << "FunCall run" << std::endl;
     }
     virtual void print(std::ostream &out) const override {
         out << "FunCall(";
@@ -1543,15 +1701,30 @@ public:
         if (expr)
             p = expr->getListOfTypes();
         if (!st.paramMatch(name,p)) {
-            // std::string error_msg = "Parameter mismatch expected " + printVector(st.getParams(name))
-            //         + " and got " + printVector(p) + "\n";
-            // semantic_error(this->loc,error_msg.c_str());
             std::ostringstream oss;
             oss << " Parameter mismatch. Expected " << st.getParams(name)
                 << " and got " << p << std::endl;
             semantic_error(this->loc, oss.str());
         }
         expr_type = se->retType;         
+    }
+
+    virtual llvm::Value* codegen() override {
+    llvm::Function *CalleeF = TheModule->getFunction(id->getName());
+
+    // will never happen , we have sem
+    if (!CalleeF) {
+        return nullptr; 
+    }
+    // compile args
+    std::vector<llvm::Value*> ArgsV;
+    if (expr != nullptr) {
+        ArgsV = expr->codegen_params();
+    }
+    // might need to do something or check about param size...?
+    // what happens if func expects i8 but it gets i32...? is it possible to happen?
+    // or refffssss..........???
+    return Builder.CreateCall(CalleeF, ArgsV, "funccalltmp");
     }
 private:
     LValue *id;
