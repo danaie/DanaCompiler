@@ -927,6 +927,24 @@ public:
             def->sem();
         }
     }
+
+    // std::vector<VariableInfo> getVariables() {
+    //     std::vector<VariableInfo> vars;
+    //     for (LocalDef *def : def_list) {
+    //         if (VarDef *vd = dynamic_cast<VarDef*>(def)) {
+    //             Type* t = vd->getType();
+    //             IdList* ids = vd->getIds();
+    //             if (ids) {
+    //                 for (LValue* id : *ids) {
+    //                     vars.push_back(VariableInfo(id->getName(), t));
+    //                 }
+    //             }
+    //         }
+    //     }
+    //     return vars;
+    // }
+
+
     virtual llvm::Value* codegen() override {
         for (LocalDef *def : def_list) {
             def->codegen();
@@ -1054,30 +1072,7 @@ public:
         if (beforeBB) Builder.SetInsertPoint(beforeBB);
         return nullptr;
 
-        // llvm::BasicBlock *headBB = llvm::BasicBlock::Create(TheContext, "head", TheFunction);
-        // llvm::BasicBlock *localdefsBB = llvm::BasicBlock::Create(TheContext, "localdefs", TheFunction);
-        // llvm::BasicBlock *blockBB = llvm::BasicBlock::Create(TheContext, "block", TheFunction);
-        // llvm::BasicBlock *afterBB = llvm::BasicBlock::Create(TheContext, "afterFuncDef", TheFunction);
 
-        // //compile head first
-        // Builder.SetInsertPoint(headBB);
-        // head->codegen();
-        // Builder.CreateBr(localdefsBB);
-
-        // //compile local defs
-        // Builder.SetInsertPoint(localdefsBB);
-        // if (local_def != nullptr)
-        //     local_def->codegen();
-        // Builder.CreateBr(blockBB);
-
-        // //compile block
-        // Builder.SetInsertPoint(blockBB);
-        // block->codegen();
-        // st.closeScope();
-        // Builder.CreateBr(afterBB);
-
-        // Builder.SetInsertPoint(afterBB);
-        // return nullptr;
     }
 private:
     Header *head;
@@ -1119,6 +1114,9 @@ public:
         type->print(out);
         out << ")";
     }
+    Type* getType() const { return type; }
+    IdList* getIds() const { return ids; }
+
     virtual void sem() override {
         DEBUG_LOG("sem var def");
         type->sem();

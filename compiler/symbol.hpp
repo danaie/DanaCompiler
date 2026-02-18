@@ -88,6 +88,12 @@ inline std::ostream& operator<<(std::ostream &out, const std::vector<SymbolType>
     return out;
 }
 
+struct VariableInfo {
+    std::string name;
+    llvm::Type* type;
+    VariableInfo(std::string n, llvm::Type* t) : name(n), type(t) {}
+};
+
 
 struct SymbolEntry {
     SymbolType sType, retType=TYPE_VOID; 
@@ -109,7 +115,13 @@ struct SymbolEntry {
 class Scope {
 public:
     Scope() {
-    DEBUG_LOG("Scope: Constructor called for type ");
+
+    // for codegen scope is the CONTEXT STRUCT
+    // The pointer to the allocated struct instance -> the value pass to children
+    llvm::Value* myContextPtr = nullptr;    
+    // Pointer to Parent's Context -> get this from the function arguments
+    llvm::Value* staticLinkToparentStruct = nullptr;
+
     }
     void initSTL() {
         locals["writeInteger"] = SymbolEntry(TYPE_FUNC, TYPE_INT);  
@@ -128,29 +140,23 @@ public:
         locals["strcat"] = SymbolEntry(TYPE_FUNC);  
     }
     SymbolEntry * lookup(std::string var) {
-        // std::cout << "[DEBUG] Scope: Looking up '" << var << "' in current scope... ";
         DEBUG_LOG("Scope: Looking up '" << var << "' in current scope... ");
         if(locals.find(var) == locals.end()) {
-            // std::cout << "Not found." << std::endl;
             DEBUG_LOG("Not found.");
             return nullptr;
         }
-        // std::cout << "Found." << std::endl;
         DEBUG_LOG("Found.");
         return &(locals[var]);
     }
     bool insert(std::string var, SymbolEntry se) {
-        // std::cout << "[DEBUG] Scope: Attempting to insert '" << var << "' (Type: " << se.sType << ")... ";
         DEBUG_LOG("Scope: Attempting to insert '" << var << "' (Type: " << se.sType << ")... ");
         // We assume that a func and a var can not have the same name
         // Also assume no overloaded functions
         if (locals.find(var) != locals.end()) {
-            // std::cout << "FAILED. Duplicate variable name." << var << std::endl;
             DEBUG_LOG("FAILED. Duplicate variable name. " << var);
             return false;
         }
         locals[var] = se;
-        // std::cout << "Success." << std::endl;
         DEBUG_LOG("Success.");
         return true;
     }
@@ -248,13 +254,9 @@ public:
         DEBUG_LOG("added func " << name << " with ret type " << ret << " with params " << p);
     }
     void closeFunc() {
-        //std::cout << "[DEBUG] End of func " << last_added.back() << std::endl;
         DEBUG_LOG("[DEBUG] End of func " << last_added.back());
-        // bool ret = retUsed;
-        // if (retType().st == TYPE_VOID) ret = true;
         last_added.pop_back();
-        // retUsed = false;
-        // return ret;
+        
     }
     SymbolType retType() {
         if (last_added.empty()) return TYPE_UNDEFINED;
@@ -285,33 +287,27 @@ public:
         scopes.push_back(init);
     }
     SymbolEntry * lookup(std::string var) {
-        // std::cout << "[DEBUG] SymbolTable: lookup('" << var << "') starting across " << scopes.size() << " scopes." << std::endl;
         DEBUG_LOG("SymbolTable: lookup('" << var << "') starting across " << scopes.size() << " scopes.");
         for (auto i = scopes.rbegin(); i != scopes.rend(); i++) {
             SymbolEntry *e = i->lookup(var);
             if (e != nullptr) {
-                // std::cout << "[DEBUG] SymbolTable: Found '" << var << "'." << std::endl;
                 DEBUG_LOG("SymbolTable: Found '" << var << " with type " << e->sType << "'.");
                 return e;
             }
         }
-        // std::cout << "[DEBUG] SymbolTable: '" << var << "' not found anywhere. Raising Error." << std::endl;
         DEBUG_LOG("SymbolTable: '" << var << "' not found anywhere. Raising Error.");
         return nullptr; // var not found
     }
     bool insert(std::string var, SymbolEntry se) {
         if (scopes.empty()) {
-            //std::cout << "[DEBUG] SymbolTable Error: Attempted insert with no open scopes!" << std::endl;
             DEBUG_LOG("SymbolTable Error: Attempted insert with no open scopes!");
             return false; //should never reach
         }
-        //std::cout << "[DEBUG] SymbolTable: insert('" << var << "') requested." << std::endl;
         DEBUG_LOG("SymbolTable: insert('" << var << "') requested.");
         return scopes.back().insert(var,se);
     }
 
     void openScope() {
-        // std::cout << "[DEBUG][*OPENSCOPE*] SymbolTable: openScope(). New Depth: " << (scopes.size() + 1) << std::endl;
         DEBUG_LOG("[*OPENSCOPE*] SymbolTable: openScope(). New Depth: " << (scopes.size() + 1));
         scopes.push_back(Scope());
     }
@@ -369,6 +365,11 @@ public:
     SymbolType getRetType (std::string name) {
         return funcs.lookup(name);
     }
+
+    int getOpenScopes() {
+        return scopes.size();
+    }
+
 private:
     std::vector<Scope> scopes;
     OpenLoops loops;   
