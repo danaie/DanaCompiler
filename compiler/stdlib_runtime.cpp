@@ -1,66 +1,70 @@
-#include <iostream>
+#include <cstdio>
+#include <cstdint>
 
+extern "C" {
 // writeInteger(int)
-void writeInteger(int n) {
-    std::cout << n;
+void writeInteger(int32_t n) {
+    printf("%d",n);
 }
 // writeByte(byte)
-void writeByte(unsigned char c) {
-    std::cout << int(c);
+void writeByte(uint8_t c) {
+    printf("%u", c);
 }
 // writeChar(byte)
-void writeChar(unsigned char c) {
-    std::cout << c;
+void writeChar(uint8_t c) {
+    putchar(c);
 }
 // writeString(byte[])
-void writeString(unsigned char str[]) {
-    std::cout << str;
+void writeString(uint8_t str[]) {
+    printf("%s", (char*)str);
 }
 // readInteger() -> int
-int readInteger() {
-    int n;
-    std::cin >> n;
-    return n;
+int32_t readInteger() {
+    int32_t val;
+    scanf("%d", &val);
+    return val;
 }
 // readByte() -> byte
-unsigned char readByte() {
-    int b;
-    std::cin >> b;
-    return (unsigned char) b;
+uint8_t readByte() {
+    unsigned int val;
+    scanf("%u", &val);
+    return (uint8_t)val;
 }
 // readChar() -> byte
-unsigned char readChar() {
-    unsigned char b;
-    std::cin >> b;
-    return b;
+uint8_t readChar() {
+    int c = getchar();
+    return (uint8_t)c;
 }
 // readString(int, byte[])
-void readString(int n, unsigned char s[]) {
+void readString(int32_t n, uint8_t s[]) {
     int i = 0;
-    char c;
-    while (i < n - 1 && std::cin.get(c) && c != '\n') {
-        s[i++] = (unsigned char) c;
+    int c;
+    while (i < n - 1) {
+        c = getchar();
+        if (c == '\n' || c == EOF) break;
+        s[i++] = (uint8_t)c;
     }
     s[i] = '\0';
 }
 
+
 // extend(byte) -> int
-int extend(unsigned char c) {
-    return (int) c;
+int extend(uint8_t c) {
+    return (int32_t) c;
 }
 // shrink(int) -> byte
-unsigned char shrink(int n) {
-    return (unsigned char) n;
+uint8_t shrink(int32_t n) {
+    return (uint8_t)(n & 0xFF);
 }
 // strlen(byte[]) -> int
-int strlen(unsigned char str[]) {
+int strlen(uint8_t str[]) {
     int i = 0;
     while (str[i++] != '\0');
     return i-1;
 }
 
 // strcmp(byte[], byte[]) -> int
-int strcmp(unsigned char s1[], unsigned char s2[]) {
+int strcmp(uint8_t s1[], uint8_t s2[]) {
     int i = 0;
     while (s1[i] != '\0' && s2[i] != '\0') {
         if (s1[i] != s2[i]) return s1[i] - s2[i];
@@ -70,7 +74,7 @@ int strcmp(unsigned char s1[], unsigned char s2[]) {
 }
 
 // strcpy(byte[], byte[])
-void strcpy(unsigned char trg[], unsigned char src[]) {
+void strcpy(uint8_t trg[], uint8_t src[]) {
     int i = 0;
     while (src[i] != '\0') {
         trg[i] = src[i];
@@ -80,7 +84,7 @@ void strcpy(unsigned char trg[], unsigned char src[]) {
 }
 
 // strcat(byte[], byte[])
-void strcat(unsigned char trg[], unsigned char src[]) {
+void strcat(uint8_t trg[], uint8_t src[]) {
     int i = 0;
     while (trg[i] != '\0') i++;
 
@@ -91,3 +95,4 @@ void strcat(unsigned char trg[], unsigned char src[]) {
     trg[i] = '\0';
 }
 
+}
