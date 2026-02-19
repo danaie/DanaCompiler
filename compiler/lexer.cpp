@@ -1186,12 +1186,16 @@ case 44:
 /* rule 44 can match eol */
 YY_RULE_SETUP
 #line 196 "lexer.l"
-{  yylval.var = new std::string(yytext); return T_string_literal; }
+{  
+                                                                std::string raw(yytext);
+                                                                yylval.var = new std::string(raw.substr(1, raw.length() - 2));
+                                                                return T_string_literal; 
+                                                            }
 	YY_BREAK
 case 45:
 /* rule 45 can match eol */
 YY_RULE_SETUP
-#line 198 "lexer.l"
+#line 202 "lexer.l"
 {
                     lexical_error(lineno,colno,yytext, "Multiline string not allowed");
                 }
@@ -1199,13 +1203,13 @@ YY_RULE_SETUP
 case 46:
 /* rule 46 can match eol */
 YY_RULE_SETUP
-#line 202 "lexer.l"
+#line 206 "lexer.l"
 {
                     lexical_error(lineno,colno,yytext, "Invalid character literal");
                 }
 	YY_BREAK
 case YY_STATE_EOF(INITIAL):
-#line 206 "lexer.l"
+#line 210 "lexer.l"
 {
                 if (pending_autoends > 0) {
                     pending_autoends--;
@@ -1226,17 +1230,17 @@ case YY_STATE_EOF(INITIAL):
 	YY_BREAK
 case 47:
 YY_RULE_SETUP
-#line 226 "lexer.l"
+#line 230 "lexer.l"
 {
                     lexical_error(lineno,colno,yytext, "Illegal character");
                 }
 	YY_BREAK
 case 48:
 YY_RULE_SETUP
-#line 230 "lexer.l"
+#line 234 "lexer.l"
 YY_FATAL_ERROR( "flex scanner jammed" );
 	YY_BREAK
-#line 1240 "lexer.cpp"
+#line 1244 "lexer.cpp"
 
 	case YY_END_OF_BUFFER:
 		{
@@ -2242,7 +2246,7 @@ void yyfree (void * ptr )
 
 #define YYTABLES_NAME "yytables"
 
-#line 230 "lexer.l"
+#line 234 "lexer.l"
 
 
 

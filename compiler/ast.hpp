@@ -360,28 +360,37 @@ public:
     }
     // returns a pointers that points to the location of current lvalue location.
     virtual llvm::Value* getPointer() {
-        SymbolEntry *e = st.lookup(var);
-        return e->llvmVal; 
+        if (isString) {
+            if (!strGlobal) {
+                llvm::Constant* strConst =
+                    llvm::ConstantDataArray::getString(TheContext, var, true);
+
+                strGlobal = new llvm::GlobalVariable(
+                    *TheModule,
+                    strConst->getType(),          
+                    true,                         
+                    llvm::GlobalValue::PrivateLinkage,
+                    strConst,
+                    ".str"
+                );
+            }
+            return strGlobal; // pointer to array
+        }
+
+        SymbolEntry* e = st.lookup(var);
+        return e->llvmVal;
     }
 
     virtual llvm::Value* codegen() override {
-        if (isString) {
-            // arrays are saved globally , return pointer to first element
-            return Builder.CreateGlobalStringPtr(var, "strtmp");
-        } 
-        else {
-            SymbolEntry *e = st.lookup(var);
-            llvm::Type* llvmTy = nullptr;
-            if (e->sType.st == TYPE_INT) llvmTy = i32;
-            else if (e->sType.st == TYPE_BYTE) llvmTy = i8;
-            if (arrayDim == 0) {
-                return Builder.CreateLoad(llvmTy, e->llvmVal, var.c_str());
-            }
-            else {
-                // array -> we just return the pointer
-                return e->llvmVal;
-            }         
+        llvm::Value* addr = getPointer();
+
+        if (expr_type.dim > 0) {
+            // array/string → do not load
+            return addr;
         }
+
+        llvm::Type* elemTy = (expr_type.st == TYPE_INT) ? i32 : i8;
+        return Builder.CreateLoad(elemTy, addr, var.c_str());
     }
     virtual std::string getName() { return var; }
 protected: 
@@ -389,6 +398,7 @@ protected:
     std::string var;
     bool isString;
     std::vector<Expr*> dimSizes; // ΜΕΓΕΘΟΣ ΚΑΘΕ DIMENTION TOY ΠΙΝΑΚΑ
+    llvm::GlobalVariable* strGlobal = nullptr; // per string literal
 };
 
 
@@ -733,7 +743,7 @@ public:
     std::vector<llvm::Type*> getLLVMfparTypes() {
         std::vector<llvm::Type*> ret;
         llvm::Type *llvmFparType = fpar_type->getLLVMType(TheContext); 
-        for (LValue* id : *id_list) {
+        for (LValue* _ : *id_list) {
             ret.push_back(llvmFparType);
         }
         return ret;
@@ -1131,8 +1141,6 @@ public:
         if (type->getDataType() == TYPE_int) llvmTy = i32;
         else if (type->getDataType() == TYPE_byte) llvmTy = i8;
         for (LValue* i : *ids) {
-            llvm::Function* currentFunction =
-                Builder.GetInsertBlock()->getParent();
             llvm::AllocaInst *Alloca = Builder.CreateAlloca(llvmTy, nullptr, i->getName());
             SymbolEntry entry(type->getType(), Alloca);
             st.insert(i->getName(),entry);
@@ -1777,24 +1785,121 @@ public:
             semantic_error(this->loc, oss.str());
         }
     }
-    virtual llvm::Value* codegen() override {
-    llvm::Function *CalleeF = TheModule->getFunction(id->getName());
+    llvm::Value* codegen() override {
+        llvm::Function *CalleeF = TheModule->getFunction(id->getName());
+        if (!CalleeF) return nullptr; // this should never reach cuse sem()
+        std::vector<llvm::Value*> ArgsV;
+        std::vector<SymbolType> ArgTypes;
+        if (expr != nullptr) {
+            ArgsV = expr->codegen_params();
+            ArgTypes = expr->getListOfTypes();
+            // Ensure types match parameters
+        //     for (size_t idx = 0; idx < ArgsV.size(); idx++) {
+        //         llvm::Value* Arg = ArgsV[idx];
+        //         SymbolType argType = ArgTypes[idx];
+        //         llvm::Type* ParamTy = CalleeF->getFunctionType()->getParamType(idx);
+        //         // Array decay
+        //         if (ParamTy->isPointerTy() && argType.dim > 0) {
+        //             llvm::Type* elemTy = nullptr;
+        //             if (argType.st == TYPE_INT) elemTy = i32;
+        //             else if (argType.st == TYPE_BYTE) elemTy = i8;
+        //             else {
+        //                 semantic_error(this->loc, "Unsupported array element type in call");
+        //                 return nullptr;
+        //             }
+        //             std::cerr << "befor gep" << std::endl;
+        //             Arg->dump();
+        //             Arg->print(llvm::errs());
+        //             llvm::errs() << "\nType: ";
+        //             Arg->getType()->print(llvm::errs());
+        //             llvm::errs() << "\n";
+        //             //this does not do anything whyyyyyyyy?
+        //             Arg = Builder.CreateInBoundsGEP(
+        //                 elemTy,
+        //                 Arg,
+        //                 {c32(0), Builder.getInt32(0)},
+        //                 "arraydecay"
+        //             );
+        //             std::cerr << "after gep" << std::endl;
+        //             Arg->dump();
+        //             Arg->print(llvm::errs());
+        //             llvm::errs() << "\nType: ";
+        //             Arg->getType()->print(llvm::errs());
+        //             llvm::errs() << "\n";
 
-    // will never happen , we have sem
-    if (!CalleeF) {
-        return nullptr; 
-    }
-    // compile args
-    std::vector<llvm::Value*> ArgsV;
-    if (expr != nullptr) {
-        ArgsV = expr->codegen_params();
-    }
-    // might need to do something or check about param size...?
-    // what happens if void expects i8 but it gets i32...? is it possible to happen?
-    // or a ref??????????????????
+        //         }
+        //         // integer cast
+        //         else if (Arg->getType()->isIntegerTy() && ParamTy->isIntegerTy()) {
+        //             unsigned argWidth   = Arg->getType()->getIntegerBitWidth();
+        //             unsigned paramWidth = ParamTy->getIntegerBitWidth();
 
-    // return null in case of a void
-    return Builder.CreateCall(CalleeF, ArgsV, "");
+        //             if (argWidth > paramWidth)
+        //                 Arg = Builder.CreateTrunc(Arg, ParamTy, "argcast");
+        //             else if (argWidth < paramWidth)
+        //                 Arg = Builder.CreateSExt(Arg, ParamTy, "argcast");
+        //         }
+        //         // should never hapend cause of sem()
+        //         else if (Arg->getType() != ParamTy) {
+        //             semantic_error(this->loc,
+        //                 "Argument type mismatch in call to " + id->getName());
+        //             return nullptr;
+        //         }
+        //         ArgsV[idx] = Arg;
+        //     }
+        // }
+            unsigned int idx = 0;
+            for (auto &Arg : ArgsV) {
+                Arg->dump();
+                llvm::Type* ParamTy = CalleeF->getFunctionType()->getParamType(idx);
+                // what about refffssss..........???
+                if (Arg->getType() != ParamTy) {
+                    // array pointer decay
+                    if (ParamTy->isPointerTy()) {
+                        // Global array
+                        if (auto *GV = llvm::dyn_cast<llvm::GlobalVariable>(Arg)) {
+                            llvm::Type *valueTy = GV->getValueType();
+                            if (valueTy->isArrayTy()) {
+                                Arg = Builder.CreateGEP(
+                                    valueTy,
+                                    GV,
+                                    {Builder.getInt32(0), Builder.getInt32(0)},
+                                    "arraydecay"
+                                );
+                            }
+                        }
+                        // Local array
+                        else if (auto *AI = llvm::dyn_cast<llvm::AllocaInst>(Arg)) {
+                            llvm::Type *allocTy = AI->getAllocatedType();
+                            if (allocTy->isArrayTy()) {
+                                Arg = Builder.CreateGEP(
+                                    allocTy,
+                                    AI,
+                                    {Builder.getInt32(0), Builder.getInt32(0)},
+                                    "arraydecay"
+                                );
+                            }
+                        }
+                    }
+                    // integer casts
+                    else if (Arg->getType()->isIntegerTy() && ParamTy->isIntegerTy()) {
+
+                        if (Arg->getType()->getIntegerBitWidth() >
+                            ParamTy->getIntegerBitWidth())
+                            Arg = Builder.CreateTrunc(Arg, ParamTy, "argcast");
+                        else
+                            Arg = Builder.CreateSExt(Arg, ParamTy, "argcast");
+                    }
+                    else { // should not reach after sem
+                        semantic_error(this->loc,
+                            "Argument type mismatch in call to " + id->getName());
+                        return nullptr;
+                    }
+                }
+                idx++;
+                Arg->dump();
+            }
+        }
+        return Builder.CreateCall(CalleeF, ArgsV, "");
     }
         
 
@@ -1837,23 +1942,65 @@ public:
         }
         expr_type = se->retType;         
     }
+    llvm::Value* codegen() override {
+        std::cout << "codegen func call: " << id->getName() << std::endl;
+        llvm::Function *CalleeF = TheModule->getFunction(id->getName());
+        if (!CalleeF) return nullptr; // this should never reach cuse sem()
+        std::vector<llvm::Value*> ArgsV;
+        if (expr != nullptr) {
+            ArgsV = expr->codegen_params();
+            // Ensure types match parameters
+            unsigned idx = 0;
+            for (auto &Arg : ArgsV) {
+                llvm::Type* ParamTy = CalleeF->getFunctionType()->getParamType(idx);
+                // what about refffssss..........???
+                if (Arg->getType() != ParamTy) {
+                    // array pointer decay
+                    if (ParamTy->isPointerTy()) {
+                        // Global array
+                        if (auto *GV = llvm::dyn_cast<llvm::GlobalVariable>(Arg)) {
+                            llvm::Type *valueTy = GV->getValueType();
+                            if (valueTy->isArrayTy()) {
+                                Arg = Builder.CreateGEP(
+                                    valueTy,
+                                    GV,
+                                    {Builder.getInt32(0), Builder.getInt32(0)},
+                                    "arraydecay"
+                                );
+                            }
+                        }
+                        // Local array
+                        else if (auto *AI = llvm::dyn_cast<llvm::AllocaInst>(Arg)) {
+                            llvm::Type *allocTy = AI->getAllocatedType();
+                            if (allocTy->isArrayTy()) {
+                                Arg = Builder.CreateGEP(
+                                    allocTy,
+                                    AI,
+                                    {Builder.getInt32(0), Builder.getInt32(0)},
+                                    "arraydecay"
+                                );
+                            }
+                        }
+                    }
+                    // integer casts
+                    else if (Arg->getType()->isIntegerTy() && ParamTy->isIntegerTy()) {
 
-    virtual llvm::Value* codegen() override {
-    llvm::Function *CalleeF = TheModule->getFunction(id->getName());
-
-    // will never happen , we have sem
-    if (!CalleeF) {
-        return nullptr; 
-    }
-    // compile args
-    std::vector<llvm::Value*> ArgsV;
-    if (expr != nullptr) {
-        ArgsV = expr->codegen_params();
-    }
-    // might need to do something or check about param size...?
-    // what happens if func expects i8 but it gets i32...? is it possible to happen?
-    // or refffssss..........???
-    return Builder.CreateCall(CalleeF, ArgsV, "funccalltmp");
+                        if (Arg->getType()->getIntegerBitWidth() >
+                            ParamTy->getIntegerBitWidth())
+                            Arg = Builder.CreateTrunc(Arg, ParamTy, "argcast");
+                        else
+                            Arg = Builder.CreateSExt(Arg, ParamTy, "argcast");
+                    }
+                    else { // should not reach after sem
+                        semantic_error(this->loc,
+                            "Argument type mismatch in call to " + id->getName());
+                        return nullptr;
+                    }
+                }
+                idx++;
+            }
+        }
+        return Builder.CreateCall(CalleeF, ArgsV, "funccalltmp");
     }
 private:
     LValue *id;

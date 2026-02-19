@@ -192,7 +192,11 @@ if (pending_autoends > 0) {
 {W}+            { /*colno += yyleng;*/ /* skip whitespace */ }
 
 '([^\'\\]|(\\x{HEX}{HEX})|\\0|\\'|\\\"|\\\\|\\n|\\t)'  {  yylval.char_byte = yytext[1]; return T_const_char; }
-\"([^\"\\]|(\\x{HEX}{HEX})|\\0|\\'|\\\"|\\\\|\\n|\\t)*\"  {  yylval.var = new std::string(yytext); return T_string_literal; }
+\"([^\"\\]|(\\x{HEX}{HEX})|\\0|\\'|\\\"|\\\\|\\n|\\t)*\"    {  
+                                                                std::string raw(yytext);
+                                                                yylval.var = new std::string(raw.substr(1, raw.length() - 2));
+                                                                return T_string_literal; 
+                                                            }
 
 \"[^\"]*\n      {
                     lexical_error(lineno,colno,yytext, "Multiline string not allowed");
