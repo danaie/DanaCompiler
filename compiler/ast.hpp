@@ -1343,7 +1343,6 @@ public:
         DEBUG_LOG("sem elif");
         for (auto elif : elif_list) {
             elif.first->type_check_bool_const(TYPE_BOOL);
-            elif.first->type_check_bool_const(TYPE_BOOL);
             elif.second->sem();
         }
     }
@@ -1397,7 +1396,6 @@ public:
     virtual void sem() override {
         //std::cout << "sem if" << std::endl;
         DEBUG_LOG("sem if");
-        cond->type_check_bool_const(TYPE_BOOL);
         cond->type_check_bool_const(TYPE_BOOL);
         stmt_if->sem();
         if (stmt_elif != nullptr) stmt_elif->sem();
