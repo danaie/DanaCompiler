@@ -315,6 +315,26 @@ public:
         semantic_error(this->loc, oss.str());
     }
   }
+    void type_check_bool_const(SymbolType t) {
+        sem(); // ensure expr_type is computed
+
+        bool expr_is_bool_like = (expr_type.st == TYPE_BYTE && expr_type.dim == -1) || expr_type.st == TYPE_BOOL;
+        bool expected_is_bool_like = (t.st == TYPE_BYTE && t.dim == -1) || t.st == TYPE_BOOL;
+
+        if (expr_is_bool_like) {
+            if (!expected_is_bool_like) {
+                std::ostringstream oss;
+                oss << "Type mismatch! Expected " << t
+                    << " and got " << expr_type << std::endl;
+                semantic_error(this->loc, oss.str());
+            }
+        } else if (expr_type != t) {
+            std::ostringstream oss;
+            oss << "Type mismatch! Expected " << t
+                << " and got " << expr_type << std::endl;
+            semantic_error(this->loc, oss.str());
+        }
+    }  
   SymbolType getType() {
     return expr_type;
   }
@@ -1204,7 +1224,7 @@ public:
         //std::cout << "sem elif" << std::endl;
         DEBUG_LOG("sem elif");
         for (auto elif : elif_list) {
-            elif.first->type_check(TYPE_BOOL);
+            elif.first->type_check_bool_const(TYPE_BOOL);
             elif.second->sem();
         }
     }
@@ -1258,7 +1278,7 @@ public:
     virtual void sem() override {
         //std::cout << "sem if" << std::endl;
         DEBUG_LOG("sem if");
-        cond->type_check(TYPE_BOOL);
+        cond->type_check_bool_const(TYPE_BOOL);
         stmt_if->sem();
         if (stmt_elif != nullptr) stmt_elif->sem();
         if (stmt_else != nullptr) {
@@ -1555,7 +1575,8 @@ public:
     virtual void sem() override { 
         //std::cout << "sem const bool true or false" << std::endl;
         DEBUG_LOG("sem const bool true or false");
-        expr_type = TYPE_BYTE;
+        expr_type.st = TYPE_BYTE;
+        expr_type.dim = -1;
     }
     virtual llvm::Value* codegen() override {
         return c1(b ? 1 : 0);
