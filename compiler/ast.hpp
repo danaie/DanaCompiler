@@ -1011,8 +1011,10 @@ public:
     }
 
     virtual llvm::Value* codegen() override {
-        for (Stmt *s : stmt_list)
+        for (Stmt *s : stmt_list) {
           s->codegen();
+          if (Builder.GetInsertBlock()->getTerminator()) break;
+        }
         return nullptr;
   }
 
@@ -1241,7 +1243,7 @@ public:
             llvm::BasicBlock *ElifFalseBB = llvm::BasicBlock::Create(TheContext, "elif_false", TheFunction);
             Builder.CreateCondBr(ElifCond, ElifTrueBB, ElifFalseBB);
             // true path
-            Builder.SetInsertPoint(ElifFalseBB);
+            Builder.SetInsertPoint(ElifTrueBB);
             elif_body->codegen();
             Builder.CreateBr(MergeBB);
             // false path -> go to next elif
@@ -1303,7 +1305,9 @@ public:
         Builder.SetInsertPoint(trueIfBB);
         stmt_if->codegen();  
         // closes block, terminator needs a insert point to make new instructions       
-        Builder.CreateBr(MergeBB);
+        if (!Builder.GetInsertBlock()->getTerminator()) {
+            Builder.CreateBr(MergeBB); 
+        }
 
         // go to false -> elif and else
         Builder.SetInsertPoint(falseIfBB); 
@@ -1312,10 +1316,12 @@ public:
             stmt_elif->codegen_elif(MergeBB); 
         }
         if (stmt_else != nullptr) {
-        stmt_else->codegen();
+            stmt_else->codegen();
         }
     
-        Builder.CreateBr(MergeBB); 
+        if (!Builder.GetInsertBlock()->getTerminator()) {
+            Builder.CreateBr(MergeBB); 
+        }
         TheFunction->insert(TheFunction->end(), MergeBB);
         Builder.SetInsertPoint(MergeBB);
         return nullptr;
@@ -1356,7 +1362,7 @@ public:
         Builder.CreateBr(LoopBB);
         Builder.SetInsertPoint(LoopBB);
         stmt->codegen();
-        if (!LoopBB->getTerminator()) {
+        if (!Builder.GetInsertBlock()->getTerminator()) {
             Builder.CreateBr(LoopBB);
         }
         st.closeLoop();
