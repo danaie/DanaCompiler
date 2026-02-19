@@ -10,6 +10,8 @@
 #include "lexer.hpp"
 
 #include <llvm/IR/Value.h>
+#include <llvm/IR/DerivedTypes.h>
+
 
 #ifdef DEBUG
     #define DEBUG_LOG(x) std::cout << "[DEBUG] " << x << std::endl
@@ -89,12 +91,27 @@ inline std::ostream& operator<<(std::ostream &out, const std::vector<SymbolType>
     return out;
 }
 
+struct VariableInfo {
+    std::string name;
+    llvm::Type* type;
+    VariableInfo(std::string n, llvm::Type* t) : name(n), type(t) {}
+};
+
+enum SymbolKind {
+    SYM_VAR,
+    SYM_FUNC,
+    SYM_PARAM
+};
 
 struct SymbolEntry {
     SymbolType sType, retType=TYPE_VOID; 
-
+    
     //for codegen
-    llvm::Value* llvmVal = nullptr;   
+    SymbolKind kind;
+    int depth;
+    int frameIndex;
+    llvm::Value* llvmVal = nullptr;
+    llvm::StructType* frameType = nullptr;   
 
     SymbolEntry() {}
     SymbolEntry(SymbolType st) :  sType(st) {  
@@ -103,8 +120,10 @@ struct SymbolEntry {
     SymbolEntry(SymbolType st, SymbolType ret) :  sType(st), retType(ret) {  
         DEBUG_LOG("SymbolEntry: Created entry of type " << st);
     }
-    SymbolEntry(SymbolType st, llvm::Value* val) :  sType(st), llvmVal(val) {}
-    SymbolEntry(SymbolType st, SymbolType ret, llvm::Value* val) :  sType(st), retType(ret), llvmVal(val) {}
+    // SymbolEntry(SymbolType st, llvm::Value* val) :  sType(st), llvmVal(val) {}
+    // SymbolEntry(SymbolType st, SymbolType ret, llvm::Value* val) :  sType(st), retType(ret), llvmVal(val) {}
+    SymbolEntry(SymbolType st, SymbolKind k, int d, int fr, llvm::Value* lv = nullptr) : 
+                             sType(st), kind(k), depth(d), frameIndex(fr), llvmVal(lv)  {}
 };
 
 class Scope {
@@ -150,6 +169,9 @@ public:
         locals[var] = se;
         DEBUG_LOG("Success.");
         return true;
+    }
+    std::map<std::string, SymbolEntry> localVar() {
+        return locals;
     }
 private:
     std::map<std::string, SymbolEntry> locals;
@@ -360,11 +382,15 @@ public:
     int getOpenScopes() {
         return scopes.size();
     }
+    std::map<std::string, SymbolEntry> getCurrentScopeSymbols() {
+        return scopes.back().localVar();
+    }
 
 private:
     std::vector<Scope> scopes;
     OpenLoops loops;   
     OpenFuncs funcs;
+    
 };
 
 extern SymbolTable st;
