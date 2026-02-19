@@ -33,8 +33,9 @@ enum BSymbolType {
 struct SymbolType {
     BSymbolType st;
     int dim;
+    bool isRef;
     SymbolType() {}
-    SymbolType(BSymbolType type, int d=0) : st(type), dim(d) {}
+    SymbolType(BSymbolType type, int d=0, bool r=false) : st(type), dim(d), isRef(r) {}
 };
 
 inline bool operator==(SymbolType left, SymbolType right) {

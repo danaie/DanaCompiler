@@ -138,28 +138,28 @@ public:
         // strlen(byte[]) -> int
         TheStrlen = llvm::cast<llvm::Function>(
             TheModule->getOrInsertFunction(
-                "strlen",
+                "dana_strlen",
                 llvm::FunctionType::get(i32, {i8PtrTy}, false)
             ).getCallee()
         );
         // strcmp(byte[], byte[]) -> int
         TheStrcmp = llvm::cast<llvm::Function>(
             TheModule->getOrInsertFunction(
-                "strcmp",
+                "dana_strcmp",
                 llvm::FunctionType::get(i32, {i8PtrTy, i8PtrTy}, false)
             ).getCallee()
         );
         // strcpy(byte[], byte[])
         TheStrcpy = llvm::cast<llvm::Function>(
             TheModule->getOrInsertFunction(
-                "strcpy",
+                "dana_strcpy",
                 llvm::FunctionType::get(voidTy, {i8PtrTy, i8PtrTy}, false)
             ).getCallee()
         );
         // strcat(byte[], byte[])
         TheStrcat = llvm::cast<llvm::Function>(
             TheModule->getOrInsertFunction(
-                "strcat",
+                "dana_strcat",
                 llvm::FunctionType::get(voidTy, {i8PtrTy, i8PtrTy}, false)
             ).getCallee()
         );
@@ -270,7 +270,6 @@ public:
     return llvm::ConstantInt::get(TheContext, llvm::APInt(64, n, true));
   }
 };
-
 
 inline std::ostream & operator<< (std::ostream &out, const AST &ast) {
     ast.print(out);
@@ -401,8 +400,6 @@ protected:
     llvm::GlobalVariable* strGlobal = nullptr; // per string literal
 };
 
-
-
 class LValueCall : public LValue {
 public:
     LValueCall(const Location& l, LValue *la, Expr *e) : LValue(l), lv(la), size(e) {
@@ -453,7 +450,6 @@ private:
     LValue *lv;
     Expr *size;
 };
-
 
 class Const_int: public Expr {
 public:
@@ -658,7 +654,7 @@ public:
         DEBUG_LOG("sem fParType: ");
         stypeofFParType = DataTypeToSymbolType(data_type);
         stypeofFParType.dim = numDims;
-
+        stypeofFParType.isRef = isRef;
     } 
     SymbolType getType() { return stypeofFParType; }
     int getDim() { return numDims; }
@@ -1151,7 +1147,6 @@ private:
     Type *type;
 };
 
-
 class Assign: public Stmt {
 public:
     Assign(const Location& l, LValue *left, Expr *right): Stmt(l), var(left), expr(right) {}
@@ -1427,7 +1422,6 @@ public:
     virtual llvm::Value* codegen() override { return nullptr; }
 };
 
-
 class Exit: public Stmt {
 public:    
     Exit(const Location& l) : Stmt(l) {
@@ -1515,14 +1509,15 @@ public:
         return ret;
     }
 
-    virtual std::vector<llvm::Value*> codegen_params() {
-        std::vector<llvm::Value*> ret;
-        for (auto expr: v) {
-            ret.push_back(expr->codegen());
-        }
-        return ret;
+    // virtual std::vector<llvm::Value*> codegen_params() {
+    //     std::vector<llvm::Value*> ret;
+    //     for (auto expr: v) {
+    //         ret.push_back(expr->codegen());
+    //     }
+    //     return ret;
+    // }
+    std::vector<Expr*>& getExprList() { return v; }
 
-    }
 private:
     std::vector<Expr*> v;
 };
@@ -1568,7 +1563,6 @@ public:
 private:
     bool b;
 };
-
 
 class BinOp: public Expr {
 public:
@@ -1788,113 +1782,41 @@ public:
         if (!CalleeF) return nullptr; // this should never reach cuse sem()
         std::vector<llvm::Value*> ArgsV;
         std::vector<SymbolType> ArgTypes;
+        std::vector<SymbolType> ParamTypes = st.getParams(id->getName());
         if (expr != nullptr) {
-            ArgsV = expr->codegen_params();
+            auto& ArgExprs = expr->getExprList();
             ArgTypes = expr->getListOfTypes();
-            // Ensure types match parameters
-        //     for (size_t idx = 0; idx < ArgsV.size(); idx++) {
-        //         llvm::Value* Arg = ArgsV[idx];
-        //         SymbolType argType = ArgTypes[idx];
-        //         llvm::Type* ParamTy = CalleeF->getFunctionType()->getParamType(idx);
-        //         // Array decay
-        //         if (ParamTy->isPointerTy() && argType.dim > 0) {
-        //             llvm::Type* elemTy = nullptr;
-        //             if (argType.st == TYPE_INT) elemTy = i32;
-        //             else if (argType.st == TYPE_BYTE) elemTy = i8;
-        //             else {
-        //                 semantic_error(this->loc, "Unsupported array element type in call");
-        //                 return nullptr;
-        //             }
-        //             std::cerr << "befor gep" << std::endl;
-        //             Arg->dump();
-        //             Arg->print(llvm::errs());
-        //             llvm::errs() << "\nType: ";
-        //             Arg->getType()->print(llvm::errs());
-        //             llvm::errs() << "\n";
-        //             //this does not do anything whyyyyyyyy?
-        //             Arg = Builder.CreateInBoundsGEP(
-        //                 elemTy,
-        //                 Arg,
-        //                 {c32(0), Builder.getInt32(0)},
-        //                 "arraydecay"
-        //             );
-        //             std::cerr << "after gep" << std::endl;
-        //             Arg->dump();
-        //             Arg->print(llvm::errs());
-        //             llvm::errs() << "\nType: ";
-        //             Arg->getType()->print(llvm::errs());
-        //             llvm::errs() << "\n";
+            for (unsigned i = 0; i < ArgExprs.size(); i++) {
+                SymbolType paramType = ParamTypes[i];
+                Expr* argExpr = ArgExprs[i];
+                llvm::Value* Arg = nullptr;
+                // --- Reference parameter ---
+                if (paramType.isRef) {
 
-        //         }
-        //         // integer cast
-        //         else if (Arg->getType()->isIntegerTy() && ParamTy->isIntegerTy()) {
-        //             unsigned argWidth   = Arg->getType()->getIntegerBitWidth();
-        //             unsigned paramWidth = ParamTy->getIntegerBitWidth();
-
-        //             if (argWidth > paramWidth)
-        //                 Arg = Builder.CreateTrunc(Arg, ParamTy, "argcast");
-        //             else if (argWidth < paramWidth)
-        //                 Arg = Builder.CreateSExt(Arg, ParamTy, "argcast");
-        //         }
-        //         // should never hapend cause of sem()
-        //         else if (Arg->getType() != ParamTy) {
-        //             semantic_error(this->loc,
-        //                 "Argument type mismatch in call to " + id->getName());
-        //             return nullptr;
-        //         }
-        //         ArgsV[idx] = Arg;
-        //     }
-        // }
-            unsigned int idx = 0;
-            for (auto &Arg : ArgsV) {
-                Arg->dump();
-                llvm::Type* ParamTy = CalleeF->getFunctionType()->getParamType(idx);
-                // what about refffssss..........???
-                if (Arg->getType() != ParamTy) {
-                    // array pointer decay
-                    if (ParamTy->isPointerTy()) {
-                        // Global array
-                        if (auto *GV = llvm::dyn_cast<llvm::GlobalVariable>(Arg)) {
-                            llvm::Type *valueTy = GV->getValueType();
-                            if (valueTy->isArrayTy()) {
-                                Arg = Builder.CreateGEP(
-                                    valueTy,
-                                    GV,
-                                    {Builder.getInt32(0), Builder.getInt32(0)},
-                                    "arraydecay"
-                                );
-                            }
-                        }
-                        // Local array
-                        else if (auto *AI = llvm::dyn_cast<llvm::AllocaInst>(Arg)) {
-                            llvm::Type *allocTy = AI->getAllocatedType();
-                            if (allocTy->isArrayTy()) {
-                                Arg = Builder.CreateGEP(
-                                    allocTy,
-                                    AI,
-                                    {Builder.getInt32(0), Builder.getInt32(0)},
-                                    "arraydecay"
-                                );
-                            }
-                        }
-                    }
-                    // integer casts
-                    else if (Arg->getType()->isIntegerTy() && ParamTy->isIntegerTy()) {
-
-                        if (Arg->getType()->getIntegerBitWidth() >
-                            ParamTy->getIntegerBitWidth())
-                            Arg = Builder.CreateTrunc(Arg, ParamTy, "argcast");
-                        else
-                            Arg = Builder.CreateSExt(Arg, ParamTy, "argcast");
-                    }
-                    else { // should not reach after sem
+                    auto* lv = dynamic_cast<LValue*>(argExpr);
+                    if (!lv) {
                         semantic_error(this->loc,
-                            "Argument type mismatch in call to " + id->getName());
+                            "Reference parameter requires lvalue");
                         return nullptr;
                     }
+                    Arg = lv->getPointer();
                 }
-                idx++;
-                Arg->dump();
+                // --- Array parameter (decays automatically) ---
+                else if (paramType.dim > 0) {
+
+                    auto* lv = dynamic_cast<LValue*>(argExpr);
+                    if (!lv) {
+                        semantic_error(this->loc,
+                            "Array parameter requires lvalue");
+                        return nullptr;
+                    }
+                    Arg = lv->getPointer();
+                }
+                // --- Normal value parameter ---
+                else {
+                    Arg = argExpr->codegen();;
+                }
+                ArgsV.push_back(Arg);
             }
         }
         return Builder.CreateCall(CalleeF, ArgsV, "");
@@ -1941,64 +1863,48 @@ public:
         expr_type = se->retType;         
     }
     llvm::Value* codegen() override {
-        std::cout << "codegen func call: " << id->getName() << std::endl;
         llvm::Function *CalleeF = TheModule->getFunction(id->getName());
         if (!CalleeF) return nullptr; // this should never reach cuse sem()
         std::vector<llvm::Value*> ArgsV;
+        std::vector<SymbolType> ArgTypes;
+        std::vector<SymbolType> ParamTypes = st.getParams(id->getName());
         if (expr != nullptr) {
-            ArgsV = expr->codegen_params();
-            // Ensure types match parameters
-            unsigned idx = 0;
-            for (auto &Arg : ArgsV) {
-                llvm::Type* ParamTy = CalleeF->getFunctionType()->getParamType(idx);
-                // what about refffssss..........???
-                if (Arg->getType() != ParamTy) {
-                    // array pointer decay
-                    if (ParamTy->isPointerTy()) {
-                        // Global array
-                        if (auto *GV = llvm::dyn_cast<llvm::GlobalVariable>(Arg)) {
-                            llvm::Type *valueTy = GV->getValueType();
-                            if (valueTy->isArrayTy()) {
-                                Arg = Builder.CreateGEP(
-                                    valueTy,
-                                    GV,
-                                    {Builder.getInt32(0), Builder.getInt32(0)},
-                                    "arraydecay"
-                                );
-                            }
-                        }
-                        // Local array
-                        else if (auto *AI = llvm::dyn_cast<llvm::AllocaInst>(Arg)) {
-                            llvm::Type *allocTy = AI->getAllocatedType();
-                            if (allocTy->isArrayTy()) {
-                                Arg = Builder.CreateGEP(
-                                    allocTy,
-                                    AI,
-                                    {Builder.getInt32(0), Builder.getInt32(0)},
-                                    "arraydecay"
-                                );
-                            }
-                        }
-                    }
-                    // integer casts
-                    else if (Arg->getType()->isIntegerTy() && ParamTy->isIntegerTy()) {
+            auto& ArgExprs = expr->getExprList();
+            ArgTypes = expr->getListOfTypes();
+            for (unsigned i = 0; i < ArgExprs.size(); i++) {
+                SymbolType paramType = ParamTypes[i];
+                Expr* argExpr = ArgExprs[i];
+                llvm::Value* Arg = nullptr;
+                // --- Reference parameter ---
+                if (paramType.isRef) {
 
-                        if (Arg->getType()->getIntegerBitWidth() >
-                            ParamTy->getIntegerBitWidth())
-                            Arg = Builder.CreateTrunc(Arg, ParamTy, "argcast");
-                        else
-                            Arg = Builder.CreateSExt(Arg, ParamTy, "argcast");
-                    }
-                    else { // should not reach after sem
+                    auto* lv = dynamic_cast<LValue*>(argExpr);
+                    if (!lv) {
                         semantic_error(this->loc,
-                            "Argument type mismatch in call to " + id->getName());
+                            "Reference parameter requires lvalue");
                         return nullptr;
                     }
+                    Arg = lv->getPointer();
                 }
-                idx++;
+                // --- Array parameter (decays automatically) ---
+                else if (paramType.dim > 0) {
+
+                    auto* lv = dynamic_cast<LValue*>(argExpr);
+                    if (!lv) {
+                        semantic_error(this->loc,
+                            "Array parameter requires lvalue");
+                        return nullptr;
+                    }
+                    Arg = lv->getPointer();
+                }
+                // --- Normal value parameter ---
+                else {
+                    Arg = argExpr->codegen();;
+                }
+                ArgsV.push_back(Arg);
             }
         }
-        return Builder.CreateCall(CalleeF, ArgsV, "funccalltmp");
+        return Builder.CreateCall(CalleeF, ArgsV, "functemp");
     }
 private:
     LValue *id;

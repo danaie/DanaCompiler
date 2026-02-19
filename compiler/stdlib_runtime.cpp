@@ -1,5 +1,6 @@
 #include <cstdio>
 #include <cstdint>
+#include <cstring>
 
 extern "C" {
 // writeInteger(int)
@@ -57,42 +58,46 @@ uint8_t shrink(int32_t n) {
     return (uint8_t)(n & 0xFF);
 }
 // strlen(byte[]) -> int
-int strlen(uint8_t str[]) {
-    int i = 0;
-    while (str[i++] != '\0');
-    return i-1;
+int dana_strlen(uint8_t str[]) {
+    return (int32_t)std::strlen((char*)str);
+    // int i = 0;
+    // while (str[i++] != '\0');
+    // return i-1;
 }
 
 // strcmp(byte[], byte[]) -> int
-int strcmp(uint8_t s1[], uint8_t s2[]) {
-    int i = 0;
-    while (s1[i] != '\0' && s2[i] != '\0') {
-        if (s1[i] != s2[i]) return s1[i] - s2[i];
-        i++;
-    }
-    return s1[i] - s2[i];
+int dana_strcmp(uint8_t s1[], uint8_t s2[]) {
+    return (int32_t)std::strcmp((char*)s1, (char*)s2);
+    // int i = 0;
+    // while (s1[i] != '\0' && s2[i] != '\0') {
+    //     if (s1[i] != s2[i]) return s1[i] - s2[i];
+    //     i++;
+    // }
+    // return s1[i] - s2[i];
 }
 
 // strcpy(byte[], byte[])
-void strcpy(uint8_t trg[], uint8_t src[]) {
-    int i = 0;
-    while (src[i] != '\0') {
-        trg[i] = src[i];
-        i++;
-    }
-    trg[i] = '\0'; 
+void dana_strcpy(uint8_t trg[], uint8_t src[]) {
+    strcpy((char*)trg, (char*)src);
+    // int i = 0;
+    // while (src[i] != '\0') {
+    //     trg[i] = src[i];
+    //     i++;
+    // }
+    // trg[i] = '\0'; 
 }
 
 // strcat(byte[], byte[])
-void strcat(uint8_t trg[], uint8_t src[]) {
-    int i = 0;
-    while (trg[i] != '\0') i++;
+void dana_strcat(uint8_t trg[], uint8_t src[]) {
+    std::strcat((char*)trg, (char*)src);
+//     int i = 0;
+//     while (trg[i] != '\0') i++;
 
-    int j = 0;
-    while (src[j] != '\0') {
-        trg[i++] = src[j++];
-    }
-    trg[i] = '\0';
+//     int j = 0;
+//     while (src[j] != '\0') {
+//         trg[i++] = src[j++];
+//     }
+//     trg[i] = '\0';
 }
 
 }
