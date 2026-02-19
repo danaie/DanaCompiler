@@ -91,12 +91,6 @@ inline std::ostream& operator<<(std::ostream &out, const std::vector<SymbolType>
     return out;
 }
 
-struct VariableInfo {
-    std::string name;
-    llvm::Type* type;
-    VariableInfo(std::string n, llvm::Type* t) : name(n), type(t) {}
-};
-
 enum SymbolKind {
     SYM_VAR,
     SYM_FUNC,
