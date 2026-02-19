@@ -10,6 +10,7 @@
 #include "lexer.hpp"
 
 #include <llvm/IR/Value.h>
+#include <llvm/IR/DerivedTypes.h>
 
 #ifdef DEBUG
     #define DEBUG_LOG(x) std::cout << "[DEBUG] " << x << std::endl
@@ -36,6 +37,13 @@ struct SymbolType {
     bool isRef;
     SymbolType() {}
     SymbolType(BSymbolType type, int d=0, bool r=false) : st(type), dim(d), isRef(r) {}
+};
+
+// for codegen
+struct varInfo {
+    std::string name;
+    llvm::Type* llvmType;
+    SymbolType sType;
 };
 
 inline bool operator==(SymbolType left, SymbolType right) {
@@ -89,18 +97,14 @@ inline std::ostream& operator<<(std::ostream &out, const std::vector<SymbolType>
     return out;
 }
 
-struct VariableInfo {
-    std::string name;
-    llvm::Type* type;
-    VariableInfo(std::string n, llvm::Type* t) : name(n), type(t) {}
-};
-
-
 struct SymbolEntry {
     SymbolType sType, retType=TYPE_VOID; 
 
     //for codegen
     llvm::Value* llvmVal = nullptr;   
+    //type and slot occupied in parent struct
+    int structIndex = -1;                 
+    llvm::StructType* parentStruct = nullptr;
 
     SymbolEntry() {}
     SymbolEntry(SymbolType st) :  sType(st) {  
@@ -116,12 +120,6 @@ struct SymbolEntry {
 class Scope {
 public:
     Scope() {
-
-    // for codegen scope is the CONTEXT STRUCT
-    // The pointer to the allocated struct instance -> the value pass to children
-    llvm::Value* myContextPtr = nullptr;    
-    // Pointer to Parent's Context -> get this from the function arguments
-    llvm::Value* staticLinkToparentStruct = nullptr;
 
     }
     void initSTL() {

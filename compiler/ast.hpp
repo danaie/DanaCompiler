@@ -326,6 +326,8 @@ protected:
 class LocalDef: public AST {
 public:
     LocalDef(const Location& l) : AST(l) {}
+    virtual void collectVariables(std::vector<varInfo>& vars) {}
+    virtual void codegenNestedFuncs() {}
 };
 
 class LValue: public Expr {
@@ -852,49 +854,56 @@ public:
     
     // function inherits from value in llvm ... should work...????????????
     virtual llvm::Function* codegen() override {
-    
-    // type of params
-    std::vector<llvm::Type*> ArgTypes;
-    if (params != nullptr) {
-        ArgTypes = params->getLLVMparamTypes();
-    }
+        bool isNested = (st.getOpenScopes() > 1);
+        // type of params
+        std::vector<llvm::Type*> ArgTypes;
+        if (isNested) {
+            ArgTypes.push_back(llvm::PointerType::get(TheContext, 0));
+        }
+        if (params != nullptr) {
+            ArgTypes = params->getLLVMparamTypes();
+        }
+        // prepare return Type
+        llvm::Type *RetType = nullptr;
+        switch (data_type) {
+            case TYPE_int:
+                RetType = i32;
+                break;
+            case TYPE_byte:
+                RetType = i8;
+                break;
+            case TYPE_void:
+            default:
+                RetType = llvm::Type::getVoidTy(TheContext);
+                break;
+        }
 
-    // prepare return Type
-    llvm::Type *RetType = nullptr;
-    switch (data_type) {
-        case TYPE_int:
-            RetType = llvm::Type::getInt32Ty(TheContext);
-            break;
-        case TYPE_byte:
-            RetType = llvm::Type::getInt8Ty(TheContext);
-            break;
-        case TYPE_void:
-        default:
-            RetType = llvm::Type::getVoidTy(TheContext);
-            break;
+        // Function Type
+        // (ResultType, Args, isVarArg)
+        llvm::FunctionType *functiontype = llvm::FunctionType::get(RetType, ArgTypes, false);
+        // here the function is created
+        // ExternalLinkage = accessible from other parts of the program
+        // static Function * Create (FunctionType *Ty, LinkageTypes Linkage, const Twine &N, Module &M)
+ 	    // Creates a new function and attaches it to a module.
+        llvm::Function *func = llvm::Function::Create(functiontype, llvm::Function::ExternalLinkage, id->getName(), TheModule.get());
+        
+        // add params names
+        auto argIt = func->arg_begin();
+            if (isNested) {
+                argIt->setName("parent_env");
+                argIt++; // Move the iterator to the first explicit user parameter
+            }
+        if (params != nullptr) {
+                std::vector<std::string> paramNames = params->getParamNames();
+                int i = 0;
+                for (; argIt != func->arg_end(); ++argIt) {
+                    argIt->setName(paramNames[i]);  
+                    i++;
+                }    
+            }
+        st.openScope();
+        return func;
     }
-
-    // Function Type
-    // (ResultType, Args, isVarArg)
-    llvm::FunctionType *functiontype = llvm::FunctionType::get(RetType, ArgTypes, false);
-    // here the function is created
-    // ExternalLinkage = accessible from other parts of the program
-    // static Function * Create (FunctionType *Ty, LinkageTypes Linkage, const Twine &N, Module &M)
- 	// Creates a new function and attaches it to a module.
-    llvm::Function *func = llvm::Function::Create(functiontype, llvm::Function::ExternalLinkage, id->getName(), TheModule.get());
-    
-    // add params names
-    if (params != nullptr) {
-        std::vector<std::string> paramNames = params->getParamNames();
-        int i = 0;
-        for (auto &Arg : func->args()) {
-            Arg.setName(paramNames[i]);  
-            i++;
-        }     
-    }
-    st.openScope();
-    return func;
-}
 
 ParamSection* getParams() { return params; }
 
@@ -934,22 +943,17 @@ public:
         }
     }
 
-    // std::vector<VariableInfo> getVariables() {
-    //     std::vector<VariableInfo> vars;
-    //     for (LocalDef *def : def_list) {
-    //         if (VarDef *vd = dynamic_cast<VarDef*>(def)) {
-    //             Type* t = vd->getType();
-    //             IdList* ids = vd->getIds();
-    //             if (ids) {
-    //                 for (LValue* id : *ids) {
-    //                     vars.push_back(VariableInfo(id->getName(), t));
-    //                 }
-    //             }
-    //         }
-    //     }
-    //     return vars;
-    // }
+    virtual void collectVariables(std::vector<varInfo>& vars) override {
+        for (LocalDef *def : def_list) {
+            def->collectVariables(vars); // Only VarDefs will actually add to this list
+        }
+    }
 
+    virtual void codegenNestedFuncs() override {
+        for (LocalDef *def : def_list) {
+            def->codegenNestedFuncs(); // Only FuncDefs will actually do anything here
+        }
+    }
 
     virtual llvm::Value* codegen() override {
         for (LocalDef *def : def_list) {
@@ -1026,6 +1030,11 @@ public:
         
 
     }
+    virtual void collectVariables(std::vector<varInfo>& vars) override {}
+
+    virtual void codegenNestedFuncs() override {
+        this->codegen();
+    }
 
     virtual llvm::Value* codegen() override {
         // save block before func
@@ -1037,28 +1046,68 @@ public:
         llvm::BasicBlock *funcBB = llvm::BasicBlock::Create(TheContext, "entry", TheFunction);
         Builder.SetInsertPoint(funcBB);
 
+        std::string envName = TheFunction->getName().str() + ".env";
+        llvm::StructType *ScopeStruct = llvm::StructType::create(TheContext, envName);
+        std::vector<llvm::Type*> ScopeBodyTypes;
+
         // here we do alloca every param
         ParamSection *params = head->getParams();
         std::vector<std::string> paramNames;
-        if (params) 
-            paramNames = params->getParamNames();
+        if (!TheFunction->arg_empty() && TheFunction->arg_begin()->getName() == "parent_env") {
+            paramNames.push_back("parent_env");
+        }
+        if (params) {
+            std::vector<std::string> pNames = params->getParamNames();
+            paramNames.insert(paramNames.end(), pNames.begin(), pNames.end());
+        }
+        for (auto &Arg : TheFunction->args()) {
+            ScopeBodyTypes.push_back(Arg.getType());
+        }
 
+        std::vector<varInfo> localVars;
+        if (local_def) {
+            local_def->collectVariables(localVars);
+            for (auto& var : localVars) {
+                ScopeBodyTypes.push_back(var.llvmType);
+            }
+        }
+
+        ScopeStruct->setBody(ScopeBodyTypes);
+        llvm::Value *ScopeAlloca = Builder.CreateAlloca(ScopeStruct, nullptr, "env");
+        
         unsigned Idx = 0;
         for (auto &Arg : TheFunction->args()) {
-            std::string ArgName = paramNames[Idx++];
-
-            llvm::IRBuilder<> TmpB(&TheFunction->getEntryBlock(), TheFunction->getEntryBlock().begin());
-            llvm::AllocaInst *Alloca = TmpB.CreateAlloca(Arg.getType(), nullptr, ArgName);
-            Builder.CreateStore(&Arg, Alloca);
+            std::string ArgName = paramNames[Idx];
+            
+            // Get pointer to the struct slot and store the argument
+            llvm::Value *ParamPtr = Builder.CreateStructGEP(ScopeStruct, ScopeAlloca, Idx, ArgName + "_ptr");
+            Builder.CreateStore(&Arg, ParamPtr);
 
             SymbolEntry se;
-            se.llvmVal = Alloca; 
+            se.llvmVal = ScopeAlloca; // Base pointer of the struct
+            se.structIndex = Idx;     // Index inside the struct
+            se.parentStruct = ScopeStruct;
             st.insert(ArgName, se);
+            
+            Idx++;
+        }
+        for (auto& var : localVars) {
+            // We don't Store a value because they are uninitialized,
+            // we just register WHERE they live in the Symbol Table.
+            SymbolEntry se;
+            se.llvmVal = ScopeAlloca; 
+            se.structIndex = Idx;     
+            se.parentStruct = ScopeStruct;
+            st.insert(var.name, se);
+            
+            Idx++;
         }
 
+        // PASS 2: Generate Nested Functions!
         if (local_def) {
-            local_def->codegen();
+            local_def->codegenNestedFuncs(); 
         }
+
         block->codegen();
         // if there is no terminator -> for voids
         if (!Builder.GetInsertBlock()->getTerminator()) {
@@ -1077,8 +1126,6 @@ public:
         // RESTORE STATE
         if (beforeBB) Builder.SetInsertPoint(beforeBB);
         return nullptr;
-
-
     }
 private:
     Header *head;
@@ -1130,17 +1177,33 @@ public:
             st.insert(i->getName(), SymbolEntry(type->getType()));
         }
     }
-    virtual llvm::Value* codegen() override {
+    // virtual llvm::Value* codegen() override {
+    //     llvm::Type* llvmTy = nullptr;
+    //     if (type->getDataType() == TYPE_int) llvmTy = i32;
+    //     else if (type->getDataType() == TYPE_byte) llvmTy = i8;
+    //     for (LValue* i : *ids) {
+    //         llvm::AllocaInst *Alloca = Builder.CreateAlloca(llvmTy, nullptr, i->getName());
+    //         SymbolEntry entry(type->getType(), Alloca);
+    //         st.insert(i->getName(),entry);
+    //     }
+    //     return nullptr;
+    // }
+
+    virtual void collectVariables(std::vector<varInfo>& vars) override {
         llvm::Type* llvmTy = nullptr;
         if (type->getDataType() == TYPE_int) llvmTy = i32;
         else if (type->getDataType() == TYPE_byte) llvmTy = i8;
+
         for (LValue* i : *ids) {
-            llvm::AllocaInst *Alloca = Builder.CreateAlloca(llvmTy, nullptr, i->getName());
-            SymbolEntry entry(type->getType(), Alloca);
-            st.insert(i->getName(),entry);
+            vars.push_back({i->getName(), llvmTy, type->getType()});
         }
+    }
+
+    virtual void codegenNestedFuncs() override {}
+
+    virtual llvm::Value* codegen() override {
         return nullptr;
-}
+    }
 
 private:
     IdList *ids;
