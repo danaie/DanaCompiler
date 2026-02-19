@@ -1052,8 +1052,10 @@ public:
     }
 
     virtual llvm::Value* codegen() override {
-        for (Stmt *s : stmt_list)
+        for (Stmt *s : stmt_list) {
           s->codegen();
+          if (Builder.GetInsertBlock()->getTerminator()) break;
+        }
         return nullptr;
   }
 
@@ -1090,101 +1092,109 @@ public:
     }
 
     virtual llvm::Value* codegen() override {
-        // save block before func
+        // 1. Save block before func
         llvm::BasicBlock *beforeBB = Builder.GetInsertBlock();
-        // create function with head codegen
+
+        // 2. Create function with head codegen
         llvm::Function *TheFunction = head->codegen();
         if (!TheFunction) return nullptr;
-        
+
         llvm::BasicBlock *funcBB = llvm::BasicBlock::Create(TheContext, "funcEntry", TheFunction);
         Builder.SetInsertPoint(funcBB);
-        // Save parent frame info
+
+        // 3. Save parent frame info
         llvm::StructType* oldFrameType = currentFrameType;
         llvm::AllocaInst* oldFrameAlloca = currentFrameAlloca;
         int oldDepth = currentDepth;
-
         currentDepth++;
 
-        // Create empty struct first
-        currentFrameType = llvm::StructType::create(TheContext, 
-                TheFunction->getName().str() + "_frame");
+        // 4. Create empty struct first
+        currentFrameType = llvm::StructType::create(TheContext, TheFunction->getName().str() + "_frame");
         parentFrameMap[currentFrameType] = oldFrameType;
 
         std::vector<llvm::Type*> frameFields;
-
-        // First field = parent frame pointer
-        if (oldFrameType)
-            frameFields.push_back(oldFrameType->getPointerTo());
-        else
-            frameFields.push_back(llvm::PointerType::getUnqual(i8));
-
+        // Use Opaque Pointers for LLVM 18 (No element type required)
+        if (oldFrameType) {
+            frameFields.push_back(llvm::PointerType::getUnqual(TheContext));
+        } else {
+            frameFields.push_back(llvm::PointerType::getUnqual(TheContext));
+        }
+        
         currentFrameType->setBody(frameFields, false);
-        
 
-        
-        llvm::IRBuilder<> TmpB(funcBB,funcBB->begin());
-        currentFrameAlloca =
-                TmpB.CreateAlloca(currentFrameType, nullptr, "frame");
-        
-        // store static link 1st arg
+        llvm::IRBuilder<> TmpB(funcBB, funcBB->begin());
+        currentFrameAlloca = TmpB.CreateAlloca(currentFrameType, nullptr, "frame");
+
         auto argIt = TheFunction->arg_begin();
-        llvm::Value* parentFrameArg = argIt++;
-        llvm::Value* staticLinkPtr = TmpB.CreateStructGEP(currentFrameType,currentFrameAlloca,0);
-        TmpB.CreateStore(parentFrameArg, staticLinkPtr);
+        
+        // 5. SAFELY extract static link only if an argument exists
+        if (argIt != TheFunction->arg_end()) {
+            llvm::Value* parentFrameArg = &*argIt; // Safely get Value*
+            argIt++; // Increment after dereferencing
+            llvm::Value* staticLinkPtr = TmpB.CreateStructGEP(currentFrameType, currentFrameAlloca, 0);
+            TmpB.CreateStore(parentFrameArg, staticLinkPtr);
+        }
 
-        // handle normal params
+        // 6. Handle normal params
         ParamSection *params = head->getParams();
         std::vector<std::string> paramNames;
-        if (params) 
-            paramNames = params->getParamNames();
+        if (params) paramNames = params->getParamNames();
 
         unsigned Idx = 0;
         for (; argIt != TheFunction->arg_end(); ++argIt) {
+            // Prevent out-of-bounds segfault if LLVM args don't match AST params
+            if (Idx >= paramNames.size()) break; 
+            
             llvm::Argument &Arg = *argIt;
-
             std::string ArgName = paramNames[Idx++];
             Arg.setName(ArgName);
-
-            llvm::AllocaInst *Alloca =
-                TmpB.CreateAlloca(Arg.getType(),
-                                nullptr,
-                                ArgName);
-
+            
+            llvm::AllocaInst *Alloca = TmpB.CreateAlloca(Arg.getType(), nullptr, ArgName);
             Builder.CreateStore(&Arg, Alloca);
-
+            
             SymbolEntry se;
             se.llvmVal = Alloca;
             se.depth = currentDepth;
             se.frameType = currentFrameType;
             se.kind = SYM_VAR;
-
             st.insert(ArgName, se);
         }
 
         if (local_def) {
             local_def->codegen();
         }
-        block->codegen();
-        // if there is no terminator -> for voids
-        if (!Builder.GetInsertBlock()->getTerminator()) {
+        
+        if (block) {
+            block->codegen();
+        }
+
+        // 7. Safely check terminator
+        llvm::BasicBlock *currentBlock = Builder.GetInsertBlock();
+        if (currentBlock && !currentBlock->getTerminator()) {
             if (TheFunction->getReturnType()->isVoidTy()) {
                 Builder.CreateRetVoid();
-            } 
-            else {
-                // Function expects a value but reached end? (Undefined Behavior)
-                Builder.CreateUnreachable(); 
+            } else {
+                Builder.CreateUnreachable();
             }
         }
 
-        st.closeScope();        
-        llvm::verifyFunction(*TheFunction); // Checks for broken IR
+        st.closeScope();
+        
+        llvm::verifyFunction(*TheFunction); // Will print to stderr if the IR is broken
 
-        // RESTORE STATE
-        if (beforeBB) Builder.SetInsertPoint(beforeBB);
+        // 8. RESTORE STATE
+        if (beforeBB) {
+            Builder.SetInsertPoint(beforeBB);
+        } else {
+            Builder.ClearInsertionPoint();
+        }
+        
         currentFrameType = oldFrameType;
         currentFrameAlloca = oldFrameAlloca;
         currentDepth = oldDepth;
-        return nullptr;
+
+        // Returning the function pointer is standard practice for fundefs
+        return TheFunction; 
     }
 private:
     Header *head;
@@ -1331,6 +1341,7 @@ public:
         DEBUG_LOG("sem elif");
         for (auto elif : elif_list) {
             elif.first->type_check_bool_const(TYPE_BOOL);
+            elif.first->type_check_bool_const(TYPE_BOOL);
             elif.second->sem();
         }
     }
@@ -1346,7 +1357,7 @@ public:
             llvm::BasicBlock *ElifFalseBB = llvm::BasicBlock::Create(TheContext, "elif_false", TheFunction);
             Builder.CreateCondBr(ElifCond, ElifTrueBB, ElifFalseBB);
             // true path
-            Builder.SetInsertPoint(ElifFalseBB);
+            Builder.SetInsertPoint(ElifTrueBB);
             elif_body->codegen();
             Builder.CreateBr(MergeBB);
             // false path -> go to next elif
@@ -1385,6 +1396,7 @@ public:
         //std::cout << "sem if" << std::endl;
         DEBUG_LOG("sem if");
         cond->type_check_bool_const(TYPE_BOOL);
+        cond->type_check_bool_const(TYPE_BOOL);
         stmt_if->sem();
         if (stmt_elif != nullptr) stmt_elif->sem();
         if (stmt_else != nullptr) {
@@ -1408,7 +1420,9 @@ public:
         Builder.SetInsertPoint(trueIfBB);
         stmt_if->codegen();  
         // closes block, terminator needs a insert point to make new instructions       
-        Builder.CreateBr(MergeBB);
+        if (!Builder.GetInsertBlock()->getTerminator()) {
+            Builder.CreateBr(MergeBB); 
+        }
 
         // go to false -> elif and else
         Builder.SetInsertPoint(falseIfBB); 
@@ -1417,10 +1431,12 @@ public:
             stmt_elif->codegen_elif(MergeBB); 
         }
         if (stmt_else != nullptr) {
-        stmt_else->codegen();
+            stmt_else->codegen();
         }
     
-        Builder.CreateBr(MergeBB); 
+        if (!Builder.GetInsertBlock()->getTerminator()) {
+            Builder.CreateBr(MergeBB); 
+        }
         TheFunction->insert(TheFunction->end(), MergeBB);
         Builder.SetInsertPoint(MergeBB);
         return nullptr;
@@ -1461,7 +1477,7 @@ public:
         Builder.CreateBr(LoopBB);
         Builder.SetInsertPoint(LoopBB);
         stmt->codegen();
-        if (!LoopBB->getTerminator()) {
+        if (!Builder.GetInsertBlock()->getTerminator()) {
             Builder.CreateBr(LoopBB);
         }
         st.closeLoop();
@@ -1681,6 +1697,8 @@ public:
     virtual void sem() override { 
         //std::cout << "sem const bool true or false" << std::endl;
         DEBUG_LOG("sem const bool true or false");
+        expr_type.st = TYPE_BYTE;
+        expr_type.dim = -1;
         expr_type.st = TYPE_BYTE;
         expr_type.dim = -1;
     }
