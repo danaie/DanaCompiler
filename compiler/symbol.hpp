@@ -39,10 +39,10 @@ struct SymbolType {
 };
 
 inline bool operator==(SymbolType left, SymbolType right) {
-    return (left.st == right.st && left.dim == right.dim);
+    return (left.st == right.st && left.dim == right.dim && left.isRef == right.isRef);
 }
 inline bool operator!=(SymbolType left, SymbolType right) {
-    return (left.st != right.st || left.dim != right.dim);
+    return (left.st != right.st || left.dim != right.dim || left.isRef != right.isRef);
 }
 
 inline bool checkBYTEisBOOL(SymbolType left, SymbolType right) {
@@ -89,12 +89,6 @@ inline std::ostream& operator<<(std::ostream &out, const std::vector<SymbolType>
     return out;
 }
 
-struct VariableInfo {
-    std::string name;
-    llvm::Type* type;
-    VariableInfo(std::string n, llvm::Type* t) : name(n), type(t) {}
-};
-
 
 struct SymbolEntry {
     SymbolType sType, retType=TYPE_VOID; 
@@ -117,11 +111,7 @@ class Scope {
 public:
     Scope() {
 
-    // for codegen scope is the CONTEXT STRUCT
-    // The pointer to the allocated struct instance -> the value pass to children
-    llvm::Value* myContextPtr = nullptr;    
-    // Pointer to Parent's Context -> get this from the function arguments
-    llvm::Value* staticLinkToparentStruct = nullptr;
+   
 
     }
     void initSTL() {

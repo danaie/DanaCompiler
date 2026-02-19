@@ -291,6 +291,8 @@ public:
   Expr(const Location &l) : AST(l) {}
   void type_check(SymbolType t) {
     sem();
+    DEBUG_LOG("t has type " << t.st << "and dim " << t.dim << "and ref " << t.isRef);
+    DEBUG_LOG("expr has type " << expr_type.st << "and dim " << expr_type.dim << "and ref " << expr_type.isRef);
     if (expr_type != t) {
         std::ostringstream oss;
         oss << "Type mismatch. Expected " << t
@@ -325,13 +327,13 @@ public:
         if (expr_is_bool_like) {
             if (!expected_is_bool_like) {
                 std::ostringstream oss;
-                oss << "Type mismatch! Expected " << t
+                oss << "Type bool mismatch! Expected " << t
                     << " and got " << expr_type << std::endl;
                 semantic_error(this->loc, oss.str());
             }
         } else if (expr_type != t) {
             std::ostringstream oss;
-            oss << "Type mismatch! Expected " << t
+            oss << "Type bool mismatch! Expected " << t
                 << " and got " << expr_type << std::endl;
             semantic_error(this->loc, oss.str());
         }
@@ -1484,19 +1486,46 @@ public:
             // πρεπει να χei το type της συναρτησης που την καλεσε
             // To scope θα κλεινει με το τελος του block.
             if (s.st == TYPE_UNDEFINED) semantic_error(this->loc,"Return outside of function\n");
+            
             expr->type_check(s);
+            
         }
         else 
             if (s.st != TYPE_VOID) 
                 semantic_error(this->loc,"Non-void function must return a value\n");
     }
+    // virtual llvm::Value* codegen() override {
+    //     if (expr) {
+    //         llvm::Value *RetValue = expr->codegen();
+    //         Builder.CreateRet(RetValue);
+    //     } else {
+    //         Builder.CreateRetVoid();
+    //     }
+    //     return nullptr;
+    // }
     virtual llvm::Value* codegen() override {
         if (expr) {
             llvm::Value *RetValue = expr->codegen();
+
+            llvm::Function *TheFunction = Builder.GetInsertBlock()->getParent();
+            llvm::Type *ExpectedRetTy = TheFunction->getReturnType();
+
+            if (RetValue->getType() != ExpectedRetTy) {
+                
+                if (RetValue->getType()->isIntegerTy(1)) {
+                    RetValue = Builder.CreateZExt(RetValue, ExpectedRetTy, "bool_to_byte_cast");
+                }
+                else if (RetValue->getType()->isIntegerTy(8) && ExpectedRetTy->isIntegerTy(32)) {
+                    RetValue = Builder.CreateZExt(RetValue, ExpectedRetTy, "byte_to_int_cast");
+                }
+                
+            }
+
             Builder.CreateRet(RetValue);
         } else {
             Builder.CreateRetVoid();
         }
+        
         return nullptr;
     }
 
