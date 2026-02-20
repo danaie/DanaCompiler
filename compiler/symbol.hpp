@@ -41,7 +41,7 @@ struct SymbolType {
 };
 
 inline bool operator==(SymbolType left, SymbolType right) {
-    return (left.st == right.st && left.dim == right.dim);
+    return (left.st == right.st && left.dim == right.dim && left.isRef == right.isRef);
 }
 inline bool operator!=(SymbolType left, SymbolType right) {
     return (left.st != right.st || left.dim != right.dim);

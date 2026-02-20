@@ -169,7 +169,7 @@ public:
 
     // needs fixing 
     void llvm_compile_and_dump(bool optimize=true) {
-        // Initialize the module and the optimization passes.
+        DEBUG_LOG("[LLVM] START");
         TheModule = std::make_unique<llvm::Module>("dana program", TheContext);
         TheFPM = std::make_unique<llvm::legacy::FunctionPassManager>(TheModule.get());
         if (optimize) {
@@ -182,13 +182,12 @@ public:
         TheFPM->doInitialization();
                 
         declarestd();
-        // @nl = private constant [2 x i8] c"\0A\00", align 1
         llvm::ArrayType *nl_type = llvm::ArrayType::get(i8, 2);
         TheNL = new llvm::GlobalVariable(
             *TheModule, nl_type, true, llvm::GlobalValue::PrivateLinkage,
             llvm::ConstantArray::get(nl_type,std::vector<llvm::Constant *> { c8('\n'), c8('\0') }), "nl");
         TheNL->setAlignment(llvm::Align(1));
-        // declare void @exit(i32)
+        
         TheExit = llvm::cast<llvm::Function>(
             TheModule->getOrInsertFunction(
                 "exit",
@@ -196,32 +195,33 @@ public:
             ).getCallee()
         );
         TheExit->setDoesNotReturn();
-       
-        
-       
-        codegen();
 
+        // 1. GENERATE THE AST
+        // This traverses your nodes. 
+        // The top-level function MUST be named "__program_start" (HARD-CODED ENTRY POINT)
+        codegen(); 
+
+        // 2. CREATE THE WRAPPER "main"
         llvm::FunctionType *MainFuncType = llvm::FunctionType::get(llvm::Type::getInt32Ty(TheContext), false);
         llvm::Function *MainFunc = llvm::Function::Create(MainFuncType, llvm::Function::ExternalLinkage, "main", TheModule.get());
-
         llvm::BasicBlock *EntryBB = llvm::BasicBlock::Create(TheContext, "entry", MainFunc);
-        
         Builder.SetInsertPoint(EntryBB);
 
-        for (auto &Func : TheModule->functions()) {
-            if (&Func == MainFunc) continue;
-            if (Func.isDeclaration()) continue;
-            if (Func.arg_size() != 0) continue;
-            Builder.CreateCall(&Func);
+        // 3. FIND AND CALL THE ENTRY POINT
+        llvm::Function *ProgramEntry = TheModule->getFunction("__program_start");
+        if (ProgramEntry) {
+            llvm::Value *NullLink = llvm::ConstantPointerNull::get(llvm::PointerType::getUnqual(TheContext));
+            Builder.CreateCall(ProgramEntry, {NullLink});
+        } else {
+            std::cerr << "Warning: Could not find __program_start in the module! The wrapper will be empty." << std::endl;
         }
 
         Builder.CreateRet(llvm::ConstantInt::get(llvm::Type::getInt32Ty(TheContext), 0));
-        
-        // Verify the IR.
+
         bool bad = llvm::verifyModule(*TheModule, &llvm::errs());
         if (bad) {
-        std::cerr << "The IR is bad!" << std::endl;
-        std::exit(1);
+            std::cerr << "The IR is bad!" << std::endl;
+            std::exit(1);
         }
         // TheFPM->run(*main);
         // Print out the IR.
@@ -288,10 +288,6 @@ inline std::ostream & operator<< (std::ostream &out, const AST &ast) {
 class Stmt: public AST {
 public:
     Stmt(const Location& l) : AST(l) {}
-    // propably wont needed, just for now to avoid errors
-    virtual llvm::Value* codegen() override {
-        return nullptr;
-    }
 
 };
 
@@ -587,6 +583,7 @@ public:
         }
     }
     virtual llvm::Value* codegen() override {
+        DEBUG_LOG("[LLVM]: CODEGEN CONST INT PLUS");
         for (size_t i = 0; i < nums.size(); ++i) {
             nums[i].codegen();
         }
@@ -632,9 +629,9 @@ public:
         return stypeoftheType;
     }
     // type does not generate executable code 
-    virtual llvm::Value* codegen() override {
-        return nullptr; 
-    }
+    // virtual llvm::Value* codegen() override {
+    //     return nullptr; 
+    // }
     // might not need this
 
     /* virtual llvm::Type* getLLVMType() {
@@ -904,6 +901,7 @@ public:
     
     // function inherits from value in llvm ... should work...????????????
     virtual llvm::Function* codegen() override {
+        DEBUG_LOG("[LLVM]: CODEGEN HEADER");
         
         // type of params
         std::vector<llvm::Type*> ArgTypes;
@@ -1016,6 +1014,7 @@ public:
 
 
     virtual llvm::Value* codegen() override {
+        DEBUG_LOG("[LLVM]: CODEGEN LOCAL DEF PLUS");
         for (LocalDef *def : def_list) {
             def->codegen();
         }
@@ -1054,6 +1053,7 @@ public:
     }
 
     virtual llvm::Value* codegen() override {
+        DEBUG_LOG("[LLVM]: CODEGEN BLOCK");
         for (Stmt *s : stmt_list) {
           s->codegen();
           if (Builder.GetInsertBlock()->getTerminator()) {
@@ -1096,12 +1096,22 @@ public:
     }
 
     virtual llvm::Value* codegen() override {
+        DEBUG_LOG("[LLVM]: CODEGEN FUNC DEF");
         // 1. Save block before func
         llvm::BasicBlock *beforeBB = Builder.GetInsertBlock();
 
         // 2. Create function with head codegen
         llvm::Function *TheFunction = head->codegen();
         if (!TheFunction) return nullptr;
+
+        // HARD CODE THE ENTRY POINT (THE FIRST FUNCTION) 
+        if (currentDepth == 0) { 
+            TheFunction->setName("__program_start");
+            // Optional: make it internal so it doesn't clash with C functions ??? 
+            // TheFunction->setLinkage(llvm::Function::InternalLinkage); 
+            TheFunction->setLinkage(llvm::Function::ExternalLinkage); 
+        
+        }
 
         llvm::BasicBlock *funcBB = llvm::BasicBlock::Create(TheContext, "funcEntry", TheFunction);
         Builder.SetInsertPoint(funcBB);
@@ -1133,7 +1143,7 @@ public:
         auto argIt = TheFunction->arg_begin();
         
         // 5. SAFELY extract static link only if an argument exists
-        if (argIt != TheFunction->arg_end()) {
+        if (oldDepth > 0 && argIt != TheFunction->arg_end()) {
             llvm::Value* parentFrameArg = &*argIt; // Safely get Value*
             argIt++; // Increment after dereferencing
             llvm::Value* staticLinkPtr = TmpB.CreateStructGEP(currentFrameType, currentFrameAlloca, 0);
@@ -1222,6 +1232,7 @@ public:
         head->sem();
     }
     virtual llvm::Value* codegen() override {
+        DEBUG_LOG("[LLVM]: CODEGEN FUNC DECL");
         head->codegen();
         return nullptr;
     }
@@ -1252,6 +1263,7 @@ public:
         }
     }
     virtual llvm::Value* codegen() override {
+        DEBUG_LOG("[LLVM]: CODEGEN VAR DEF");
         llvm::Type* llvmTy = nullptr;
         if (type->getDataType() == TYPE_int) llvmTy = i32;
         else if (type->getDataType() == TYPE_byte) llvmTy = i8;
@@ -1310,6 +1322,7 @@ public:
     }
 
     virtual llvm::Value* codegen() override {
+        DEBUG_LOG("[LLVM]: CODEGEN ASSIGN");
         llvm::Value* varPtr = var->getPointer();
         llvm::Value* exprVal = expr->codegen();
         return Builder.CreateStore(exprVal, varPtr);   
@@ -1351,6 +1364,7 @@ public:
     }
     // elif needs to know where to merge -> codegen with merge block parameter
     llvm::Value* codegen_elif(llvm::BasicBlock* MergeBB) const {
+        DEBUG_LOG("[LLVM]: CODEGEN ELIF");
         llvm::Function *TheFunction = Builder.GetInsertBlock()->getParent();
 
         for (const auto& elif_pair : elif_list) {
@@ -1408,6 +1422,7 @@ public:
     }
 
     virtual llvm::Value* codegen() override {
+        DEBUG_LOG("[LLVM]: CODEGEN IF");
         // current function, when we create a new block, we use this to put it inside the current block
         llvm::Function *TheFunction = Builder.GetInsertBlock()->getParent();
         llvm::BasicBlock *MergeBB = llvm::BasicBlock::Create(TheContext, "endif");
@@ -1472,6 +1487,7 @@ public:
         st.closeLoop();
     }
     virtual llvm::Value* codegen() override {
+        DEBUG_LOG("[LLVM]: CODEGEN LOOP");
         llvm::Function *TheFunction = Builder.GetInsertBlock()->getParent();
         llvm::BasicBlock *LoopBB = llvm::BasicBlock::Create(TheContext, "loop_body", TheFunction);
         llvm::BasicBlock *AfterBB = llvm::BasicBlock::Create(TheContext, "after_loop", TheFunction);
