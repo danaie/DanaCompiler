@@ -902,7 +902,6 @@ public:
     
     // function inherits from value in llvm ... should work...????????????
     virtual llvm::Function* codegen() override {
-        std::cerr << "Header codegen for " << id->getName() << std::endl;
         
         // type of params
         std::vector<llvm::Type*> ArgTypes;
@@ -956,7 +955,6 @@ public:
             }     
         }
         st.openScope();
-        std::cerr << "Done Header codegen for " << id->getName() << std::endl;
         return func;
     }
 
@@ -1016,7 +1014,6 @@ public:
 
 
     virtual llvm::Value* codegen() override {
-        std::cerr << "Localdefplus codegen" << std::endl;
         for (LocalDef *def : def_list) {
             def->codegen();
         }
@@ -1055,15 +1052,12 @@ public:
     }
 
     virtual llvm::Value* codegen() override {
-        std::cerr << "Block codegen " << std::endl;
         for (Stmt *s : stmt_list) {
           s->codegen();
           if (Builder.GetInsertBlock()->getTerminator()) {
-            std::cerr << "Block codegen found terminator " << std::endl;
             break;
           }
         }
-        std::cerr << "done Block codegen " << std::endl;
         return nullptr;
   }
 
@@ -1106,7 +1100,6 @@ public:
         // 2. Create function with head codegen
         llvm::Function *TheFunction = head->codegen();
         if (!TheFunction) return nullptr;
-        std::cerr << "Func Def codegen for " << TheFunction->getName().str() << std::endl;
 
         llvm::BasicBlock *funcBB = llvm::BasicBlock::Create(TheContext, "funcEntry", TheFunction);
         Builder.SetInsertPoint(funcBB);
@@ -1119,9 +1112,6 @@ public:
 
         // 4. Create empty struct first
         currentFrameType = llvm::StructType::create(TheContext, TheFunction->getName().str() + "_frame");
-        std::cerr << "In Func Def current Frame Type ";
-        currentFrameType->print(llvm::errs());
-        std::cerr << std::endl;
 
         parentFrameMap[currentFrameType] = oldFrameType;
 
@@ -1134,9 +1124,6 @@ public:
         }
         
         currentFrameType->setBody(frameFields, false);
-        std::cerr << "In Func Def current Frame Type after setBody ";
-        currentFrameType->print(llvm::errs());
-        std::cerr << std::endl;
 
         llvm::IRBuilder<> TmpB(funcBB, funcBB->begin());
         currentFrameAlloca = TmpB.CreateAlloca(currentFrameType, nullptr, "frame");
@@ -1173,10 +1160,6 @@ public:
             se.depth = currentDepth;
             se.frameType = currentFrameType;
             se.kind = SYM_VAR;
-            std::cerr << "Befor insert ";
-            currentFrameType->print(llvm::errs());
-            se.frameType->print(llvm::errs());
-            std::cerr << std::endl;
             st.insert(ArgName, se);
         }
 
@@ -1943,7 +1926,6 @@ public:
         }
     }
     llvm::Value* codegen() override {
-        std::cerr << "procall codegen for " << id->getName() << std::endl;
         llvm::Function *CalleeF = TheModule->getFunction(id->getName());
         if (!CalleeF) return nullptr; // this should never reach cuse sem()
         std::vector<llvm::Value*> ArgsV;
@@ -1977,7 +1959,7 @@ public:
 
             if (frameTy != se->frameType) {
                 std::cerr << "Static link resolution failed!\n";
-                return nullptr;
+                exit(1);
             }
             ArgsV.push_back(staticLink);
 
@@ -1986,16 +1968,13 @@ public:
         if (expr != nullptr) {
             auto& ArgExprs = expr->getExprList();
             ArgTypes = expr->getListOfTypes();
-            std::cerr << "got here" << std::endl;
             for (unsigned i = 0; i < ArgExprs.size(); i++) {
                 SymbolType paramType = ParamTypes[i];
                 Expr* argExpr = ArgExprs[i];
                 llvm::Value* Arg = nullptr;
-                std::cerr << "got here 1" << std::endl;
                 // --- Reference parameter ---
                 if (paramType.isRef) {
 
-                    std::cerr << "ref parameter" << std::endl;
                     auto* lv = dynamic_cast<LValue*>(argExpr);
                     if (!lv) {
                         semantic_error(this->loc,
@@ -2007,7 +1986,6 @@ public:
                 // --- Array parameter (decays automatically) ---
                 else if (paramType.dim > 0) {
 
-                    std::cerr << "array parameter" << std::endl;
                     auto* lv = dynamic_cast<LValue*>(argExpr);
                     if (!lv) {
                         semantic_error(this->loc,
@@ -2018,14 +1996,11 @@ public:
                 }
                 // --- Normal value parameter ---
                 else {
-                    std::cerr << "normal value parameter" << std::endl;
                     Arg = argExpr->codegen();;
                 }
-                std::cerr << "got here 2" << std::endl;
                 ArgsV.push_back(Arg);
             }
         }
-        std::cerr << "done proccal" << std::endl;
 
         return Builder.CreateCall(CalleeF, ArgsV, "");
     }
@@ -2071,33 +2046,45 @@ public:
         expr_type = se->retType;         
     }
     llvm::Value* codegen() override {
-        std::cerr << "funccall codegen for " << id->getName() << std::endl;
         llvm::Function *CalleeF = TheModule->getFunction(id->getName());
         if (!CalleeF) return nullptr; // this should never reach cuse sem()
         std::vector<llvm::Value*> ArgsV;
         std::vector<SymbolType> ArgTypes;
         std::vector<SymbolType> ParamTypes = st.getParams(id->getName());
         SymbolEntry* se = st.lookup(id->getName());
-        // Add static link args
-        llvm::Value* staticLink = currentFrameAlloca;
-        llvm::StructType* frameTy = currentFrameType;
-        // Walk up static links until we reach function's defining frame
-        while (frameTy != se->frameType) {
-            // field 0 = parent frame pointer
-            llvm::Value* parentPtr =
-                Builder.CreateStructGEP(frameTy, staticLink, 0);
-
-            llvm::StructType* parentTy = parentFrameMap[frameTy];
-
+        llvm::Value* staticLink = nullptr;
+        if (se->frameType == nullptr) {
+            // Global function → static link is null
             staticLink =
-                Builder.CreateLoad(
-                    llvm::PointerType::getUnqual(parentTy),
-                    parentPtr);
+                llvm::ConstantPointerNull::get(
+                    llvm::PointerType::getUnqual(TheContext));
+        } else {
+            // Add static link args
+            staticLink = currentFrameAlloca;
+            llvm::StructType* frameTy = currentFrameType;
+            // Walk up static links until we reach function's defining frame
+            while (frameTy && frameTy != se->frameType) {
+                llvm::Value* parentPtr =
+                    Builder.CreateStructGEP(frameTy, staticLink, 0);
+                llvm::StructType* parentTy = parentFrameMap[frameTy];
+                if (parentTy) parentTy->print(llvm::errs());
+                llvm::errs() << "\n";
+                staticLink =
+                    Builder.CreateLoad(
+                        llvm::PointerType::getUnqual(parentTy),
+                        parentPtr);
 
-            frameTy = parentTy;
+                frameTy = parentTy;
+            }
+
+            if (frameTy != se->frameType) {
+                std::cerr << "Static link resolution failed!\n";
+                exit(1);
+            }
+            ArgsV.push_back(staticLink);
+
         }
-        // Add normal Args
-        ArgsV.push_back(staticLink);
+        // add normal args
         if (expr != nullptr) {
             auto& ArgExprs = expr->getExprList();
             ArgTypes = expr->getListOfTypes();
@@ -2134,6 +2121,7 @@ public:
                 ArgsV.push_back(Arg);
             }
         }
+
         return Builder.CreateCall(CalleeF, ArgsV, "functemp");
     }
 private:
