@@ -1844,17 +1844,20 @@ public:
                 llvm::BasicBlock::Create(TheContext, "rhs", TheFunction);
             llvm::BasicBlock *EndandBB =
                 llvm::BasicBlock::Create(TheContext, "endand", TheFunction);
-            llvm::Value* false_val = c1(int(false));
-            llvm::Value* doShortCirc = Builder.CreateICmpEQ(l, false_val, "andtmp");
-            Builder.CreateCondBr(doShortCirc, EndandBB, RhsBB);
+            if (l->getType()->isIntegerTy(8)) {
+                l = Builder.CreateICmpNE(l, Builder.getInt8(0), "lbool"); // i1
+            }
+            Builder.CreateCondBr(l, RhsBB, EndandBB);
             Builder.SetInsertPoint(RhsBB);
             llvm::Value *r = right->codegen();
-            llvm::Value* ret  = r;//= Builder.CreateICmpNE(r, false_val, "andtmp");
+            if (r->getType()->isIntegerTy(8)) {
+                r = Builder.CreateICmpNE(r, Builder.getInt8(0), "rbool"); // i1
+            }
             Builder.CreateBr(EndandBB);
             Builder.SetInsertPoint(EndandBB);
             llvm::PHINode *phi = Builder.CreatePHI(i1, 2, "lazyand");
-            phi->addIncoming(false_val, CurrentBB);
-            phi->addIncoming(ret, RhsBB);
+            phi->addIncoming(Builder.getFalse(), CurrentBB);
+            phi->addIncoming(r, RhsBB);
             return phi;
         }
         else if (op[0] == '|' && op[1] == '|') {
@@ -1864,17 +1867,20 @@ public:
                 llvm::BasicBlock::Create(TheContext, "rhs", TheFunction);
             llvm::BasicBlock *EndorBB =
                 llvm::BasicBlock::Create(TheContext, "endor", TheFunction);
-            llvm::Value* true_val = c1(int(true));
-            llvm::Value* doShortCirc = Builder.CreateICmpEQ(l, true_val, "ortmp");
-            Builder.CreateCondBr(doShortCirc, EndorBB ,RhsBB);
+            if (l->getType()->isIntegerTy(8)) {
+                l = Builder.CreateICmpNE(l, Builder.getInt8(0), "lbool"); // i1
+            }
+            Builder.CreateCondBr(l, EndorBB ,RhsBB);
             Builder.SetInsertPoint(RhsBB);
             llvm::Value *r = right->codegen();
-            llvm::Value *ret = r;
+            if (r->getType()->isIntegerTy(8)) {
+                r = Builder.CreateICmpNE(r, Builder.getInt8(0), "lbool"); // i1
+            }
             Builder.CreateBr(EndorBB);
             Builder.SetInsertPoint(EndorBB);
-            llvm::PHINode *phi = Builder.CreatePHI(i8, 2, "lazyor");
-            phi->addIncoming(true_val, CurrentBB);
-            phi->addIncoming(ret, RhsBB);
+            llvm::PHINode *phi = Builder.CreatePHI(i1, 2, "lazyor");
+            phi->addIncoming(Builder.getTrue(), CurrentBB);
+            phi->addIncoming(r, RhsBB);
             return phi;
         }
         llvm::Value *r = right->codegen();
@@ -2018,7 +2024,6 @@ public:
                     llvm::Value* parentPtr =
                         Builder.CreateStructGEP(frameTy, staticLink, 0);
                     llvm::StructType* parentTy = parentFrameMap[frameTy];
-                    if (parentTy) parentTy->print(llvm::errs());
                     llvm::errs() << "\n";
                     staticLink =
                         Builder.CreateLoad(
