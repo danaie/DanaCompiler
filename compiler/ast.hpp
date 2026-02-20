@@ -427,6 +427,11 @@ public:
 
         // now access field
         llvm::Value* gep = Builder.CreateStructGEP(e->frameType,framePtr,e->frameIndex);
+        
+        llvm::Type* fieldTy = e->frameType->getElementType(e->frameIndex);
+        if (fieldTy->isPointerTy()) {
+            return Builder.CreateLoad(llvm::PointerType::getUnqual(TheContext), gep, var + "_loaded");
+        }
         return gep;
     }
 
@@ -1206,6 +1211,8 @@ public:
             se.frameType = currentFrameType;
             se.kind = SYM_VAR;
             se.frameIndex = fieldIdx;
+
+            se.sType.isRef = Arg.getType()->isPointerTy();
             
             st.insert(ArgName, se);
             fieldIdx++;
