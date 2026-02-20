@@ -361,7 +361,7 @@ public:
     LValue(const Location &l, std::string* s, bool b=false) :Expr(l), var(*s), isString(b) {
         arrayDim = b ? 1 : 0;
     }
-    int getDim() { return arrayDim; }
+    int getArrayDim() { return arrayDim; }
     const std::string getName() const { return var; }
      void addDim(Expr *s) {
         dimSizes.push_back(s);
@@ -384,7 +384,7 @@ public:
             expr_type = e->sType;
         }
     }
-    std::vector<Expr*> getDimSizes() { return dimSizes; }
+    std::vector<Expr*> getVecWithDimSizes() { return dimSizes; }
 
     // returns a pointers that points to the location of current lvalue location.
     virtual llvm::Value* getPointer() {
@@ -422,7 +422,7 @@ public:
                     parentFrameMap[frameType]->getPointerTo(),
                     parentPtr);
 
-            frameType = parentFrameMap[frameType];  // move up
+            frameType = parentFrameMap[frameType]; 
         }
 
         // now access field
@@ -439,7 +439,6 @@ public:
         llvm::Value* addr = getPointer();
 
         if (expr_type.dim > 0) {
-            // array/string → do not load
             return addr;
         }
 
@@ -447,6 +446,8 @@ public:
         return Builder.CreateLoad(elemTy, addr, var.c_str());
     }
     virtual std::string getName() { return var; }
+
+
 protected: 
     int arrayDim; // SIZE OF dimSizes
     std::string var;
@@ -477,13 +478,38 @@ public:
         return lv->getName();
     }
     virtual llvm::Value* getPointer() override {
-        // llvm::Value* basePtr = lv->codegen(); 
         llvm::Value* basePtr = lv->getPointer(); 
         llvm::Value* indexVal = size->codegen();
 
         llvm::Type* elemType = nullptr;
         if (expr_type.st == TYPE_INT) elemType = i32;
         else if (expr_type.st == TYPE_BYTE) elemType = i8;
+
+        if (indexVal->getType()->isIntegerTy(8)) {
+            indexVal = Builder.CreateZExt(indexVal, i32);
+        }
+        SymbolEntry* e = st.lookup(getName()); 
+        
+        // 2. If it's a multidimensional array, calculate the row jump
+        if (e != nullptr && !e->multi_array_dim_list.empty()) {
+            int multiplier = 1;
+            int dimsLeft = expr_type.dim; // Dimensions remaining AFTER this bracket
+            int totalDims = e->multi_array_dim_list.size();
+
+            // 3. Multiply the sizes of the INNER dimensions.
+            // For a[10][10][10], evaluating the first [] means dimsLeft = 2.
+            // It multiplies the last 2 sizes in dim_list: 10 * 10 = 100!
+            for (int i = totalDims - dimsLeft; i < totalDims; i++) {
+                multiplier *= e->multi_array_dim_list[i];
+            }
+
+            // 4. Apply the multiplier to the index
+            if (multiplier > 1) {
+                llvm::Value* multVal = llvm::ConstantInt::get(TheContext, llvm::APInt(32, multiplier, true));
+                indexVal = Builder.CreateMul(indexVal, multVal, "dynamic_row_jump");
+            }
+        }
+        
         return Builder.CreateInBoundsGEP(elemType, basePtr, indexVal, "arrayidx");
     }
 
@@ -582,8 +608,7 @@ public:
         }
         out << ")";
     }
-    int getDims() { 
-        return nums.size(); }
+    int getSizeOfConstIntPlus() { return nums.size(); }
     virtual void sem() override {
         DEBUG_LOG("sem ConstIntPlus");
         for (size_t i = 0; i < nums.size(); ++i) {
@@ -612,7 +637,7 @@ class Type: public AST {
 public:
     Type(const Location& l, DataType d, ConstIntPlus *c = nullptr) : AST(l), type(d), nums(c){
         if (c) 
-            numDims = c->getDims();
+            numDims = c->getSizeOfConstIntPlus();
         else 
             numDims = 0;
         //std::cout << "Type run" << std::endl;
@@ -623,7 +648,7 @@ public:
     
     DataType getDataType() { return type; }
     ConstIntPlus* getNums() { return nums; }
-    int getDims() { return numDims; }
+    int getnumberofDims() { return numDims; }
 
     virtual void print(std::ostream &out) const override {
         out << "Type(";
@@ -643,43 +668,7 @@ public:
     SymbolType getType() {
         return stypeoftheType;
     }
-    // type does not generate executable code 
-    // virtual llvm::Value* codegen() override {
-    //     return nullptr; 
-    // }
-    // might not need this
-
-    /* virtual llvm::Type* getLLVMType() {
-        // Step 1: Get the base scalar type
-        llvm::Type* baseType = nullptr;
-        if (type == TYPE_INT) {
-            baseType = i32; // Assuming i32 is globally defined (Builder.getInt32Ty())
-        } 
-        else if (type == TYPE_BYTE) {
-            baseType = i8;  // Assuming i8 is globally defined (Builder.getInt8Ty())
-        }
-
-        // Step 2: If it's a scalar (not an array), just return the base type
-        if (numDims == 0) {
-            return baseType;
-        }
-
-        // Step 3: If it's an array, build the llvm::ArrayType
-        llvm::Type* currentType = baseType;
-        
-        // ASSUMPTION: I am assuming ConstIntPlus has a way to give you 
-        // a std::vector of the integer sizes, e.g., for [5][10], it returns {5, 10}
-        std::vector<int> sizes = nums->getValues(); 
-
-        // We iterate BACKWARDS to wrap the types correctly 
-        // For [5][10], we first wrap i32 in 10 -> [10 x i32]
-        // Then we wrap that in 5 -> [5 x [10 x i32]]
-        for (int i = sizes.size() - 1; i >= 0; i--) {
-            currentType = llvm::ArrayType::get(currentType, sizes[i]);
-        }
-
-        return currentType;
-    } */
+    
 private:
     //THIS IS TYPE ⟨type⟩ ::= ⟨data-type⟩ (“[” ⟨int-const⟩ “]”)∗
     DataType type; // DATA TYPE IS data-type -> TYPE_INT OR TYPE_BYTE
@@ -694,7 +683,7 @@ public:
         if (f) 
             numDims = 0;
         else if (c) 
-            numDims = c->getDims() +1;
+            numDims = c->getSizeOfConstIntPlus() +1;
         else 
             numDims = 1;
         //std::cout << "FParType run" << std::endl;
@@ -702,7 +691,7 @@ public:
     
     // fpar_type can be type
     // fpar_type -> for code gen all we need is llvm type and handle references
-    FParType(const Location& l, Type *t) : AST(l), data_type(t->getDataType()), isRef(false), dim(t->getNums()) , numDims(t->getDims()){}
+    FParType(const Location& l, Type *t) : AST(l), data_type(t->getDataType()), isRef(false), dim(t->getNums()) , numDims(t->getnumberofDims()){}
     virtual void print(std::ostream &out) const override {
         out << "FParType(";
         out << data_type;
@@ -721,7 +710,9 @@ public:
         stypeofFParType.isRef = isRef;
     } 
     SymbolType getType() { return stypeofFParType; }
-    int getDim() { return numDims; }
+    int getNumDims() { return numDims; }
+    
+    ConstIntPlus* getNums() { return dim; }
 
     llvm::Type* getLLVMType(llvm::LLVMContext &TheContext) {
         llvm::Type *BaseTy = nullptr;
@@ -817,6 +808,44 @@ public:
         }
         return names;
     }
+    std::vector<SymbolType> getParamTypesForCG() {
+        std::vector<SymbolType> ret;
+        SymbolType stype;
+        
+        if (fpar_type) {
+            stype = fpar_type->getType();
+        } else {
+            stype = SymbolType(TYPE_UNDEFINED, 0, false); // Or however your default is built
+        }
+        
+        for (LValue* _ : *id_list) {
+            ret.push_back(stype);           
+        } 
+        return ret;
+    }
+    // Returns the dimension sizes for every parameter in this definition
+    std::vector<std::vector<int>> getParamDimLists() {
+        std::vector<std::vector<int>> ret;
+        std::vector<int> sizes;
+        
+        if (fpar_type != nullptr) {
+            // Extract the sizes from the AST!
+            if (fpar_type->getNumDims() > 0 && fpar_type->getNums() != nullptr) {
+                sizes = fpar_type->getNums()->getValues();
+            }
+            
+            // Pad for missing outer bounds (e.g., byte[][20] becomes {-1, 20})
+            while (sizes.size() < fpar_type->getNumDims()) {
+                sizes.insert(sizes.begin(), -1);
+            }
+        }
+        
+        // Give a copy of the sizes to every variable in this specific list
+        for (LValue* _ : *id_list) {
+            ret.push_back(sizes);
+        }
+        return ret;
+    }
 private:
     IdList *id_list;
     FParType *fpar_type;
@@ -869,6 +898,27 @@ public:
             ret.insert(ret.end(), paramNames.begin(), paramNames.end());
         }
         return ret;
+    }
+    std::vector<SymbolType> getParamTypesForCG() {
+        std::vector<SymbolType> allTypes;
+        
+        // Note: Change "fpar_defs" to whatever your vector of FParDef* is actually called!
+        for (auto fpardef : params) {
+            std::vector<SymbolType> types = fpardef->getParamTypesForCG();
+            allTypes.insert(allTypes.end(), types.begin(), types.end());
+        }
+        return allTypes;
+    }
+    std::vector<std::vector<int>> getParamDimLists() {
+        std::vector<std::vector<int>> allSizes;
+        if (params.empty()) {
+            return allSizes; 
+        }
+        for (FParDef* def : params) { // Adjust 'fpar_defs' to your actual vector name
+            std::vector<std::vector<int>> sizes = def->getParamDimLists();
+            allSizes.insert(allSizes.end(), sizes.begin(), sizes.end());
+        }
+        return allSizes;
     }
 private:
     std::vector<FParDef*> params;
@@ -1187,9 +1237,14 @@ public:
 
         // 6. Handle normal params and PUT THEM IN THE FRAME
         ParamSection *params = head->getParams();
+        std::vector<SymbolType> paramTypes;
         std::vector<std::string> paramNames;
-        if (params) paramNames = params->getParamNames();
-
+        std::vector<std::vector<int>> paramDimLists;
+        if (params) {
+            paramNames = params->getParamNames();
+            paramTypes = params->getParamTypesForCG();
+            paramDimLists = params->getParamDimLists();
+        }
         unsigned nameIdx = 0;
         unsigned fieldIdx = 1; // 0 is the static link, so parameters start at index 1
 
@@ -1197,7 +1252,7 @@ public:
             if (nameIdx >= paramNames.size()) break; 
             
             llvm::Argument &Arg = *argIt;
-            std::string ArgName = paramNames[nameIdx++];
+            std::string ArgName = paramNames[nameIdx];
             Arg.setName(ArgName);
             
             // THE MAGIC: Allocate the parameter INSIDE the frame struct using the fieldIdx
@@ -1212,10 +1267,15 @@ public:
             se.kind = SYM_VAR;
             se.frameIndex = fieldIdx;
 
+            se.sType = paramTypes[nameIdx];
             se.sType.isRef = Arg.getType()->isPointerTy();
+            
+
+            se.multi_array_dim_list = paramDimLists[nameIdx];
             
             st.insert(ArgName, se);
             fieldIdx++;
+            nameIdx++;
         }
         if (local_def) {
             local_def->codegen();
@@ -1310,13 +1370,9 @@ public:
         if (type->getDataType() == TYPE_int) llvmTy = i32;
         else if (type->getDataType() == TYPE_byte) llvmTy = i8;
 
-        // int arraySize = type->getType().dim;
-        
-        // if (arraySize > 0) {
-        //     llvmTy = llvm::ArrayType::get(llvmTy, arraySize);
-        // }
-        if (type->getDims() > 0 && type->getNums() != nullptr) {
-            std::vector<int> sizes = type->getNums()->getValues(); 
+        std::vector<int> sizes;
+        if (type->getnumberofDims() > 0 && type->getNums() != nullptr) {
+            sizes = type->getNums()->getValues(); 
             for (int j = sizes.size() - 1; j >= 0; j--) {
                 llvmTy = llvm::ArrayType::get(llvmTy, sizes[j]);
             }
@@ -1342,6 +1398,10 @@ public:
             entry.frameIndex = fieldIndex;
             entry.llvmVal = gep;
             entry.frameType = currentFrameType;
+
+            if (!sizes.empty())
+                entry.multi_array_dim_list = sizes;
+
             st.insert(i->getName(), entry);
         }
 
@@ -2112,6 +2172,25 @@ public:
                 ArgsV.push_back(Arg);
             }
         }
+        // --- THE LLVM AUTO-CONFORMER ---
+        // for (unsigned i = 0; i < ArgsV.size(); ++i) {
+        //     if (i < CalleeF->getFunctionType()->getNumParams()) {
+        //         llvm::Type *expectedType = CalleeF->getFunctionType()->getParamType(i);
+        //         llvm::Value *arg = ArgsV[i];
+                
+        //         if (arg->getType() != expectedType) {
+        //             if (arg->getType()->isPointerTy() && expectedType->isIntegerTy()) {
+        //                 ArgsV[i] = Builder.CreateLoad(expectedType, arg, "auto_load");
+        //             }
+        //             else if (arg->getType()->isIntegerTy(8) && expectedType->isIntegerTy(32)) {
+        //                 ArgsV[i] = Builder.CreateZExt(arg, expectedType, "auto_zext");
+        //             }
+        //             else if (arg->getType()->isIntegerTy(32) && expectedType->isIntegerTy(8)) {
+        //                 ArgsV[i] = Builder.CreateTrunc(arg, expectedType, "auto_trunc");
+        //             }
+        //         }
+        //     }
+        // }
 
         return Builder.CreateCall(CalleeF, ArgsV, "");
     }
@@ -2233,6 +2312,25 @@ public:
                 ArgsV.push_back(Arg);
             }
         }
+        // --- THE LLVM AUTO-CONFORMER ---
+        // for (unsigned i = 0; i < ArgsV.size(); ++i) {
+        //     if (i < CalleeF->getFunctionType()->getNumParams()) {
+        //         llvm::Type *expectedType = CalleeF->getFunctionType()->getParamType(i);
+        //         llvm::Value *arg = ArgsV[i];
+                
+        //         if (arg->getType() != expectedType) {
+        //             if (arg->getType()->isPointerTy() && expectedType->isIntegerTy()) {
+        //                 ArgsV[i] = Builder.CreateLoad(expectedType, arg, "auto_load");
+        //             }
+        //             else if (arg->getType()->isIntegerTy(8) && expectedType->isIntegerTy(32)) {
+        //                 ArgsV[i] = Builder.CreateZExt(arg, expectedType, "auto_zext");
+        //             }
+        //             else if (arg->getType()->isIntegerTy(32) && expectedType->isIntegerTy(8)) {
+        //                 ArgsV[i] = Builder.CreateTrunc(arg, expectedType, "auto_trunc");
+        //             }
+        //         }
+        //     }
+        // }
 
         return Builder.CreateCall(CalleeF, ArgsV, "functemp");
     }

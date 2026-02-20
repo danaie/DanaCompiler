@@ -101,7 +101,8 @@ enum SymbolKind {
 
 struct SymbolEntry {
     SymbolType sType, retType=TYPE_VOID; 
-    
+    std::vector<int> multi_array_dim_list; // for multi ds
+
     //for codegen
     SymbolKind kind;
     int depth;
@@ -122,6 +123,9 @@ struct SymbolEntry {
                              sType(st), kind(k), depth(d), frameIndex(fr), llvmVal(lv)  {}
     SymbolEntry(SymbolType st, SymbolType ret, SymbolKind k, int d, int fr, llvm::Value* lv = nullptr) : 
                              sType(st), retType(ret), kind(k), depth(d), frameIndex(fr), llvmVal(lv)  {}
+    // for multi ds
+    SymbolEntry(SymbolType st, SymbolType ret, SymbolKind k, int d, int fr, std::vector<int> dl, llvm::Value* lv = nullptr) : 
+                             sType(st), retType(ret), multi_array_dim_list(dl), kind(k), depth(d),  frameIndex(fr),  llvmVal(lv)  {}
 };
 
 class Scope {
