@@ -1418,6 +1418,9 @@ public:
             Expr* elif_cond = elif_pair.first;
             Stmt* elif_body = elif_pair.second;
             llvm::Value *ElifCond = elif_cond->codegen();
+            if (ElifCond->getType()->isIntegerTy(8)) {
+                ElifCond = Builder.CreateICmpNE(ElifCond, Builder.getInt8(0), "lbool"); // i1
+            }
             llvm::BasicBlock *ElifTrueBB = llvm::BasicBlock::Create(TheContext, "elif_true", TheFunction);
             llvm::BasicBlock *ElifFalseBB = llvm::BasicBlock::Create(TheContext, "elif_false", TheFunction);
             Builder.CreateCondBr(ElifCond, ElifTrueBB, ElifFalseBB);
@@ -1475,7 +1478,10 @@ public:
         llvm::BasicBlock *MergeBB = llvm::BasicBlock::Create(TheContext, "endif");
 
         // main if
-        llvm::Value *c = cond->codegen(); // if c is i1 boolean
+        llvm::Value *c = cond->codegen(); 
+        if (c->getType()->isIntegerTy(8)) {
+            c = Builder.CreateICmpNE(c, Builder.getInt8(0), "lbool"); // i1
+        }
         llvm::BasicBlock *trueIfBB = llvm::BasicBlock::Create(TheContext, "true_if", TheFunction);
         llvm::BasicBlock *falseIfBB = llvm::BasicBlock::Create(TheContext, "false_if", TheFunction);
 
@@ -1796,7 +1802,7 @@ public:
         expr_type.dim = -1;
     }
     virtual llvm::Value* codegen() override {
-        return c1(b ? 1 : 0);
+        return c8(b ? 1 : 0);
     }
 private:
     bool b;
@@ -2046,7 +2052,6 @@ public:
                     llvm::Value* parentPtr =
                         Builder.CreateStructGEP(frameTy, staticLink, 0);
                     llvm::StructType* parentTy = parentFrameMap[frameTy];
-                    llvm::errs() << "\n";
                     staticLink =
                         Builder.CreateLoad(
                             llvm::PointerType::getUnqual(parentTy),
@@ -2168,8 +2173,6 @@ public:
                     llvm::Value* parentPtr =
                         Builder.CreateStructGEP(frameTy, staticLink, 0);
                     llvm::StructType* parentTy = parentFrameMap[frameTy];
-                    if (parentTy) parentTy->print(llvm::errs());
-                    llvm::errs() << "\n";
                     staticLink =
                         Builder.CreateLoad(
                             llvm::PointerType::getUnqual(parentTy),

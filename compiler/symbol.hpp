@@ -41,11 +41,12 @@ struct SymbolType {
 };
 
 inline bool operator==(SymbolType left, SymbolType right) {
-    bool dim = (left.dim == right.dim) || (left.dim != -1 && right.dim != -1);
-    return (left.st == right.st && dim );
+    bool d = (left.dim == right.dim) || (left.dim != -1 && right.dim != -1);
+    return (left.st == right.st && d );
 }
 inline bool operator!=(SymbolType left, SymbolType right) {
-    return (left.st != right.st || left.dim != right.dim);
+    if (left.dim == -1 ||right.dim == -1) return left.st != right.st;
+    else return (left.st != right.st || left.dim != right.dim);
 }
 
 inline bool checkBYTEisBOOL(SymbolType left, SymbolType right) {
