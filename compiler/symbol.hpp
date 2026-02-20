@@ -116,8 +116,11 @@ struct SymbolEntry {
     }
     // SymbolEntry(SymbolType st, llvm::Value* val) :  sType(st), llvmVal(val) {}
     // SymbolEntry(SymbolType st, SymbolType ret, llvm::Value* val) :  sType(st), retType(ret), llvmVal(val) {}
+    //  FOR FUNCS STYPE IS RET TYPE
     SymbolEntry(SymbolType st, SymbolKind k, int d, int fr, llvm::Value* lv = nullptr) : 
                              sType(st), kind(k), depth(d), frameIndex(fr), llvmVal(lv)  {}
+    SymbolEntry(SymbolType st, SymbolType ret, SymbolKind k, int d, int fr, llvm::Value* lv = nullptr) : 
+                             sType(st), retType(ret), kind(k), depth(d), frameIndex(fr), llvmVal(lv)  {}
 };
 
 class Scope {

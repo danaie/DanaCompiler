@@ -902,13 +902,11 @@ public:
     // function inherits from value in llvm ... should work...????????????
     virtual llvm::Function* codegen() override {
         DEBUG_LOG("[LLVM]: CODEGEN HEADER");
-        
         // type of params
         std::vector<llvm::Type*> ArgTypes;
         if (params != nullptr) {
             ArgTypes = params->getLLVMparamTypes();
         }
-
         // prepare return Type
         llvm::Type *RetType = nullptr;
         switch (data_type) {
@@ -923,7 +921,6 @@ public:
                 RetType = llvm::Type::getVoidTy(TheContext);
                 break;
         }
-
         // Function Type
         std::vector<llvm::Type*> FinalArgs;
         // static link parameter (parent frame pointer)
@@ -934,7 +931,6 @@ public:
         }
         // normal parameters
         FinalArgs.insert(FinalArgs.end(), ArgTypes.begin(), ArgTypes.end());
-
         llvm::FunctionType *functiontype =
             llvm::FunctionType::get(RetType, FinalArgs, false);
         // (ResultType, Args, isVarArg)
@@ -944,7 +940,6 @@ public:
         // static Function * Create (FunctionType *Ty, LinkageTypes Linkage, const Twine &N, Module &M)
         // Creates a new function and attaches it to a module.
         llvm::Function *func = llvm::Function::Create(functiontype, llvm::Function::ExternalLinkage, id->getName(), TheModule.get());
-        
         // add params names
         if (params != nullptr) {
             std::vector<std::string> paramNames = params->getParamNames();
@@ -954,6 +949,13 @@ public:
                 i++;
             }     
         }
+        // SYMBOL TABLE ENTRY
+        // OPEN FUNCS?? might neede for return
+        std::string name = id->getName();
+        SymbolType retType = DataTypeToSymbolType(data_type);
+        SymbolEntry se = SymbolEntry(TYPE_FUNC, retType, SYM_FUNC, -1, -1);
+        //  FOR FUNCS STYPE IS RET TYPE
+        st.insert(name, se);
         st.openScope();
         return func;
     }
@@ -1166,7 +1168,7 @@ public:
             
             llvm::AllocaInst *Alloca = TmpB.CreateAlloca(Arg.getType(), nullptr, ArgName);
             Builder.CreateStore(&Arg, Alloca);
-            
+            // INSERT PARAMS TO SYMBOL TABLE
             SymbolEntry se;
             se.llvmVal = Alloca;
             se.depth = currentDepth;
@@ -1976,33 +1978,38 @@ public:
         std::vector<SymbolType> ParamTypes = st.getParams(id->getName());
         SymbolEntry* se = st.lookup(id->getName());
         llvm::Value* staticLink = nullptr;
-        if (se->frameType == nullptr) {
-            // Global function → static link is null
-            staticLink =
-                llvm::ConstantPointerNull::get(
-                    llvm::PointerType::getUnqual(TheContext));
-        } else {
-            // Add static link args
-            staticLink = currentFrameAlloca;
-            llvm::StructType* frameTy = currentFrameType;
-            // Walk up static links until we reach function's defining frame
-            while (frameTy && frameTy != se->frameType) {
-                llvm::Value* parentPtr =
-                    Builder.CreateStructGEP(frameTy, staticLink, 0);
-                llvm::StructType* parentTy = parentFrameMap[frameTy];
-                if (parentTy) parentTy->print(llvm::errs());
-                llvm::errs() << "\n";
-                staticLink =
-                    Builder.CreateLoad(
-                        llvm::PointerType::getUnqual(parentTy),
-                        parentPtr);
 
-                frameTy = parentTy;
-            }
+        bool needsStaticLink = (CalleeF->arg_size() > ParamTypes.size());
+        
+        if (needsStaticLink) {
+            llvm::Value* staticLink = nullptr;
+            
+            if (se->frameType == nullptr || currentFrameType == nullptr) {
+                // Global function → static link is null
+                staticLink = llvm::ConstantPointerNull::get(llvm::PointerType::getUnqual(TheContext));
+            } else {
+                // Add static link args
+                staticLink = currentFrameAlloca;
+                llvm::StructType* frameTy = currentFrameType;
+                // Walk up static links until we reach function's defining frame
+                while (frameTy && frameTy != se->frameType) {
+                    llvm::Value* parentPtr =
+                        Builder.CreateStructGEP(frameTy, staticLink, 0);
+                    llvm::StructType* parentTy = parentFrameMap[frameTy];
+                    if (parentTy) parentTy->print(llvm::errs());
+                    llvm::errs() << "\n";
+                    staticLink =
+                        Builder.CreateLoad(
+                            llvm::PointerType::getUnqual(parentTy),
+                            parentPtr);
 
-            if (frameTy != se->frameType) {
-                std::cerr << "Static link resolution failed!\n";
-                exit(1);
+                    frameTy = parentTy;
+                }
+
+                if (frameTy != se->frameType) {
+                    std::cerr << "Static link resolution failed!\n";
+                    exit(1);
+                }
             }
             ArgsV.push_back(staticLink);
 
@@ -2095,6 +2102,7 @@ public:
         std::vector<SymbolType> ArgTypes;
         std::vector<SymbolType> ParamTypes = st.getParams(id->getName());
         SymbolEntry* se = st.lookup(id->getName());
+
         llvm::Value* staticLink = nullptr;
         if (se->frameType == nullptr) {
             // Global function → static link is null
@@ -2124,9 +2132,10 @@ public:
                 std::cerr << "Static link resolution failed!\n";
                 exit(1);
             }
-            ArgsV.push_back(staticLink);
-
+            // ArgsV.push_back(staticLink);
         }
+        // push static link even if it is null, propably want crash....
+        ArgsV.push_back(staticLink);
         // add normal args
         if (expr != nullptr) {
             auto& ArgExprs = expr->getExprList();
