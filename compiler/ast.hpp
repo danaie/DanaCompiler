@@ -1056,7 +1056,9 @@ public:
     virtual llvm::Value* codegen() override {
         for (Stmt *s : stmt_list) {
           s->codegen();
-          if (Builder.GetInsertBlock()->getTerminator()) break;
+          if (Builder.GetInsertBlock()->getTerminator()) {
+            break;
+          }
         }
         return nullptr;
   }
@@ -1112,6 +1114,7 @@ public:
 
         // 4. Create empty struct first
         currentFrameType = llvm::StructType::create(TheContext, TheFunction->getName().str() + "_frame");
+
         parentFrameMap[currentFrameType] = oldFrameType;
 
         std::vector<llvm::Type*> frameFields;
@@ -1956,25 +1959,38 @@ public:
         std::vector<SymbolType> ArgTypes;
         std::vector<SymbolType> ParamTypes = st.getParams(id->getName());
         SymbolEntry* se = st.lookup(id->getName());
-        // Add static link args
-        llvm::Value* staticLink = currentFrameAlloca;
-        llvm::StructType* frameTy = currentFrameType;
-        // Walk up static links until we reach function's defining frame
-        while (frameTy != se->frameType) {
-            // field 0 = parent frame pointer
-            llvm::Value* parentPtr =
-                Builder.CreateStructGEP(frameTy, staticLink, 0);
-
-            llvm::StructType* parentTy = parentFrameMap[frameTy];
-
+        llvm::Value* staticLink = nullptr;
+        if (se->frameType == nullptr) {
+            // Global function → static link is null
             staticLink =
-                Builder.CreateLoad(
-                    llvm::PointerType::getUnqual(parentTy),
-                    parentPtr);
+                llvm::ConstantPointerNull::get(
+                    llvm::PointerType::getUnqual(TheContext));
+        } else {
+            // Add static link args
+            staticLink = currentFrameAlloca;
+            llvm::StructType* frameTy = currentFrameType;
+            // Walk up static links until we reach function's defining frame
+            while (frameTy && frameTy != se->frameType) {
+                llvm::Value* parentPtr =
+                    Builder.CreateStructGEP(frameTy, staticLink, 0);
+                llvm::StructType* parentTy = parentFrameMap[frameTy];
+                if (parentTy) parentTy->print(llvm::errs());
+                llvm::errs() << "\n";
+                staticLink =
+                    Builder.CreateLoad(
+                        llvm::PointerType::getUnqual(parentTy),
+                        parentPtr);
 
-            frameTy = parentTy;
+                frameTy = parentTy;
+            }
+
+            if (frameTy != se->frameType) {
+                std::cerr << "Static link resolution failed!\n";
+                exit(1);
+            }
+            ArgsV.push_back(staticLink);
+
         }
-        ArgsV.push_back(staticLink);
         // add normal args
         if (expr != nullptr) {
             auto& ArgExprs = expr->getExprList();
@@ -2012,6 +2028,7 @@ public:
                 ArgsV.push_back(Arg);
             }
         }
+
         return Builder.CreateCall(CalleeF, ArgsV, "");
     }
         
@@ -2062,26 +2079,39 @@ public:
         std::vector<SymbolType> ArgTypes;
         std::vector<SymbolType> ParamTypes = st.getParams(id->getName());
         SymbolEntry* se = st.lookup(id->getName());
-        // Add static link args
-        llvm::Value* staticLink = currentFrameAlloca;
-        llvm::StructType* frameTy = currentFrameType;
-        // Walk up static links until we reach function's defining frame
-        while (frameTy != se->frameType) {
-            // field 0 = parent frame pointer
-            llvm::Value* parentPtr =
-                Builder.CreateStructGEP(frameTy, staticLink, 0);
-
-            llvm::StructType* parentTy = parentFrameMap[frameTy];
-
+        llvm::Value* staticLink = nullptr;
+        if (se->frameType == nullptr) {
+            // Global function → static link is null
             staticLink =
-                Builder.CreateLoad(
-                    llvm::PointerType::getUnqual(parentTy),
-                    parentPtr);
+                llvm::ConstantPointerNull::get(
+                    llvm::PointerType::getUnqual(TheContext));
+        } else {
+            // Add static link args
+            staticLink = currentFrameAlloca;
+            llvm::StructType* frameTy = currentFrameType;
+            // Walk up static links until we reach function's defining frame
+            while (frameTy && frameTy != se->frameType) {
+                llvm::Value* parentPtr =
+                    Builder.CreateStructGEP(frameTy, staticLink, 0);
+                llvm::StructType* parentTy = parentFrameMap[frameTy];
+                if (parentTy) parentTy->print(llvm::errs());
+                llvm::errs() << "\n";
+                staticLink =
+                    Builder.CreateLoad(
+                        llvm::PointerType::getUnqual(parentTy),
+                        parentPtr);
 
-            frameTy = parentTy;
+                frameTy = parentTy;
+            }
+
+            if (frameTy != se->frameType) {
+                std::cerr << "Static link resolution failed!\n";
+                exit(1);
+            }
+            ArgsV.push_back(staticLink);
+
         }
-        // Add normal Args
-        ArgsV.push_back(staticLink);
+        // add normal args
         if (expr != nullptr) {
             auto& ArgExprs = expr->getExprList();
             ArgTypes = expr->getListOfTypes();
@@ -2118,6 +2148,7 @@ public:
                 ArgsV.push_back(Arg);
             }
         }
+
         return Builder.CreateCall(CalleeF, ArgsV, "functemp");
     }
 private:
