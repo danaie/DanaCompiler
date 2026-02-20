@@ -384,6 +384,8 @@ public:
             expr_type = e->sType;
         }
     }
+    std::vector<Expr*> getDimSizes() { return dimSizes; }
+
     // returns a pointers that points to the location of current lvalue location.
     virtual llvm::Value* getPointer() {
         if (isString) {
@@ -515,6 +517,7 @@ public:
     virtual llvm::Value* codegen() override {
         return c32(num);
     }
+    short int getValue() const { return num; }
 private:
     short int num;
 };
@@ -588,6 +591,13 @@ public:
             nums[i].codegen();
         }
         return nullptr;
+    }
+    std::vector<int> getValues() const {
+        std::vector<int> vals;
+        for (size_t i = 0; i < nums.size(); ++i) {
+            vals.push_back(nums[i].getValue()); 
+        }
+        return vals;
     }
 private:
     std::vector<Const_int> nums;
@@ -1293,6 +1303,18 @@ public:
         if (type->getDataType() == TYPE_int) llvmTy = i32;
         else if (type->getDataType() == TYPE_byte) llvmTy = i8;
 
+        // int arraySize = type->getType().dim;
+        
+        // if (arraySize > 0) {
+        //     llvmTy = llvm::ArrayType::get(llvmTy, arraySize);
+        // }
+        if (type->getDims() > 0 && type->getNums() != nullptr) {
+            std::vector<int> sizes = type->getNums()->getValues(); 
+            for (int j = sizes.size() - 1; j >= 0; j--) {
+                llvmTy = llvm::ArrayType::get(llvmTy, sizes[j]);
+            }
+        }
+        
         for (LValue* i : *ids) {
             // add type to frame struct
             std::vector<llvm::Type*> fields = currentFrameType->elements();
