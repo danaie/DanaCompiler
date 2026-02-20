@@ -943,18 +943,30 @@ public:
         // add params names
         if (params != nullptr) {
             std::vector<std::string> paramNames = params->getParamNames();
+            
+            auto argIt = func->arg_begin();
+            
+            // 1. Give the static link a standard name (optional, but helps with debugging IR)
+            if (argIt != func->arg_end()) {
+                argIt->setName("static_link");
+                argIt++; // Move past the static link
+            }
+
+            // 2. Name the actual source parameters
             int i = 0;
-            for (auto &Arg : func->args()) {
-                Arg.setName(paramNames[i]);  
-                i++;
-            }     
+            for (; argIt != func->arg_end(); ++argIt) {
+                if (i < paramNames.size()) {
+                    argIt->setName(paramNames[i]);  
+                    i++;
+                }
+            } 
         }
         // SYMBOL TABLE ENTRY
         // OPEN FUNCS?? might neede for return
         std::string name = id->getName();
         SymbolType retType = DataTypeToSymbolType(data_type);
         SymbolEntry se = SymbolEntry(TYPE_FUNC, retType, SYM_FUNC, -1, -1);
-        //  FOR FUNCS STYPE IS RET TYPE
+
         st.insert(name, se);
         st.openScope();
         return func;
@@ -1124,19 +1136,24 @@ public:
         int oldDepth = currentDepth;
         currentDepth++;
 
-        // 4. Create empty struct first
-        currentFrameType = llvm::StructType::create(TheContext, TheFunction->getName().str() + "_frame");
-
-        parentFrameMap[currentFrameType] = oldFrameType;
-
+        // 4. Gather frame fields BEFORE setting the struct body
         std::vector<llvm::Type*> frameFields;
-        // Use Opaque Pointers for LLVM 18 (No element type required)
-        if (oldFrameType) {
-            frameFields.push_back(llvm::PointerType::getUnqual(TheContext));
-        } else {
-            frameFields.push_back(llvm::PointerType::getUnqual(TheContext));
-        }
         
+        // Index 0 is always the static link (parent frame pointer)
+        frameFields.push_back(llvm::PointerType::getUnqual(TheContext));
+
+        // Look ahead at the arguments to add their types to the frame struct
+        auto typeIt = TheFunction->arg_begin();
+        if (oldDepth > 0 && typeIt != TheFunction->arg_end()) {
+            typeIt++; // Skip the static link argument
+        }
+        for (; typeIt != TheFunction->arg_end(); ++typeIt) {
+            frameFields.push_back(typeIt->getType());
+        }
+
+        // NOW create and seal the struct body
+        currentFrameType = llvm::StructType::create(TheContext, TheFunction->getName().str() + "_frame");
+        parentFrameMap[currentFrameType] = oldFrameType;
         currentFrameType->setBody(frameFields, false);
 
         llvm::IRBuilder<> TmpB(funcBB, funcBB->begin());
@@ -1144,39 +1161,44 @@ public:
 
         auto argIt = TheFunction->arg_begin();
         
-        // 5. SAFELY extract static link only if an argument exists
+        // 5. SAFELY extract and store the static link
         if (oldDepth > 0 && argIt != TheFunction->arg_end()) {
-            llvm::Value* parentFrameArg = &*argIt; // Safely get Value*
-            argIt++; // Increment after dereferencing
+            llvm::Value* parentFrameArg = &*argIt;
+            argIt++; 
             llvm::Value* staticLinkPtr = TmpB.CreateStructGEP(currentFrameType, currentFrameAlloca, 0);
             TmpB.CreateStore(parentFrameArg, staticLinkPtr);
         }
 
-        // 6. Handle normal params
+        // 6. Handle normal params and PUT THEM IN THE FRAME
         ParamSection *params = head->getParams();
         std::vector<std::string> paramNames;
         if (params) paramNames = params->getParamNames();
 
-        unsigned Idx = 0;
+        unsigned nameIdx = 0;
+        unsigned fieldIdx = 1; // 0 is the static link, so parameters start at index 1
+
         for (; argIt != TheFunction->arg_end(); ++argIt) {
-            // Prevent out-of-bounds segfault if LLVM args don't match AST params
-            if (Idx >= paramNames.size()) break; 
+            if (nameIdx >= paramNames.size()) break; 
             
             llvm::Argument &Arg = *argIt;
-            std::string ArgName = paramNames[Idx++];
+            std::string ArgName = paramNames[nameIdx++];
             Arg.setName(ArgName);
             
-            llvm::AllocaInst *Alloca = TmpB.CreateAlloca(Arg.getType(), nullptr, ArgName);
-            Builder.CreateStore(&Arg, Alloca);
+            // THE MAGIC: Allocate the parameter INSIDE the frame struct using the fieldIdx
+            llvm::Value *fieldPtr = TmpB.CreateStructGEP(currentFrameType, currentFrameAlloca, fieldIdx, ArgName + "_ptr");
+            Builder.CreateStore(&Arg, fieldPtr);
+            
             // INSERT PARAMS TO SYMBOL TABLE
             SymbolEntry se;
-            se.llvmVal = Alloca;
+            se.llvmVal = fieldPtr;
             se.depth = currentDepth;
             se.frameType = currentFrameType;
             se.kind = SYM_VAR;
+            se.frameIndex = fieldIdx;
+            
             st.insert(ArgName, se);
+            fieldIdx++;
         }
-
         if (local_def) {
             local_def->codegen();
         }
@@ -1977,7 +1999,6 @@ public:
         std::vector<SymbolType> ArgTypes;
         std::vector<SymbolType> ParamTypes = st.getParams(id->getName());
         SymbolEntry* se = st.lookup(id->getName());
-        llvm::Value* staticLink = nullptr;
 
         bool needsStaticLink = (CalleeF->arg_size() > ParamTypes.size());
         
@@ -2102,40 +2123,41 @@ public:
         std::vector<SymbolType> ArgTypes;
         std::vector<SymbolType> ParamTypes = st.getParams(id->getName());
         SymbolEntry* se = st.lookup(id->getName());
+        bool needsStaticLink = (CalleeF->arg_size() > ParamTypes.size());
 
-        llvm::Value* staticLink = nullptr;
-        if (se->frameType == nullptr) {
-            // Global function → static link is null
-            staticLink =
-                llvm::ConstantPointerNull::get(
-                    llvm::PointerType::getUnqual(TheContext));
-        } else {
-            // Add static link args
-            staticLink = currentFrameAlloca;
-            llvm::StructType* frameTy = currentFrameType;
-            // Walk up static links until we reach function's defining frame
-            while (frameTy && frameTy != se->frameType) {
-                llvm::Value* parentPtr =
-                    Builder.CreateStructGEP(frameTy, staticLink, 0);
-                llvm::StructType* parentTy = parentFrameMap[frameTy];
-                if (parentTy) parentTy->print(llvm::errs());
-                llvm::errs() << "\n";
-                staticLink =
-                    Builder.CreateLoad(
-                        llvm::PointerType::getUnqual(parentTy),
-                        parentPtr);
+        if (needsStaticLink) {
+            llvm::Value* staticLink = nullptr;
+            
+            if (se->frameType == nullptr || currentFrameType == nullptr) {
+                // Global function → static link is null
+                staticLink = llvm::ConstantPointerNull::get(llvm::PointerType::getUnqual(TheContext));
+            } else {
+                // Add static link args
+                staticLink = currentFrameAlloca;
+                llvm::StructType* frameTy = currentFrameType;
+                // Walk up static links until we reach function's defining frame
+                while (frameTy && frameTy != se->frameType) {
+                    llvm::Value* parentPtr =
+                        Builder.CreateStructGEP(frameTy, staticLink, 0);
+                    llvm::StructType* parentTy = parentFrameMap[frameTy];
+                    if (parentTy) parentTy->print(llvm::errs());
+                    llvm::errs() << "\n";
+                    staticLink =
+                        Builder.CreateLoad(
+                            llvm::PointerType::getUnqual(parentTy),
+                            parentPtr);
 
-                frameTy = parentTy;
+                    frameTy = parentTy;
+                }
+
+                if (frameTy != se->frameType) {
+                    std::cerr << "Static link resolution failed!\n";
+                    exit(1);
+                }
             }
+            ArgsV.push_back(staticLink);
 
-            if (frameTy != se->frameType) {
-                std::cerr << "Static link resolution failed!\n";
-                exit(1);
-            }
-            // ArgsV.push_back(staticLink);
         }
-        // push static link even if it is null, propably want crash....
-        ArgsV.push_back(staticLink);
         // add normal args
         if (expr != nullptr) {
             auto& ArgExprs = expr->getExprList();
