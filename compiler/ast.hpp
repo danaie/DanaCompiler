@@ -1713,7 +1713,7 @@ public:
     }
     virtual void sem() override { }
     virtual llvm::Value* codegen() override {
-        Builder.CreateCall(TheExit, c64(0));
+        Builder.CreateCall(TheExit, c32(0));
         Builder.CreateUnreachable();
         return nullptr;
     }
