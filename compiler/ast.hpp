@@ -966,7 +966,8 @@ public:
         std::string name = id->getName();
         SymbolType retType = DataTypeToSymbolType(data_type);
         SymbolEntry se = SymbolEntry(TYPE_FUNC, retType, SYM_FUNC, -1, -1);
-
+        // THIS
+        se.frameType = currentFrameType;
         st.insert(name, se);
         st.openScope();
         return func;
