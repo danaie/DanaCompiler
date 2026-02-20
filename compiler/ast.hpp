@@ -140,28 +140,28 @@ public:
         // strlen(byte[]) -> int
         TheStrlen = llvm::cast<llvm::Function>(
             TheModule->getOrInsertFunction(
-                "dana_strlen",
+                "strlen",
                 llvm::FunctionType::get(i32, {i8PtrTy}, false)
             ).getCallee()
         );
         // strcmp(byte[], byte[]) -> int
         TheStrcmp = llvm::cast<llvm::Function>(
             TheModule->getOrInsertFunction(
-                "dana_strcmp",
+                "strcmp",
                 llvm::FunctionType::get(i32, {i8PtrTy, i8PtrTy}, false)
             ).getCallee()
         );
         // strcpy(byte[], byte[])
         TheStrcpy = llvm::cast<llvm::Function>(
             TheModule->getOrInsertFunction(
-                "dana_strcpy",
+                "strcpy",
                 llvm::FunctionType::get(voidTy, {i8PtrTy, i8PtrTy}, false)
             ).getCallee()
         );
         // strcat(byte[], byte[])
         TheStrcat = llvm::cast<llvm::Function>(
             TheModule->getOrInsertFunction(
-                "dana_strcat",
+                "strcat",
                 llvm::FunctionType::get(voidTy, {i8PtrTy, i8PtrTy}, false)
             ).getCallee()
         );
@@ -2272,6 +2272,7 @@ public:
                     exit(1);
                 }
             }
+            
             ArgsV.push_back(staticLink);
 
         }
