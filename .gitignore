@@ -35,6 +35,5 @@ compiler/*
 !compiler/errors.cpp
 !compiler/stdlib_runtime.cpp
 !compiler/libdana.a
-!compiler/danac.sh
 !compiler/danac
 .vscode
