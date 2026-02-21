@@ -1,0 +1,33 @@
+#!/bin/bash
+set -e
+
+if [ $# -ne 1 ]; then
+    echo "Usage: danac <program.dana>"
+    exit 1
+fi
+
+INPUT="$1"
+
+if [ ! -f "$INPUT" ]; then
+    echo "Error: File '$INPUT' not found"
+    exit 1
+fi
+
+BASENAME="${INPUT%.dana}"
+OUTPUT="a.out"
+
+LL_FILE=$(mktemp --suffix=.ll)
+S_FILE=$(mktemp --suffix=.s)
+
+trap 'rm -f "$LL_FILE" "$S_FILE"' EXIT
+
+# Generate LLVM IR
+./dana < "$INPUT" > "$LL_FILE"
+
+# Compile to assembly
+llc "$LL_FILE" -o "$S_FILE"
+
+# Link
+clang -no-pie "$S_FILE" lib.a -o "$OUTPUT"
+
+echo "✔ Compiled successfully $INPUT → $OUTPUT"

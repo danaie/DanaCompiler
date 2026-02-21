@@ -1,5 +1,49 @@
-for f in ../programs/dana/programs/*.dana; do
-  echo "Running $f ..."
-  ./danac.sh $f
-  echo
+#!/bin/bash
+
+# Path to your compiler (change this)
+COMPILER=./danac
+
+# Temporary output files
+EXEC=./a.out
+TMP_OUTPUT=./tmp_output.txt
+
+# Loop over all .dana files
+for file in ../programs/dana/programs/*.dana; do
+    name="${file%.dana}"
+
+    echo "Testing $name..."
+
+    # Compile
+    $COMPILER "$file"
+    if [ $? -ne 0 ]; then
+        echo "  ❌ Compilation failed"
+        continue
+    fi
+
+    # Run (with input if exists)
+    if [ -f "$name.input" ]; then
+        "$EXEC" < "$name.input" > "$TMP_OUTPUT"
+    else
+        "$EXEC" > "$TMP_OUTPUT"
+    fi
+
+    # Check execution status
+    if [ $? -ne 0 ]; then
+        echo "  ❌ Runtime error"
+        continue
+    fi
+
+    # Compare output with expected result
+    if diff -q "$TMP_OUTPUT" "$name.result" > /dev/null; then
+        echo "  ✅ PASS"
+    else
+        echo "  ❌ FAIL"
+        # echo "  Differences:"
+        # diff "$TMP_OUTPUT" "$name.result"
+    fi
+
+    echo ""
 done
+
+# Cleanup
+rm -f "$EXEC" "$TMP_OUTPUT"

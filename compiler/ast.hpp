@@ -390,8 +390,9 @@ public:
     virtual llvm::Value* getPointer() {
         if (isString) {
             if (!strGlobal) {
+                std::string processed = unescapeString(var);
                 llvm::Constant* strConst =
-                    llvm::ConstantDataArray::getString(TheContext, var, true);
+                    llvm::ConstantDataArray::getString(TheContext, processed, true);
 
                 strGlobal = new llvm::GlobalVariable(
                     *TheModule,
@@ -454,6 +455,29 @@ protected:
     bool isString;
     std::vector<Expr*> dimSizes; // ΜΕΓΕΘΟΣ ΚΑΘΕ DIMENTION TOY ΠΙΝΑΚΑ
     llvm::GlobalVariable* strGlobal = nullptr; // per string literal
+private:
+    std::string unescapeString(const std::string& input) {
+        std::string result;
+        for (size_t i = 0; i < input.size(); ++i) {
+            if (input[i] == '\\' && i + 1 < input.size()) {
+                char next = input[i + 1];
+                switch (next) {
+                    case 'n': result += '\n'; break;
+                    case 't': result += '\t'; break;
+                    case '\\': result += '\\'; break;
+                    case '"': result += '"'; break;
+                    case '0': result += '\0'; break;
+                    default:
+                        result += next; // unknown escape, keep literal
+                        break;
+                }
+                ++i; // skip escaped char
+            } else {
+                result += input[i];
+            }
+        }
+        return result;
+    }
 };
 
 class LValueCall : public LValue {
