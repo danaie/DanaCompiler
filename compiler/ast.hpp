@@ -414,7 +414,7 @@ public:
         }
         DEBUG_LOG("[LVALUE LOOKUP] Searching for variable: '" << var << "' from Scope Depth: " << currentDepth);
         SymbolEntry* e = st.lookup(var);
-        DEBUG_LOG("[LVALUE FOUND] '" << var << "' belongs to Scope Depth: " << e->depth << " | Frame Index: " << e->frameIndex << " | LLVM Name: " << e->llvmVal->getName().str());
+        DEBUG_LOG("[LVALUE FOUND] '" << var << "' belongs to Scope Depth: " << e->depth << " | Frame Index: " << e->frameIndex << " | LLVM Name: " << (e->llvmVal ? e->llvmVal->getName().str() : "NULL_POINTER"));
         llvm::Value* framePtr = currentFrameAlloca;
         llvm::StructType* frameType = currentFrameType;
 
@@ -521,9 +521,10 @@ public:
         if (indexVal->getType()->isIntegerTy(8)) {
             indexVal = Builder.CreateZExt(indexVal, i32);
         }
-        DEBUG_LOG("[LVALUE LOOKUP] Searching for variable: '" << var << "' from Scope Depth: " << currentDepth);
+        std::string var = lv->getName();
+        DEBUG_LOG("[LVALUE CALL LOOKUP] Searching for variable: '" << var << "' from Scope Depth: " << currentDepth);
         SymbolEntry* e = st.lookup(var);
-        DEBUG_LOG("[LVALUE FOUND] '" << var << "' belongs to Scope Depth: " << e->depth << " | Frame Index: " << e->frameIndex << " | LLVM Name: " << e->llvmVal->getName().str());
+        DEBUG_LOG("[LVALUE CALL FOUND] '" << var << "' belongs to Scope Depth: " << e->depth << " | Frame Index: " << e->frameIndex << " | LLVM Name: " << (e->llvmVal ? e->llvmVal->getName().str() : "NULL_POINTER"));
         
         // 2. If it's a multidimensional array, calculate the row jump
         if (e != nullptr && !e->multi_array_dim_list.empty()) {
