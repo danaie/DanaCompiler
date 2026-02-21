@@ -5,7 +5,7 @@ COMPILER=./danac
 EXEC=./a.out
 TMP_OUTPUT=./tmp_output.txt
 
-for file in ../programs/dana/programs/*.dana; do
+for file in ../danaprograms/*.dana; do
     name="${file%.dana}"
 
     echo "Testing $name..."

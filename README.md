@@ -19,13 +19,13 @@ This project was developed as part of the ECE NTUA "Compilers" course.
 - standard Unix utilities (rm, mv, etc.)
 
 ## Project structure
-```sh
+```
 DanaCompiler/
 ├── ast/        ← semantic analysis and production of AST tree
 ├── compiler/   ← build directory and final compiler executable (run `make` here)
 ├── lexer/      ← lexical analysis
 ├── parser/     ← syntax analysis
-├── programs/   ← test Dana programs
+├── danaprograms/   ← test Dana programs
 └── README.md
 ```
 ## Building
@@ -64,7 +64,7 @@ The compiler exits with status `0` on success and non‑zero on error.
 With provided runall script at /compiler:
 
 ```sh
-chmod +x runall
-./runall
+chmod +x testing
+./testing
 
 ```

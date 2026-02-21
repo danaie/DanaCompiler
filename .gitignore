@@ -25,7 +25,7 @@ compiler/*
 !compiler/lexer.l
 !compiler/lexer.hpp
 !compiler/Makefile
-!compiler/runall
+!compiler/testing
 !compiler/symbol.hpp
 !compiler/ast.hpp
 !compiler/ast.cpp
