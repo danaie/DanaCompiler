@@ -102,7 +102,7 @@ enum SymbolKind {
 struct SymbolEntry {
     SymbolType sType, retType=TYPE_VOID; 
     std::vector<int> multi_array_dim_list; // for multi ds
-
+    std::string llvmFuncName;
     //for codegen
     SymbolKind kind;
     int depth;

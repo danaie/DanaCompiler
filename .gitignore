@@ -38,3 +38,4 @@ compiler/*
 !compiler/danac.sh
 !compiler/danac
 .vscode
+compiler/lexer.cpp
