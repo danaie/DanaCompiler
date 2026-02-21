@@ -2,6 +2,8 @@
 
 DanaCompiler is a compiler for the Dana programming language. It translates a Dana source file into an intermediate representation (.imm), generates final assembly (.asm), and produces an executable binary. After building, the final compiler executable is placed in the compiler directory.
 
+This project was developed as part of the ECE NTUA "Compilers" course.
+
 ## Project Authors
 
 Konstadakou Danaie  — GitHub: @danaie
@@ -19,11 +21,11 @@ Gratsia Maria  — GitHub: @mariagratisa
 ## Project structure
 
 DanaCompiler/
-├── ast/                 ← sematic analysis and production of ast tree  
-├── compiler/            ← build directory and final compiler executable (run `make` here)  
-├── lexer/               ← lexical analysis  
-├── parser/              ← syntax analysis 
-├── programs/            ← test Dana programs    
+├── ast/        ← sematic analysis and production of AST tree
+├── compiler/   ← build directory and final compiler executable (run `make` here)
+├── lexer/      ← lexical analysis
+├── parser/     ← syntax analysis
+├── programs/   ← test Dana programs
 └── README.md
 
 ## Building
