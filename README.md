@@ -21,11 +21,11 @@ This project was developed as part of the ECE NTUA "Compilers" course.
 ## Project structure
 ```
 DanaCompiler/
-├── ast/        ← semantic analysis and production of AST tree
-├── compiler/   ← build directory and final compiler executable (run `make` here)
-├── lexer/      ← lexical analysis
-├── parser/     ← syntax analysis
-├── danaprograms/   ← test Dana programs
+├── ast/                ← semantic analysis and production of AST tree
+├── compiler/           ← build directory and final compiler executable (run `make` here)
+├── danaprograms/       ← test Dana programs
+├── lexer/              ← lexical analysis
+├── parser/             ← syntax analysis
 └── README.md
 ```
 ## Building
