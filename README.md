@@ -4,10 +4,11 @@ DanaCompiler is a compiler for the Dana programming language. It translates a Da
 
 This project was developed as part of the ECE NTUA "Compilers" course.
 
-## Project Authors
+## Authors
 
-Konstadakou Danaie  — GitHub: @danaie
-Gratsia Maria  — GitHub: @mariagratisa
+Konstadakou Danaie — GitHub: @danaie
+
+Gratsia Maria — GitHub: @mariagratsia
 
 
 ## Requirements
@@ -21,7 +22,7 @@ Gratsia Maria  — GitHub: @mariagratisa
 ## Project structure
 
 DanaCompiler/
-├── ast/        ← sematic analysis and production of AST tree
+├── ast/        ← semantic analysis and production of AST tree
 ├── compiler/   ← build directory and final compiler executable (run `make` here)
 ├── lexer/      ← lexical analysis
 ├── parser/     ← syntax analysis
