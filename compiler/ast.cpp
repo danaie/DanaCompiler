@@ -30,6 +30,23 @@ std::unordered_map<llvm::StructType*,llvm::StructType*> AST::parentFrameMap;
 
 int AST::currentDepth = 0;
 
+const std::unordered_map<std::string, std::string>AST:: runtimeMap = {
+    {"writeInteger", "__dana_writeInteger"},
+    {"writeByte",    "__dana_writeByte"},
+    {"writeChar",    "__dana_writeChar"},
+    {"writeString",  "__dana_writeString"},
+    {"readInteger",  "__dana_readInteger"},
+    {"readByte",     "__dana_readByte"},
+    {"readChar",     "__dana_readChar"},
+    {"readString",   "__dana_readString"},
+    {"extend",       "__dana_extend"},
+    {"shrink",       "__dana_shrink"},
+    {"strlen",       "__dana_strlen"},
+    {"strcmp",       "__dana_strcmp"},
+    {"strcpy",       "__dana_strcpy"},
+    {"strcat",       "__dana_strcat"},
+};
+
 
 llvm::Type *AST::i1  = llvm::Type::getInt1Ty(AST::TheContext);
 llvm::Type *AST::i8  = llvm::Type::getInt8Ty(AST::TheContext);

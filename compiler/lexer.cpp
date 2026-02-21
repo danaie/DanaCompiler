@@ -1180,12 +1180,45 @@ case 43:
 /* rule 43 can match eol */
 YY_RULE_SETUP
 #line 195 "lexer.l"
-{  yylval.char_byte = yytext[1]; return T_const_char; }
+{  
+                                                            /*yylval.char_byte = yytext[1]; return T_const_char;*/ 
+                                                            char result;
+                                                            if (yytext[1] != '\\') {
+                                                                /* simple char like 'a' */
+                                                                result = yytext[1];
+                                                            } 
+                                                            else {
+                                                                /* escaped sequence */
+                                                                switch (yytext[2]) {
+                                                                    case 'n': result = '\n'; break;
+                                                                    case 't': result = '\t'; break;
+                                                                    case '0': result = '\0'; break;
+                                                                    case '\\': result = '\\'; break;
+                                                                    case '\'': result = '\''; break;
+                                                                    case '\"': result = '\"'; break;
+                                                                    case 'x': {
+                                                                        /* hex escape \xHH */
+                                                                        char hex[3];
+                                                                        hex[0] = yytext[3];
+                                                                        hex[1] = yytext[4];
+                                                                        hex[2] = '\0';
+                                                                        result = (char) strtol(hex, NULL, 16);
+                                                                        break;
+                                                                    }
+                                                                    default:
+                                                                        fprintf(stderr, "Invalid escape sequence\n");
+                                                                        exit(1);
+                                                                }
+                                                            }
+                                                                yylval.char_byte = result;
+                                                                return T_const_char;
+                                                                
+                                                            }
 	YY_BREAK
 case 44:
 /* rule 44 can match eol */
 YY_RULE_SETUP
-#line 196 "lexer.l"
+#line 229 "lexer.l"
 {  
                                                                 std::string raw(yytext);
                                                                 yylval.var = new std::string(raw.substr(1, raw.length() - 2));
@@ -1195,7 +1228,7 @@ YY_RULE_SETUP
 case 45:
 /* rule 45 can match eol */
 YY_RULE_SETUP
-#line 202 "lexer.l"
+#line 235 "lexer.l"
 {
                     lexical_error(lineno,colno,yytext, "Multiline string not allowed");
                 }
@@ -1203,13 +1236,13 @@ YY_RULE_SETUP
 case 46:
 /* rule 46 can match eol */
 YY_RULE_SETUP
-#line 206 "lexer.l"
+#line 239 "lexer.l"
 {
                     lexical_error(lineno,colno,yytext, "Invalid character literal");
                 }
 	YY_BREAK
 case YY_STATE_EOF(INITIAL):
-#line 210 "lexer.l"
+#line 243 "lexer.l"
 {
                 if (pending_autoends > 0) {
                     pending_autoends--;
@@ -1230,17 +1263,17 @@ case YY_STATE_EOF(INITIAL):
 	YY_BREAK
 case 47:
 YY_RULE_SETUP
-#line 230 "lexer.l"
+#line 263 "lexer.l"
 {
                     lexical_error(lineno,colno,yytext, "Illegal character");
                 }
 	YY_BREAK
 case 48:
 YY_RULE_SETUP
-#line 234 "lexer.l"
+#line 267 "lexer.l"
 YY_FATAL_ERROR( "flex scanner jammed" );
 	YY_BREAK
-#line 1244 "lexer.cpp"
+#line 1277 "lexer.cpp"
 
 	case YY_END_OF_BUFFER:
 		{
@@ -2246,7 +2279,7 @@ void yyfree (void * ptr )
 
 #define YYTABLES_NAME "yytables"
 
-#line 234 "lexer.l"
+#line 267 "lexer.l"
 
 
 

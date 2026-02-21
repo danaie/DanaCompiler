@@ -7,6 +7,7 @@
 #include <sstream>
 #include <vector>
 #include <utility>
+#include <unordered_map>
 #include "symbol.hpp"
 #include "errors.hpp"
 #include "location.hpp"
@@ -54,6 +55,7 @@ inline std::ostream& operator<<(std::ostream &out, DataType t) {
   return out;
 }
 
+
 class AST {
 public:
     Location loc;
@@ -64,108 +66,6 @@ public:
     virtual void print(std::ostream&) const = 0;
     virtual void sem() {}
     virtual llvm::Value* codegen() {return nullptr;}
-    void declarestd() {
-        auto i8PtrTy = llvm::PointerType::get(i8, 0);
-        auto voidTy = llvm::Type::getVoidTy(TheContext);
-        // writeInteger(int)
-        TheWriteInteger = llvm::cast<llvm::Function>(
-            TheModule->getOrInsertFunction(
-                "writeInteger",
-                llvm::FunctionType::get(voidTy, {i32}, false)
-            ).getCallee()
-        );
-        // writeByte(byte)
-        TheWriteByte = llvm::cast<llvm::Function>(
-            TheModule->getOrInsertFunction(
-                "writeByte",
-                llvm::FunctionType::get(voidTy, {i8}, false)
-            ).getCallee()
-        );
-        // writeChar(byte)
-        TheWriteChar = llvm::cast<llvm::Function>(
-            TheModule->getOrInsertFunction(
-                "writeChar",
-                llvm::FunctionType::get(voidTy, {i8}, false)
-            ).getCallee()
-        );
-        // writeString(byte[])
-        TheWriteString = llvm::cast<llvm::Function>(
-            TheModule->getOrInsertFunction(
-                "writeString",
-                llvm::FunctionType::get(voidTy, {i8PtrTy}, false)
-            ).getCallee()
-        );
-        // readInteger() -> int
-        TheReadInteger = llvm::cast<llvm::Function>(
-            TheModule->getOrInsertFunction(
-                "readInteger",
-                llvm::FunctionType::get(i32, {}, false)
-            ).getCallee()
-        );
-        // readByte() -> byte
-        TheReadByte = llvm::cast<llvm::Function>(
-            TheModule->getOrInsertFunction(
-                "readByte",
-                llvm::FunctionType::get(i8, {}, false)
-            ).getCallee()
-        );
-        // readChar() -> byte
-        TheReadChar = llvm::cast<llvm::Function>(
-            TheModule->getOrInsertFunction(
-                "readChar",
-                llvm::FunctionType::get(i8, {}, false)
-            ).getCallee()
-        );
-        // readString(int, byte[])
-        TheReadString = llvm::cast<llvm::Function>(
-            TheModule->getOrInsertFunction(
-                "readString",
-                llvm::FunctionType::get(voidTy, {i32, i8PtrTy}, false)
-            ).getCallee()
-        );
-        // extend(byte) -> int
-        TheExtend = llvm::cast<llvm::Function>(
-            TheModule->getOrInsertFunction(
-                "extend",
-                llvm::FunctionType::get(i32, {i8}, false)
-            ).getCallee()
-        );
-        // shrink(int) -> byte
-        TheShrink = llvm::cast<llvm::Function>(
-            TheModule->getOrInsertFunction(
-                "shrink",
-                llvm::FunctionType::get(i8, {i32}, false)
-            ).getCallee()
-        );
-        // strlen(byte[]) -> int
-        TheStrlen = llvm::cast<llvm::Function>(
-            TheModule->getOrInsertFunction(
-                "strlen",
-                llvm::FunctionType::get(i32, {i8PtrTy}, false)
-            ).getCallee()
-        );
-        // strcmp(byte[], byte[]) -> int
-        TheStrcmp = llvm::cast<llvm::Function>(
-            TheModule->getOrInsertFunction(
-                "strcmp",
-                llvm::FunctionType::get(i32, {i8PtrTy, i8PtrTy}, false)
-            ).getCallee()
-        );
-        // strcpy(byte[], byte[])
-        TheStrcpy = llvm::cast<llvm::Function>(
-            TheModule->getOrInsertFunction(
-                "strcpy",
-                llvm::FunctionType::get(voidTy, {i8PtrTy, i8PtrTy}, false)
-            ).getCallee()
-        );
-        // strcat(byte[], byte[])
-        TheStrcat = llvm::cast<llvm::Function>(
-            TheModule->getOrInsertFunction(
-                "strcat",
-                llvm::FunctionType::get(voidTy, {i8PtrTy, i8PtrTy}, false)
-            ).getCallee()
-        );
-    }
 
     // needs fixing 
     void llvm_compile_and_dump(bool optimize=true) {
@@ -278,6 +178,113 @@ public:
   llvm::ConstantInt* c64(int n) const {
     return llvm::ConstantInt::get(TheContext, llvm::APInt(64, n, true));
   }
+
+  //runtime lib
+  static const std::unordered_map<std::string, std::string> runtimeMap;
+
+private:
+    void declarestd() {
+        auto i8PtrTy = llvm::PointerType::get(i8, 0);
+        auto voidTy = llvm::Type::getVoidTy(TheContext);
+        // writeInteger(int)
+        TheWriteInteger = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "__dana_writeInteger",
+                llvm::FunctionType::get(voidTy, {i32}, false)
+            ).getCallee()
+        );
+        // writeByte(byte)
+        TheWriteByte = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "__dana_writeByte",
+                llvm::FunctionType::get(voidTy, {i8}, false)
+            ).getCallee()
+        );
+        // writeChar(byte)
+        TheWriteChar = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "__dana_writeChar",
+                llvm::FunctionType::get(voidTy, {i8}, false)
+            ).getCallee()
+        );
+        // writeString(byte[])
+        TheWriteString = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "__dana_writeString",
+                llvm::FunctionType::get(voidTy, {i8PtrTy}, false)
+            ).getCallee()
+        );
+        // readInteger() -> int
+        TheReadInteger = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "__dana_readInteger",
+                llvm::FunctionType::get(i32, {}, false)
+            ).getCallee()
+        );
+        // readByte() -> byte
+        TheReadByte = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "__dana_readByte",
+                llvm::FunctionType::get(i8, {}, false)
+            ).getCallee()
+        );
+        // readChar() -> byte
+        TheReadChar = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "__dana_readChar",
+                llvm::FunctionType::get(i8, {}, false)
+            ).getCallee()
+        );
+        // readString(int, byte[])
+        TheReadString = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "__dana_readString",
+                llvm::FunctionType::get(voidTy, {i32, i8PtrTy}, false)
+            ).getCallee()
+        );
+        // extend(byte) -> int
+        TheExtend = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "__dana_extend",
+                llvm::FunctionType::get(i32, {i8}, false)
+            ).getCallee()
+        );
+        // shrink(int) -> byte
+        TheShrink = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "__dana_shrink",
+                llvm::FunctionType::get(i8, {i32}, false)
+            ).getCallee()
+        );
+        // strlen(byte[]) -> int
+        TheStrlen = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "__dana_strlen",
+                llvm::FunctionType::get(i32, {i8PtrTy}, false)
+            ).getCallee()
+        );
+        // strcmp(byte[], byte[]) -> int
+        TheStrcmp = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "__dana_strcmp",
+                llvm::FunctionType::get(i32, {i8PtrTy, i8PtrTy}, false)
+            ).getCallee()
+        );
+        // strcpy(byte[], byte[])
+        TheStrcpy = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "__dana_strcpy",
+                llvm::FunctionType::get(voidTy, {i8PtrTy, i8PtrTy}, false)
+            ).getCallee()
+        );
+        // strcat(byte[], byte[])
+        TheStrcat = llvm::cast<llvm::Function>(
+            TheModule->getOrInsertFunction(
+                "__dana_strcat",
+                llvm::FunctionType::get(voidTy, {i8PtrTy, i8PtrTy}, false)
+            ).getCallee()
+        );
+    }
 };
 
 inline std::ostream & operator<< (std::ostream &out, const AST &ast) {
@@ -2119,7 +2126,12 @@ public:
         }
     }
     llvm::Value* codegen() override {
-        llvm::Function *CalleeF = TheModule->getFunction(id->getName());
+        std::string fnName = id->getName();
+        auto it = runtimeMap.find(fnName);
+        if (it != runtimeMap.end()) {
+            fnName = it->second;
+        }
+        llvm::Function *CalleeF = TheModule->getFunction(fnName);
         if (!CalleeF) return nullptr; // this should never reach cuse sem()
         std::vector<llvm::Value*> ArgsV;
         std::vector<SymbolType> ArgTypes;
@@ -2260,7 +2272,12 @@ public:
         expr_type = se->retType;         
     }
     llvm::Value* codegen() override {
-        llvm::Function *CalleeF = TheModule->getFunction(id->getName());
+        std::string fnName = id->getName();
+        auto it = runtimeMap.find(fnName);
+        if (it != runtimeMap.end()) {
+            fnName = it->second;
+        }
+        llvm::Function *CalleeF = TheModule->getFunction(fnName);
         if (!CalleeF) return nullptr; // this should never reach cuse sem()
         std::vector<llvm::Value*> ArgsV;
         std::vector<SymbolType> ArgTypes;
