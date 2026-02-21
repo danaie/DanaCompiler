@@ -6,7 +6,7 @@ This project was developed as part of the ECE NTUA "Compilers" course.
 
 ## Authors
 
-- Konstadakou Danaie — GitHub: [@danaie](https://github.com/danaie)
+- Konstantakou Danai — GitHub: [@danaie](https://github.com/danaie)
 - Gratsia Maria — GitHub: [@mariagratsia](https://github.com/mariagratsia)
 
 
