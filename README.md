@@ -6,9 +6,8 @@ This project was developed as part of the ECE NTUA "Compilers" course.
 
 ## Authors
 
-Konstadakou Danaie — GitHub: [@danaie](https://github.com/danaie)
-
-Gratsia Maria — GitHub: [@mariagratsia](https://github.com/mariagratsia)
+- Konstadakou Danaie — GitHub: [@danaie](https://github.com/danaie)
+- Gratsia Maria — GitHub: [@mariagratsia](https://github.com/mariagratsia)
 
 
 ## Requirements
@@ -20,7 +19,7 @@ Gratsia Maria — GitHub: [@mariagratsia](https://github.com/mariagratsia)
 - standard Unix utilities (rm, mv, etc.)
 
 ## Project structure
-```
+```sh
 DanaCompiler/
 ├── ast/        ← semantic analysis and production of AST tree
 ├── compiler/   ← build directory and final compiler executable (run `make` here)
@@ -47,6 +46,7 @@ make
 After building, run the compiler:
 
 ```sh
+chmod +x danac
 ./danac [flags] source.dana
 ```
 
@@ -58,3 +58,13 @@ Flags:
 - `-i`       : read source from stdin, output intermediate code to stdout.
 
 The compiler exits with status `0` on success and non‑zero on error.
+
+## Testing
+
+With provided runall script at /compiler:
+
+```sh
+chmod +x runall
+./runall
+
+```
