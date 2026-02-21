@@ -68,11 +68,11 @@ public:
     virtual llvm::Value* codegen() {return nullptr;}
 
     // needs fixing 
-    void llvm_compile_and_dump(bool optimize=true) {
+    void llvm_compile_and_dump(int optimize) {
         DEBUG_LOG("[LLVM] START");
         TheModule = std::make_unique<llvm::Module>("dana program", TheContext);
         TheFPM = std::make_unique<llvm::legacy::FunctionPassManager>(TheModule.get());
-        if (optimize) {
+        if (optimize != 0) {
             TheFPM->add(llvm::createSROAPass());
             TheFPM->add(llvm::createInstructionCombiningPass());
             TheFPM->add(llvm::createReassociatePass());

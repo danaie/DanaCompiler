@@ -56,6 +56,8 @@ W     [ \t\r]
 OP    [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
 
 %option noyywrap
+%option noinput
+%option nounput
 %x COMMENT
 
 %%
@@ -113,6 +115,7 @@ if (pending_autoends > 0) {
 "end"           {  begin_block.pop(); return T_end; }
 "exit"          {  return T_exit; }
 "false"         {  return T_false; }
+"'\\x00'"         {  return T_false; }
 
 "if"            {  
                   drivers.push(white_counter);
@@ -135,6 +138,8 @@ if (pending_autoends > 0) {
 "return"        {  return T_return; }
 "skip"          {  return T_skip; }
 "true"          {  return T_true; }
+"'\\x01'"        {  return T_true; }
+
 "var"           {  return T_var; }
 
 "<>"            {  yylval.op[0] =yytext[0];yylval.op[1] =yytext[1];  return T_neq; }
