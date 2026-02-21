@@ -36,4 +36,5 @@ compiler/*
 !compiler/stdlib_runtime.cpp
 !compiler/lib.a
 !compiler/danac.sh
+!compiler/danac
 .vscode

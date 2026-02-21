@@ -38,8 +38,8 @@ for file in ../programs/dana/programs/*.dana; do
         echo "  ✅ PASS"
     else
         echo "  ❌ FAIL"
-        # echo "  Differences:"
-        # diff "$TMP_OUTPUT" "$name.result"
+        echo "  Differences:"
+        diff "$TMP_OUTPUT" "$name.result"
     fi
 
     echo ""
