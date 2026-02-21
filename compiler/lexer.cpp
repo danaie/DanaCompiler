@@ -611,12 +611,10 @@ extern std::string current_line;
     last_token_loc = yylloc;
 
 
-// void yyerror(const char *msg);
-
-#line 617 "lexer.cpp"
+#line 615 "lexer.cpp"
 #define YY_NO_INPUT 1
 
-#line 620 "lexer.cpp"
+#line 618 "lexer.cpp"
 
 #define INITIAL 0
 #define COMMENT 1
@@ -835,10 +833,10 @@ YY_DECL
 		}
 
 	{
-#line 63 "lexer.l"
+#line 61 "lexer.l"
 
 
-#line 66 "lexer.l"
+#line 64 "lexer.l"
 if (pending_autoends > 0) {
     pending_autoends--;
     
@@ -848,7 +846,7 @@ if (pending_autoends > 0) {
 
 
 
-#line 852 "lexer.cpp"
+#line 850 "lexer.cpp"
 
 	while ( /*CONSTCOND*/1 )		/* loops until end-of-file is reached */
 		{
@@ -908,17 +906,17 @@ do_action:	/* This label is used only to access EOF actions. */
 
 case 1:
 YY_RULE_SETUP
-#line 75 "lexer.l"
+#line 73 "lexer.l"
 {  yylval.op[0] ='&'; yylval.op[1] = '&'; return T_and; }
 	YY_BREAK
 case 2:
 YY_RULE_SETUP
-#line 76 "lexer.l"
+#line 74 "lexer.l"
 {  return T_as; }
 	YY_BREAK
 case 3:
 YY_RULE_SETUP
-#line 77 "lexer.l"
+#line 75 "lexer.l"
 {  
                   // printf("line %d pop driver wh_c %d\n",lineno, drivers.top());
                   drivers.pop();
@@ -929,7 +927,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 4:
 YY_RULE_SETUP
-#line 85 "lexer.l"
+#line 83 "lexer.l"
 {  
                   // printf("line %d pop driver wh_c %d\n",lineno, drivers.top());
                   drivers.pop();
@@ -940,27 +938,27 @@ YY_RULE_SETUP
 	YY_BREAK
 case 5:
 YY_RULE_SETUP
-#line 93 "lexer.l"
+#line 91 "lexer.l"
 {  return T_break; }
 	YY_BREAK
 case 6:
 YY_RULE_SETUP
-#line 94 "lexer.l"
+#line 92 "lexer.l"
 {  return T_byte; }
 	YY_BREAK
 case 7:
 YY_RULE_SETUP
-#line 95 "lexer.l"
+#line 93 "lexer.l"
 {  return T_continue; }
 	YY_BREAK
 case 8:
 YY_RULE_SETUP
-#line 96 "lexer.l"
+#line 94 "lexer.l"
 {  return T_decl; }
 	YY_BREAK
 case 9:
 YY_RULE_SETUP
-#line 98 "lexer.l"
+#line 96 "lexer.l"
 {  
                   drivers.push(white_counter);
                   begin_block.push(false);                   
@@ -969,7 +967,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 10:
 YY_RULE_SETUP
-#line 104 "lexer.l"
+#line 102 "lexer.l"
 { 
                   drivers.push(white_counter);
                   begin_block.push(false);
@@ -978,7 +976,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 11:
 YY_RULE_SETUP
-#line 110 "lexer.l"
+#line 108 "lexer.l"
 { 
                   drivers.push(white_counter); 
                   begin_block.push(false);
@@ -987,27 +985,27 @@ YY_RULE_SETUP
 	YY_BREAK
 case 12:
 YY_RULE_SETUP
-#line 116 "lexer.l"
+#line 114 "lexer.l"
 {  begin_block.pop(); return T_end; }
 	YY_BREAK
 case 13:
 YY_RULE_SETUP
-#line 117 "lexer.l"
+#line 115 "lexer.l"
 {  return T_exit; }
 	YY_BREAK
 case 14:
 YY_RULE_SETUP
-#line 118 "lexer.l"
+#line 116 "lexer.l"
 {  return T_false; }
 	YY_BREAK
 case 15:
 YY_RULE_SETUP
-#line 119 "lexer.l"
+#line 117 "lexer.l"
 {  return T_false; }
 	YY_BREAK
 case 16:
 YY_RULE_SETUP
-#line 121 "lexer.l"
+#line 119 "lexer.l"
 {  
                   drivers.push(white_counter);
                   begin_block.push(false);
@@ -1016,17 +1014,17 @@ YY_RULE_SETUP
 	YY_BREAK
 case 17:
 YY_RULE_SETUP
-#line 127 "lexer.l"
+#line 125 "lexer.l"
 {  return T_is; }
 	YY_BREAK
 case 18:
 YY_RULE_SETUP
-#line 128 "lexer.l"
+#line 126 "lexer.l"
 {  return T_int; }
 	YY_BREAK
 case 19:
 YY_RULE_SETUP
-#line 130 "lexer.l"
+#line 128 "lexer.l"
 {  
                   drivers.push(white_counter);
                   begin_block.push(false);                   
@@ -1035,97 +1033,97 @@ YY_RULE_SETUP
 	YY_BREAK
 case 20:
 YY_RULE_SETUP
-#line 136 "lexer.l"
+#line 134 "lexer.l"
 {  yylval.op[0] ='!'; yylval.op[1] = '='; return T_not; }
 	YY_BREAK
 case 21:
 YY_RULE_SETUP
-#line 137 "lexer.l"
+#line 135 "lexer.l"
 {  yylval.op[0] ='|'; yylval.op[1] = '|'; return T_or; }
 	YY_BREAK
 case 22:
 YY_RULE_SETUP
-#line 138 "lexer.l"
+#line 136 "lexer.l"
 {  return T_ref; }
 	YY_BREAK
 case 23:
 YY_RULE_SETUP
-#line 139 "lexer.l"
+#line 137 "lexer.l"
 {  return T_return; }
 	YY_BREAK
 case 24:
 YY_RULE_SETUP
-#line 140 "lexer.l"
+#line 138 "lexer.l"
 {  return T_skip; }
 	YY_BREAK
 case 25:
 YY_RULE_SETUP
-#line 141 "lexer.l"
+#line 139 "lexer.l"
 {  return T_true; }
 	YY_BREAK
 case 26:
 YY_RULE_SETUP
-#line 142 "lexer.l"
+#line 140 "lexer.l"
 {  return T_true; }
 	YY_BREAK
 case 27:
 YY_RULE_SETUP
-#line 144 "lexer.l"
+#line 142 "lexer.l"
 {  return T_var; }
 	YY_BREAK
 case 28:
 YY_RULE_SETUP
-#line 146 "lexer.l"
+#line 144 "lexer.l"
 {  yylval.op[0] =yytext[0];yylval.op[1] =yytext[1];  return T_neq; }
 	YY_BREAK
 case 29:
 YY_RULE_SETUP
-#line 147 "lexer.l"
+#line 145 "lexer.l"
 {  yylval.op[0] =yytext[0];yylval.op[1] =yytext[1]; return T_lesEq; }
 	YY_BREAK
 case 30:
 YY_RULE_SETUP
-#line 148 "lexer.l"
+#line 146 "lexer.l"
 {  yylval.op[0] =yytext[0];yylval.op[1] =yytext[1]; return T_grEq; }
 	YY_BREAK
 case 31:
 YY_RULE_SETUP
-#line 149 "lexer.l"
+#line 147 "lexer.l"
 {  yylval.op[0] =yytext[0];yylval.op[1] =yytext[1]; return T_assign; }
 	YY_BREAK
 case 32:
 YY_RULE_SETUP
-#line 150 "lexer.l"
+#line 148 "lexer.l"
 {  yylval.op[0] =yytext[0];yylval.op[1] = '\0'; return yytext[0]; }
 	YY_BREAK
 case 33:
 YY_RULE_SETUP
-#line 152 "lexer.l"
+#line 150 "lexer.l"
 {  yylval.num_int = (int)atoi(yytext); return T_const_int; }
 	YY_BREAK
 case 34:
 YY_RULE_SETUP
-#line 154 "lexer.l"
+#line 152 "lexer.l"
 {  yylval.id = new std::string(yytext); return T_id; }
 	YY_BREAK
 case 35:
 YY_RULE_SETUP
-#line 156 "lexer.l"
+#line 154 "lexer.l"
 { /* comment until end of line */ }
 	YY_BREAK
 case 36:
 YY_RULE_SETUP
-#line 158 "lexer.l"
+#line 156 "lexer.l"
 { comment_depth = 1; BEGIN(COMMENT); }
 	YY_BREAK
 case 37:
 YY_RULE_SETUP
-#line 160 "lexer.l"
+#line 158 "lexer.l"
 { comment_depth++; }
 	YY_BREAK
 case 38:
 YY_RULE_SETUP
-#line 161 "lexer.l"
+#line 159 "lexer.l"
 {
                     comment_depth--;
                     if (comment_depth == 0) BEGIN(INITIAL);
@@ -1134,35 +1132,35 @@ YY_RULE_SETUP
 case 39:
 /* rule 39 can match eol */
 YY_RULE_SETUP
-#line 165 "lexer.l"
-{ /*lineno++; colno = 1;*/ }
+#line 163 "lexer.l"
+{ /* nothing */ }
 	YY_BREAK
 case YY_STATE_EOF(COMMENT):
-#line 166 "lexer.l"
+#line 164 "lexer.l"
 {
                     lexical_error(lineno,colno,yytext, "Unfinished comment");
                 }
 	YY_BREAK
 case 40:
 YY_RULE_SETUP
-#line 169 "lexer.l"
-{  /*colno++;  consume comment content */ }
+#line 167 "lexer.l"
+{  /* nothing */ }
 	YY_BREAK
 case 41:
 /* rule 41 can match eol */
 YY_RULE_SETUP
-#line 171 "lexer.l"
-{ /*lineno++; colno = 1;*/ white_counter = 0; }
+#line 169 "lexer.l"
+{ white_counter = 0; }
 	YY_BREAK
 case 42:
 /* rule 42 can match eol */
 YY_RULE_SETUP
-#line 172 "lexer.l"
-{ /*lineno++; colno = 1;*/ white_counter = 0; }
+#line 170 "lexer.l"
+{ white_counter = 0; }
 	YY_BREAK
 case 43:
 YY_RULE_SETUP
-#line 175 "lexer.l"
+#line 173 "lexer.l"
 {
                 white_counter = 0;
                 for (int i = 0; i < yyleng; i++) {
@@ -1187,15 +1185,14 @@ YY_RULE_SETUP
 	YY_BREAK
 case 44:
 YY_RULE_SETUP
-#line 198 "lexer.l"
-{ /*colno += yyleng;*/ /* skip whitespace */ }
+#line 196 "lexer.l"
+{ /* nothing */ }
 	YY_BREAK
 case 45:
 /* rule 45 can match eol */
 YY_RULE_SETUP
-#line 200 "lexer.l"
+#line 198 "lexer.l"
 {  
-                                                            /*yylval.char_byte = yytext[1]; return T_const_char;*/ 
                                                             char result;
                                                             if (yytext[1] != '\\') {
                                                                 /* simple char like 'a' */
@@ -1232,7 +1229,7 @@ YY_RULE_SETUP
 case 46:
 /* rule 46 can match eol */
 YY_RULE_SETUP
-#line 234 "lexer.l"
+#line 231 "lexer.l"
 {  
                                                                 std::string raw(yytext);
                                                                 yylval.var = new std::string(raw.substr(1, raw.length() - 2));
@@ -1242,7 +1239,7 @@ YY_RULE_SETUP
 case 47:
 /* rule 47 can match eol */
 YY_RULE_SETUP
-#line 240 "lexer.l"
+#line 237 "lexer.l"
 {
                     lexical_error(lineno,colno,yytext, "Multiline string not allowed");
                 }
@@ -1250,13 +1247,13 @@ YY_RULE_SETUP
 case 48:
 /* rule 48 can match eol */
 YY_RULE_SETUP
-#line 244 "lexer.l"
+#line 241 "lexer.l"
 {
                     lexical_error(lineno,colno,yytext, "Invalid character literal");
                 }
 	YY_BREAK
 case YY_STATE_EOF(INITIAL):
-#line 248 "lexer.l"
+#line 245 "lexer.l"
 {
                 if (pending_autoends > 0) {
                     pending_autoends--;
@@ -1277,17 +1274,17 @@ case YY_STATE_EOF(INITIAL):
 	YY_BREAK
 case 49:
 YY_RULE_SETUP
-#line 268 "lexer.l"
+#line 264 "lexer.l"
 {
                     lexical_error(lineno,colno,yytext, "Illegal character");
                 }
 	YY_BREAK
 case 50:
 YY_RULE_SETUP
-#line 272 "lexer.l"
+#line 268 "lexer.l"
 YY_FATAL_ERROR( "flex scanner jammed" );
 	YY_BREAK
-#line 1291 "lexer.cpp"
+#line 1288 "lexer.cpp"
 
 	case YY_END_OF_BUFFER:
 		{
@@ -2256,7 +2253,7 @@ void yyfree (void * ptr )
 
 #define YYTABLES_NAME "yytables"
 
-#line 272 "lexer.l"
+#line 268 "lexer.l"
 
 
 

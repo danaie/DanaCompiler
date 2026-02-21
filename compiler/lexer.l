@@ -45,8 +45,6 @@ extern std::string current_line;
     last_token_loc = yylloc;
 
 
-// void yyerror(const char *msg);
-
 %}
 
 D     [0-9]
@@ -161,14 +159,14 @@ if (pending_autoends > 0) {
                     comment_depth--;
                     if (comment_depth == 0) BEGIN(INITIAL);
                 }
-<COMMENT>\n     { /*lineno++; colno = 1;*/ }
+<COMMENT>\n     { /* nothing */ }
 <COMMENT><<EOF>> {
                     lexical_error(lineno,colno,yytext, "Unfinished comment");
                 }
-<COMMENT>.      {  /*colno++;  consume comment content */ }
+<COMMENT>.      {  /* nothing */ }
 
-^{W}+\n         { /*lineno++; colno = 1;*/ white_counter = 0; }
-\n              { /*lineno++; colno = 1;*/ white_counter = 0; }
+^{W}+\n         { white_counter = 0; }
+\n              { white_counter = 0; }
 
 
 ^{W}+           {
@@ -194,10 +192,9 @@ if (pending_autoends > 0) {
             }
 
 
-{W}+            { /*colno += yyleng;*/ /* skip whitespace */ }
+{W}+            { /* nothing */ }
 
 '([^\'\\]|(\\x{HEX}{HEX})|\\0|\\'|\\\"|\\\\|\\n|\\t)'  {  
-                                                            /*yylval.char_byte = yytext[1]; return T_const_char;*/ 
                                                             char result;
                                                             if (yytext[1] != '\\') {
                                                                 /* simple char like 'a' */
@@ -261,7 +258,6 @@ if (pending_autoends > 0) {
 
                 return 0;
             }
-
 
 
 .               {

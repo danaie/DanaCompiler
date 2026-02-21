@@ -67,7 +67,6 @@ public:
     virtual void sem() {}
     virtual llvm::Value* codegen() {return nullptr;}
 
-    // needs fixing 
     void llvm_compile_and_dump(int optimize) {
         DEBUG_LOG("[LLVM] START");
         TheModule = std::make_unique<llvm::Module>("dana program", TheContext);
@@ -96,18 +95,14 @@ public:
         );
         TheExit->setDoesNotReturn();
 
-        // 1. GENERATE THE AST
-        // This traverses your nodes. 
-        // The top-level function MUST be named "__program_start" (HARD-CODED ENTRY POINT)
+        // START GENERATE THE AST
+        // The top-level function must be named "__program_start" (HARD-CODED ENTRY POINT)
         codegen(); 
-
-        // 2. CREATE THE WRAPPER "main"
         llvm::FunctionType *MainFuncType = llvm::FunctionType::get(llvm::Type::getInt32Ty(TheContext), false);
         llvm::Function *MainFunc = llvm::Function::Create(MainFuncType, llvm::Function::ExternalLinkage, "main", TheModule.get());
         llvm::BasicBlock *EntryBB = llvm::BasicBlock::Create(TheContext, "entry", MainFunc);
         Builder.SetInsertPoint(EntryBB);
 
-        // 3. FIND AND CALL THE ENTRY POINT
         llvm::Function *ProgramEntry = TheModule->getFunction("__program_start");
         if (ProgramEntry) {
             llvm::Value *NullLink = llvm::ConstantPointerNull::get(llvm::PointerType::getUnqual(TheContext));
@@ -123,7 +118,9 @@ public:
             std::cerr << "The IR is bad!" << std::endl;
             std::exit(1);
         }
+        
         // TheFPM->run(*main);
+
         // Print out the IR.
         TheModule->print(llvm::outs(), nullptr);
     }
@@ -330,8 +327,7 @@ public:
     }
   }
     void type_check_bool_const(SymbolType t) {
-        sem(); // ensure expr_type is computed
-
+        sem(); 
         bool expr_is_bool_like = (expr_type.st == TYPE_BYTE && expr_type.dim == -1) || expr_type.st == TYPE_BOOL;
         bool expected_is_bool_like = (t.st == TYPE_BYTE && t.dim == -1) || t.st == TYPE_BOOL;
 
@@ -393,7 +389,7 @@ public:
     }
     std::vector<Expr*> getVecWithDimSizes() { return dimSizes; }
 
-    // returns a pointers that points to the location of current lvalue location.
+    // returns a pointer that points to the location of current lvalue location.
     virtual llvm::Value* getPointer() {
         if (isString) {
             if (!strGlobal) {
@@ -526,20 +522,18 @@ public:
         SymbolEntry* e = st.lookup(var);
         DEBUG_LOG("[LVALUE CALL FOUND] '" << var << "' belongs to Scope Depth: " << e->depth << " | Frame Index: " << e->frameIndex << " | LLVM Name: " << (e->llvmVal ? e->llvmVal->getName().str() : "NULL_POINTER"));
         
-        // 2. If it's a multidimensional array, calculate the row jump
+        // multidimensional array -> calculate the row jump
         if (e != nullptr && !e->multi_array_dim_list.empty()) {
             int multiplier = 1;
-            int dimsLeft = expr_type.dim; // Dimensions remaining AFTER this bracket
+            int dimsLeft = expr_type.dim;
             int totalDims = e->multi_array_dim_list.size();
 
-            // 3. Multiply the sizes of the INNER dimensions.
-            // For a[10][10][10], evaluating the first [] means dimsLeft = 2.
-            // It multiplies the last 2 sizes in dim_list: 10 * 10 = 100!
+            // multiply the sizes of the inner dimensions.
             for (int i = totalDims - dimsLeft; i < totalDims; i++) {
                 multiplier *= e->multi_array_dim_list[i];
             }
 
-            // 4. Apply the multiplier to the index
+            // apply multiplier to the index
             if (multiplier > 1) {
                 llvm::Value* multVal = llvm::ConstantInt::get(TheContext, llvm::APInt(32, multiplier, true));
                 indexVal = Builder.CreateMul(indexVal, multVal, "dynamic_row_jump");
@@ -591,9 +585,7 @@ private:
 
 class IdList : public AST {
 public:
-    IdList(const Location& l, LValue *s):  AST(l), ids() {ids.push_back(s);
-        //std::cout << "IdList run" << std::endl;
-    }
+    IdList(const Location& l, LValue *s):  AST(l), ids() {ids.push_back(s);}
     ~IdList() {
         for (LValue* i : ids) delete i;
     }
@@ -632,7 +624,7 @@ public:
     ConstIntPlus(const Location& l, Const_int n): Expr(l), nums()  { 
         nums.push_back(n); 
     }
-    ~ConstIntPlus() { /* for (Const_int n : nums) delete n; */}
+    ~ConstIntPlus() {}
     void append(Const_int n) { nums.push_back(n); }
     virtual void print(std::ostream &out) const override {
         out << "ConstIntPlus(";
@@ -676,7 +668,6 @@ public:
             numDims = c->getSizeOfConstIntPlus();
         else 
             numDims = 0;
-        //std::cout << "Type run" << std::endl;
     }
     ~Type() { 
         delete nums; 
@@ -722,7 +713,6 @@ public:
             numDims = c->getSizeOfConstIntPlus() +1;
         else 
             numDims = 1;
-        //std::cout << "FParType run" << std::endl;
     }
     
     // fpar_type can be type
@@ -739,7 +729,6 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        //std::cout << "sem fParType" << std::endl;
         DEBUG_LOG("sem fParType: ");
         stypeofFParType = DataTypeToSymbolType(data_type);
         stypeofFParType.dim = numDims;
@@ -769,10 +758,6 @@ public:
 
         // Arrays and References -> pointer to the value.
         if (isRef || numDims > 0) {
-            // should work??? something about llvm18 having only ptrs with no type.............
-            // i32 -> i32*
-            // static PointerType * getUnqual (Type *ElementType)
- 	        // This constructs a pointer to an object of the specified type in the default address space (address space zero).
             return llvm::PointerType::getUnqual(BaseTy);
         }
 
@@ -826,7 +811,6 @@ public:
     }
     // anti gia codegen
     // "x, y : int" -> {i32, i32}
-    // do we need inserts/ alloca? who knows................................
     std::vector<llvm::Type*> getLLVMfparTypes() {
         std::vector<llvm::Type*> ret;
         llvm::Type *llvmFparType = fpar_type->getLLVMType(TheContext); 
@@ -851,7 +835,7 @@ public:
         if (fpar_type) {
             stype = fpar_type->getType();
         } else {
-            stype = SymbolType(TYPE_UNDEFINED, 0, false); // Or however your default is built
+            stype = SymbolType(TYPE_UNDEFINED, 0, false);
         }
         
         for (LValue* _ : *id_list) {
@@ -865,18 +849,15 @@ public:
         std::vector<int> sizes;
         
         if (fpar_type != nullptr) {
-            // Extract the sizes from the AST!
             if (fpar_type->getNumDims() > 0 && fpar_type->getNums() != nullptr) {
                 sizes = fpar_type->getNums()->getValues();
             }
             
-            // Pad for missing outer bounds (e.g., byte[][20] becomes {-1, 20})
             while (sizes.size() < fpar_type->getNumDims()) {
                 sizes.insert(sizes.begin(), -1);
             }
         }
         
-        // Give a copy of the sizes to every variable in this specific list
         for (LValue* _ : *id_list) {
             ret.push_back(sizes);
         }
@@ -891,7 +872,6 @@ class ParamSection : public AST {
 public:
     ParamSection(const Location& l, FParDef *f) : AST(l), params() {
         params.push_back(f);
-        //std::cout << "ParamSection run" << std::endl;
     }
     ~ParamSection() { for (FParDef* f : params) delete f; }
     void append(FParDef *f) {params.push_back(f);}
@@ -938,7 +918,6 @@ public:
     std::vector<SymbolType> getParamTypesForCG() {
         std::vector<SymbolType> allTypes;
         
-        // Note: Change "fpar_defs" to whatever your vector of FParDef* is actually called!
         for (auto fpardef : params) {
             std::vector<SymbolType> types = fpardef->getParamTypesForCG();
             allTypes.insert(allTypes.end(), types.begin(), types.end());
@@ -950,7 +929,7 @@ public:
         if (params.empty()) {
             return allSizes; 
         }
-        for (FParDef* def : params) { // Adjust 'fpar_defs' to your actual vector name
+        for (FParDef* def : params) {
             std::vector<std::vector<int>> sizes = def->getParamDimLists();
             allSizes.insert(allSizes.end(), sizes.begin(), sizes.end());
         }
@@ -1001,7 +980,7 @@ public:
     
     ~Header() { delete id; delete params; }
     
-    // function inherits from value in llvm ... should work...????????????
+    // function inherits from value in llvm
     virtual llvm::Function* codegen() override {
         DEBUG_LOG("[LLVM]: CODEGEN HEADER");
         // type of params
@@ -1035,12 +1014,7 @@ public:
         FinalArgs.insert(FinalArgs.end(), ArgTypes.begin(), ArgTypes.end());
         llvm::FunctionType *functiontype =
             llvm::FunctionType::get(RetType, FinalArgs, false);
-        // (ResultType, Args, isVarArg)
-        // llvm::FunctionType *functiontype = llvm::FunctionType::get(RetType, ArgTypes, false);
-        // here the function is created
-        // ExternalLinkage = accessible from other parts of the program
-        // static Function * Create (FunctionType *Ty, LinkageTypes Linkage, const Twine &N, Module &M)
-        // Creates a new function and attaches it to a module.
+    
         llvm::Function *func = llvm::Function::Create(functiontype, llvm::Function::ExternalLinkage, id->getName(), TheModule.get());
         // add params names
         if (params != nullptr) {
@@ -1048,13 +1022,11 @@ public:
             
             auto argIt = func->arg_begin();
             
-            // 1. Give the static link a standard name (optional, but helps with debugging IR)
             if (argIt != func->arg_end()) {
                 argIt->setName("static_link");
-                argIt++; // Move past the static link
+                argIt++; // skip static link
             }
 
-            // 2. Name the actual source parameters
             int i = 0;
             for (; argIt != func->arg_end(); ++argIt) {
                 if (i < paramNames.size()) {
@@ -1064,11 +1036,9 @@ public:
             } 
         }
         // SYMBOL TABLE ENTRY
-        // OPEN FUNCS?? might neede for return
         std::string name = id->getName();
         SymbolType retType = DataTypeToSymbolType(data_type);
         SymbolEntry se = SymbolEntry(TYPE_FUNC, retType, SYM_FUNC, -1, -1);
-        // THIS
         se.frameType = currentFrameType;
         se.llvmVal = func;
         se.llvmFuncName = func->getName().str();
@@ -1116,23 +1086,6 @@ public:
         }
     }
 
-    // std::vector<VariableInfo> getVariables() {
-    //     std::vector<VariableInfo> vars;
-    //     for (LocalDef *def : def_list) {
-    //         if (VarDef *vd = dynamic_cast<VarDef*>(def)) {
-    //             Type* t = vd->getType();
-    //             IdList* ids = vd->getIds();
-    //             if (ids) {
-    //                 for (LValue* id : *ids) {
-    //                     vars.push_back(VariableInfo(id->getName(), t));
-    //                 }
-    //             }
-    //         }
-    //     }
-    //     return vars;
-    // }
-
-
     virtual llvm::Value* codegen() override {
         DEBUG_LOG("[LLVM]: CODEGEN LOCAL DEF PLUS");
         for (LocalDef *def : def_list) {
@@ -1146,9 +1099,7 @@ private:
 
 class Block: public Stmt {
 public:
-    Block(const Location& l) : Stmt(l), stmt_list() {
-        //std::cout << "Block run" << std::endl;
-    }
+    Block(const Location& l) : Stmt(l), stmt_list() {}
     ~Block() {  
         for (Stmt *s : stmt_list) {
             delete s;
@@ -1166,10 +1117,9 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        //std::cout << "sem block" << std::endl;
         DEBUG_LOG("sem block");
-        
-        for (Stmt *s : stmt_list) s->sem();
+        for (Stmt *s : stmt_list) 
+            s->sem();
     }
 
     virtual llvm::Value* codegen() override {
@@ -1211,53 +1161,44 @@ public:
         block->sem();
         st.closeScope();
         st.closeFunc();
-        
-
     }
 
     virtual llvm::Value* codegen() override {
         DEBUG_LOG("[LLVM]: CODEGEN FUNC DEF");
-        // 1. Save block before func
         llvm::BasicBlock *beforeBB = Builder.GetInsertBlock();
-
-        // 2. Create function with head codegen
         llvm::Function *TheFunction = head->codegen();
         if (!TheFunction) return nullptr;
 
-        // HARD CODE THE ENTRY POINT (THE FIRST FUNCTION) 
+        // HARD CODE THE PROGRAM'S ENTRY POINT (THE FIRST FUNCTION) 
         if (currentDepth == 0) { 
-            TheFunction->setName("__program_start");
-            // Optional: make it internal so it doesn't clash with C functions ??? 
-            // TheFunction->setLinkage(llvm::Function::InternalLinkage); 
+            TheFunction->setName("__program_start"); 
             TheFunction->setLinkage(llvm::Function::ExternalLinkage); 
-        
         }
 
+        // create func entry
         llvm::BasicBlock *funcBB = llvm::BasicBlock::Create(TheContext, "funcEntry", TheFunction);
         Builder.SetInsertPoint(funcBB);
 
-        // 3. Save parent frame info
+        // save parent frame info
         llvm::StructType* oldFrameType = currentFrameType;
         llvm::AllocaInst* oldFrameAlloca = currentFrameAlloca;
         int oldDepth = currentDepth;
         currentDepth++;
 
-        // 4. Gather frame fields BEFORE setting the struct body
-        std::vector<llvm::Type*> frameFields;
-        
-        // Index 0 is always the static link (parent frame pointer)
+        // save frame fields
+        std::vector<llvm::Type*> frameFields;        
         frameFields.push_back(llvm::PointerType::getUnqual(TheContext));
 
-        // Look ahead at the arguments to add their types to the frame struct
+        // save arg types too
         auto typeIt = TheFunction->arg_begin();
         if (oldDepth > 0 && typeIt != TheFunction->arg_end()) {
-            typeIt++; // Skip the static link argument
+            typeIt++; // skip the static link argument
         }
         for (; typeIt != TheFunction->arg_end(); ++typeIt) {
             frameFields.push_back(typeIt->getType());
         }
 
-        // NOW create and seal the struct body
+        // create the struct body
         currentFrameType = llvm::StructType::create(TheContext, TheFunction->getName().str() + "_frame");
         parentFrameMap[currentFrameType] = oldFrameType;
         currentFrameType->setBody(frameFields, false);
@@ -1266,8 +1207,7 @@ public:
         currentFrameAlloca = TmpB.CreateAlloca(currentFrameType, nullptr, "frame");
 
         auto argIt = TheFunction->arg_begin();
-        
-        // 5. SAFELY extract and store the static link
+        // extract and store the static link
         if (oldDepth > 0 && argIt != TheFunction->arg_end()) {
             llvm::Value* parentFrameArg = &*argIt;
             argIt++; 
@@ -1275,7 +1215,7 @@ public:
             TmpB.CreateStore(parentFrameArg, staticLinkPtr);
         }
 
-        // 6. Handle normal params and PUT THEM IN THE FRAME
+        // normal params -> add them to the frame
         ParamSection *params = head->getParams();
         std::vector<SymbolType> paramTypes;
         std::vector<std::string> paramNames;
@@ -1286,7 +1226,7 @@ public:
             paramDimLists = params->getParamDimLists();
         }
         unsigned nameIdx = 0;
-        unsigned fieldIdx = 1; // 0 is the static link, so parameters start at index 1
+        unsigned fieldIdx = 1; // 0 is the static link -> parameters start at index 1
 
         for (; argIt != TheFunction->arg_end(); ++argIt) {
             if (nameIdx >= paramNames.size()) break; 
@@ -1294,8 +1234,7 @@ public:
             llvm::Argument &Arg = *argIt;
             std::string ArgName = paramNames[nameIdx];
             Arg.setName(ArgName);
-            
-            // THE MAGIC: Allocate the parameter INSIDE the frame struct using the fieldIdx
+            // save the parameter inside the frame struct 
             llvm::Value *fieldPtr = TmpB.CreateStructGEP(currentFrameType, currentFrameAlloca, fieldIdx, ArgName + "_ptr");
             Builder.CreateStore(&Arg, fieldPtr);
             
@@ -1306,26 +1245,22 @@ public:
             se.frameType = currentFrameType;
             se.kind = SYM_VAR;
             se.frameIndex = fieldIdx;
-
             se.sType = paramTypes[nameIdx];
             se.sType.isRef = Arg.getType()->isPointerTy();
-            
-
             se.multi_array_dim_list = paramDimLists[nameIdx];
             
             st.insert(ArgName, se);
             fieldIdx++;
             nameIdx++;
         }
+        // code gen local defs and block
         if (local_def) {
             local_def->codegen();
         }
-        
         if (block) {
             block->codegen();
         }
-
-        // 7. Safely check terminator
+        // check for terminator
         llvm::BasicBlock *currentBlock = Builder.GetInsertBlock();
         if (currentBlock && !currentBlock->getTerminator()) {
             if (TheFunction->getReturnType()->isVoidTy()) {
@@ -1334,23 +1269,18 @@ public:
                 Builder.CreateUnreachable();
             }
         }
-
         st.closeScope();
-        
-        llvm::verifyFunction(*TheFunction); // Will print to stderr if the IR is broken
+        llvm::verifyFunction(*TheFunction);
 
-        // 8. RESTORE STATE
+        // RESTORE STATE
         if (beforeBB) {
             Builder.SetInsertPoint(beforeBB);
         } else {
             Builder.ClearInsertionPoint();
         }
-        
         currentFrameType = oldFrameType;
         currentFrameAlloca = oldFrameAlloca;
         currentDepth = oldDepth;
-
-        // Returning the function pointer is standard practice for fundefs
         return TheFunction; 
     }
 private:
@@ -1511,7 +1441,6 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        //std::cout << "sem elif" << std::endl;
         DEBUG_LOG("sem elif");
         for (auto elif : elif_list) {
             elif.first->type_check_bool_const(TYPE_BOOL);
@@ -1550,9 +1479,7 @@ private:
 
 class If: public Stmt {
 public:
-    If(const Location& l, Expr *c, Stmt *stmt1, Elif *stmt2 = nullptr, Stmt *stmt3= nullptr) : Stmt(l), cond(c), stmt_if(stmt1), stmt_else(stmt3), stmt_elif(stmt2) {
-        //std::cout << "If run" << std::endl;
-    }
+    If(const Location& l, Expr *c, Stmt *stmt1, Elif *stmt2 = nullptr, Stmt *stmt3= nullptr) : Stmt(l), cond(c), stmt_if(stmt1), stmt_else(stmt3), stmt_elif(stmt2) {}
     ~If() { delete cond; delete stmt_if; delete stmt_elif; delete stmt_else; }
     virtual void print(std::ostream &out) const override {
         out << "If(";
@@ -1570,7 +1497,6 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        //std::cout << "sem if" << std::endl;
         DEBUG_LOG("sem if");
         cond->type_check_bool_const(TYPE_BOOL);
         stmt_if->sem();
@@ -1599,7 +1525,6 @@ public:
         // compile main if body
         Builder.SetInsertPoint(trueIfBB);
         stmt_if->codegen();  
-        // closes block, terminator needs a insert point to make new instructions       
         if (!Builder.GetInsertBlock()->getTerminator()) {
             Builder.CreateBr(MergeBB); 
         }
@@ -1629,9 +1554,7 @@ private:
 
 class Loop: public Stmt {
 public:
-    Loop(const Location& l, Stmt *s, LValue* v = nullptr) : Stmt(l), stmt(s), id(v) {
-        //std::cout << "Loop run" << std::endl;
-       }
+    Loop(const Location& l, Stmt *s, LValue* v = nullptr) : Stmt(l), stmt(s), id(v) {}
     ~Loop() { delete stmt; }
     virtual void print(std::ostream &out) const override {
         out << "Loop(";
@@ -1642,7 +1565,6 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        //std::cout << "sem loop" << std::endl;
         DEBUG_LOG("sem loop");
         st.openLoop(id ? id->getName() : "" );
         stmt->sem();
@@ -1662,7 +1584,6 @@ public:
             Builder.CreateBr(LoopBB);
         }
         st.closeLoop();
-        // TheFunction->insert(TheFunction->end(), LoopBB);
         Builder.SetInsertPoint(AfterBB);
         return nullptr;
     }
@@ -1673,9 +1594,7 @@ private:
 
 class Break: public Stmt {
 public:
-    Break(const Location& l, LValue* v = nullptr) : Stmt(l), id(v){
-        //std::cout << "Break run" << std::endl;
-    }
+    Break(const Location& l, LValue* v = nullptr) : Stmt(l), id(v){}
     ~Break() {}
     virtual void print(std::ostream &out) const override {
         out << "Break(";
@@ -1684,7 +1603,6 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        //std::cout << "sem break: " << (id ? id->getName() : "" ) << std::endl; 
         DEBUG_LOG("sem break: " << (id ? id->getName() : "" ));
         if (!st.isInsideLoop()) 
             semantic_error(this->loc,"break outside of loop\n");        
@@ -1706,9 +1624,7 @@ private:
 
 class Continue: public Stmt {
 public:
-    Continue(const Location& l, LValue* v = nullptr) : Stmt(l), id(v) {
-        //std::cout << "Continue run" << std::endl;
-    }
+    Continue(const Location& l, LValue* v = nullptr) : Stmt(l), id(v) {}
     ~Continue() {}
     virtual void print(std::ostream &out) const override {
         out << "Continue(";
@@ -1736,9 +1652,7 @@ private:
 
 class Skip: public Stmt {
 public:
-    Skip(const Location& l) : Stmt(l) {
-        //std::cout << "Skip run" << std::endl;
-    }
+    Skip(const Location& l) : Stmt(l) {}
     virtual void print(std::ostream &out) const override {
         out << "Skip()";
     }
@@ -1747,9 +1661,7 @@ public:
 
 class Exit: public Stmt {
 public:    
-    Exit(const Location& l) : Stmt(l) {
-        //std::cout << "Exit run" << std::endl;
-    }
+    Exit(const Location& l) : Stmt(l) {}
     virtual void print(std::ostream &out) const override {
         out << "Exit()";
     }
@@ -1763,9 +1675,7 @@ public:
 
 class Return: public Stmt {
 public:
-    Return(const Location& l, Expr *e) : Stmt(l), expr(e) {
-        //std::cout << "Return run" << std::endl;
-    }
+    Return(const Location& l, Expr *e) : Stmt(l), expr(e) {}
     ~Return() {delete expr;}
     virtual void print(std::ostream &out) const override {
         out << "Return(";
@@ -1773,7 +1683,6 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        //std::cout << "sem return" << std::endl;
         DEBUG_LOG("sem return");
         SymbolType s = st.getCurrentFuncRetType();
         if (expr != nullptr) {
@@ -1788,38 +1697,25 @@ public:
             if (s.st != TYPE_VOID) 
                 semantic_error(this->loc,"Non-void function must return a value\n");
     }
-    // virtual llvm::Value* codegen() override {
-    //     if (expr) {
-    //         llvm::Value *RetValue = expr->codegen();
-    //         Builder.CreateRet(RetValue);
-    //     } else {
-    //         Builder.CreateRetVoid();
-    //     }
-    //     return nullptr;
-    // }
+
     virtual llvm::Value* codegen() override {
         if (expr) {
             llvm::Value *RetValue = expr->codegen();
-
             llvm::Function *TheFunction = Builder.GetInsertBlock()->getParent();
             llvm::Type *ExpectedRetTy = TheFunction->getReturnType();
-
+            // casting to match return type 
             if (RetValue->getType() != ExpectedRetTy) {
-                
                 if (RetValue->getType()->isIntegerTy(1)) {
                     RetValue = Builder.CreateZExt(RetValue, ExpectedRetTy, "bool_to_byte_cast");
                 }
                 else if (RetValue->getType()->isIntegerTy(8) && ExpectedRetTy->isIntegerTy(32)) {
                     RetValue = Builder.CreateZExt(RetValue, ExpectedRetTy, "byte_to_int_cast");
                 }
-                
             }
-
             Builder.CreateRet(RetValue);
         } else {
             Builder.CreateRetVoid();
         }
-        
         return nullptr;
     }
 
@@ -1829,9 +1725,7 @@ private:
 
 class CommaExpr: public Expr {
 public:
-    CommaExpr(const Location& l, Expr *e) : Expr(l), v() { v.push_back(e); 
-        //std::cout << "CommaExpr run" << std::endl;
-    }
+    CommaExpr(const Location& l, Expr *e) : Expr(l), v() { v.push_back(e); }
     ~CommaExpr() {
         for (Expr *s : v) {
             delete s;
@@ -1849,7 +1743,6 @@ public:
         out << ")";
     }
     std::vector<SymbolType> getListOfTypes(){
-        //std::cout << "getListOfTypes in commaexpr called" << std::endl;
         DEBUG_LOG("getListOfTypes in commaexpr called");
         std::vector<SymbolType> ret;
         for (auto expr: v) {
@@ -1858,14 +1751,6 @@ public:
         }
         return ret;
     }
-
-    // virtual std::vector<llvm::Value*> codegen_params() {
-    //     std::vector<llvm::Value*> ret;
-    //     for (auto expr: v) {
-    //         ret.push_back(expr->codegen());
-    //     }
-    //     return ret;
-    // }
     std::vector<Expr*>& getExprList() { return v; }
 
 private:
@@ -1874,14 +1759,11 @@ private:
 
 class Const_char: public Expr {
 public:
-    Const_char(const Location& l, unsigned char c): Expr(l), ch(c) {
-        //std::cout << "Const_char run" << std::endl;
-    }
+    Const_char(const Location& l, unsigned char c): Expr(l), ch(c) {}
     virtual void print(std::ostream &out) const override {
         out << "Const_char(" << ch << ")";
     }
     virtual void sem() override { 
-        //std::cout << "sem const char: " << ch << std::endl;
         DEBUG_LOG("sem const char: " << ch);
         expr_type = TYPE_BYTE;
     }
@@ -1896,14 +1778,11 @@ private:
 // Ειναι οι λεξεις true false (αρα ο ειδικός χαρακτήρας)
 class ConstBool: public Expr {
 public:
-    ConstBool(const Location& l, bool s) : Expr(l), b(s) {
-        //std::cout << "ConstBool run" << std::endl;
-    }
+    ConstBool(const Location& l, bool s) : Expr(l), b(s) {}
     virtual void print(std::ostream &out) const override {
         out << "ConstBool(" << (b ? "true" : "false") << ")";
     }   
     virtual void sem() override { 
-        //std::cout << "sem const bool true or false" << std::endl;
         DEBUG_LOG("sem const bool true or false");
         expr_type.st = TYPE_BYTE;
         expr_type.dim = -1;
@@ -1922,10 +1801,8 @@ public:
     BinOp(const Location& loc, Expr *l, char o[2], Expr *r) : Expr(loc), left(l), right(r) {
         op[0] = o[0];
         op[1] = o[1];
-        //std::cout << "BinOp run:" << op <<std::endl;
     }
     virtual void sem() override {
-        //std::cout << "sem binop" << std::endl;
         DEBUG_LOG("sem binop");
         // calls sem from Const_int
         left->sem();
@@ -2063,7 +1940,6 @@ public:
     UnOp(const Location& l, char o[2], Expr *e) : Expr(l), expr(e){
         op[0] = o[0];
         op[1] = o[1];
-        //std::cout << "UnOp run:" << op << std::endl;
     }
     virtual void print(std::ostream &out) const override {
         out << "UnOp(";
@@ -2072,9 +1948,7 @@ public:
         out << ")";
     }
     virtual void sem() override {
-        //std::cout << "sem unop" << std::endl;
         DEBUG_LOG("sem unop");
-
         switch (op[0])
         {
         case '+': case '-': {
@@ -2151,11 +2025,9 @@ public:
             realLLVMName = se->llvmFuncName;
         }
         llvm::Function *CalleeF = TheModule->getFunction(realLLVMName);
-        // llvm::Function *CalleeF = TheModule->getFunction(fnName);
-        if (!CalleeF) return nullptr; // this should never reach cuse sem()
+        if (!CalleeF) return nullptr; // this should never reach because we have sem()
         DEBUG_LOG("[ST SUCCESS] Resolved '" << fnName << "' to LLVM Function: " << CalleeF->getName().str());
 
-       
         std::vector<llvm::Value*> ArgsV;
         std::vector<SymbolType> ArgTypes;
         std::vector<SymbolType> ParamTypes = st.getParams(id->getName());
@@ -2166,13 +2038,13 @@ public:
             llvm::Value* staticLink = nullptr;
             
             if (se->frameType == nullptr || currentFrameType == nullptr) {
-                // Global function → static link is null
+                // global function -> static link is null
                 staticLink = llvm::ConstantPointerNull::get(llvm::PointerType::getUnqual(TheContext));
             } else {
-                // Add static link args
+                // add static link args
                 staticLink = currentFrameAlloca;
                 llvm::StructType* frameTy = currentFrameType;
-                // Walk up static links until we reach function's defining frame
+                // walk static links until we find function's frame
                 while (frameTy && frameTy != se->frameType) {
                     llvm::Value* parentPtr =
                         Builder.CreateStructGEP(frameTy, staticLink, 0);
@@ -2201,7 +2073,7 @@ public:
                 SymbolType paramType = ParamTypes[i];
                 Expr* argExpr = ArgExprs[i];
                 llvm::Value* Arg = nullptr;
-                // --- Reference parameter ---
+                // refs
                 if (paramType.isRef) {
 
                     auto* lv = dynamic_cast<LValue*>(argExpr);
@@ -2212,9 +2084,8 @@ public:
                     }
                     Arg = lv->getPointer();
                 }
-                // --- Array parameter (decays automatically) ---
+                // arrays
                 else if (paramType.dim > 0) {
-
                     auto* lv = dynamic_cast<LValue*>(argExpr);
                     if (!lv) {
                         semantic_error(this->loc,
@@ -2223,37 +2094,16 @@ public:
                     }
                     Arg = lv->getPointer();
                 }
-                // --- Normal value parameter ---
+                // rest lvalues
                 else {
                     Arg = argExpr->codegen();;
                 }
                 ArgsV.push_back(Arg);
             }
         }
-        // --- THE LLVM AUTO-CONFORMER ---
-        // for (unsigned i = 0; i < ArgsV.size(); ++i) {
-        //     if (i < CalleeF->getFunctionType()->getNumParams()) {
-        //         llvm::Type *expectedType = CalleeF->getFunctionType()->getParamType(i);
-        //         llvm::Value *arg = ArgsV[i];
-                
-        //         if (arg->getType() != expectedType) {
-        //             if (arg->getType()->isPointerTy() && expectedType->isIntegerTy()) {
-        //                 ArgsV[i] = Builder.CreateLoad(expectedType, arg, "auto_load");
-        //             }
-        //             else if (arg->getType()->isIntegerTy(8) && expectedType->isIntegerTy(32)) {
-        //                 ArgsV[i] = Builder.CreateZExt(arg, expectedType, "auto_zext");
-        //             }
-        //             else if (arg->getType()->isIntegerTy(32) && expectedType->isIntegerTy(8)) {
-        //                 ArgsV[i] = Builder.CreateTrunc(arg, expectedType, "auto_trunc");
-        //             }
-        //         }
-        //     }
-        // }
-
         return Builder.CreateCall(CalleeF, ArgsV, "");
     }
         
-
 private:
     LValue *id;
     CommaExpr *expr;
@@ -2274,7 +2124,6 @@ public:
     }
     ~FunCall() { delete expr; }
     virtual void sem() override {
-        //std::cout << "sem func call: " << id->getName() << std::endl;
         DEBUG_LOG("sem func call: " << id->getName());
         std::string name = id->getName();
         SymbolEntry *se = st.lookup(name);
@@ -2306,7 +2155,7 @@ public:
             realLLVMName = se->llvmFuncName;
         }
         llvm::Function *CalleeF = TheModule->getFunction(realLLVMName);
-        if (!CalleeF) return nullptr; // this should never reach cuse sem()
+        if (!CalleeF) return nullptr; // this should never reach -> sem()
         DEBUG_LOG("[ST SUCCESS] Resolved '" << fnName << "' to LLVM Function: " << CalleeF->getName().str());
 
         std::vector<llvm::Value*> ArgsV;
@@ -2318,13 +2167,10 @@ public:
             llvm::Value* staticLink = nullptr;
             
             if (se->frameType == nullptr || currentFrameType == nullptr) {
-                // Global function → static link is null
                 staticLink = llvm::ConstantPointerNull::get(llvm::PointerType::getUnqual(TheContext));
             } else {
-                // Add static link args
                 staticLink = currentFrameAlloca;
                 llvm::StructType* frameTy = currentFrameType;
-                // Walk up static links until we reach function's defining frame
                 while (frameTy && frameTy != se->frameType) {
                     llvm::Value* parentPtr =
                         Builder.CreateStructGEP(frameTy, staticLink, 0);
@@ -2336,7 +2182,6 @@ public:
 
                     frameTy = parentTy;
                 }
-
                 if (frameTy != se->frameType) {
                     std::cerr << "Static link resolution failed!\n";
                     exit(1);
@@ -2346,7 +2191,6 @@ public:
             ArgsV.push_back(staticLink);
 
         }
-        // add normal args
         if (expr != nullptr) {
             auto& ArgExprs = expr->getExprList();
             ArgTypes = expr->getListOfTypes();
@@ -2354,7 +2198,6 @@ public:
                 SymbolType paramType = ParamTypes[i];
                 Expr* argExpr = ArgExprs[i];
                 llvm::Value* Arg = nullptr;
-                // --- Reference parameter ---
                 if (paramType.isRef) {
 
                     auto* lv = dynamic_cast<LValue*>(argExpr);
@@ -2365,7 +2208,6 @@ public:
                     }
                     Arg = lv->getPointer();
                 }
-                // --- Array parameter (decays automatically) ---
                 else if (paramType.dim > 0) {
 
                     auto* lv = dynamic_cast<LValue*>(argExpr);
@@ -2376,33 +2218,12 @@ public:
                     }
                     Arg = lv->getPointer();
                 }
-                // --- Normal value parameter ---
                 else {
                     Arg = argExpr->codegen();;
                 }
                 ArgsV.push_back(Arg);
             }
         }
-        // --- THE LLVM AUTO-CONFORMER ---
-        // for (unsigned i = 0; i < ArgsV.size(); ++i) {
-        //     if (i < CalleeF->getFunctionType()->getNumParams()) {
-        //         llvm::Type *expectedType = CalleeF->getFunctionType()->getParamType(i);
-        //         llvm::Value *arg = ArgsV[i];
-                
-        //         if (arg->getType() != expectedType) {
-        //             if (arg->getType()->isPointerTy() && expectedType->isIntegerTy()) {
-        //                 ArgsV[i] = Builder.CreateLoad(expectedType, arg, "auto_load");
-        //             }
-        //             else if (arg->getType()->isIntegerTy(8) && expectedType->isIntegerTy(32)) {
-        //                 ArgsV[i] = Builder.CreateZExt(arg, expectedType, "auto_zext");
-        //             }
-        //             else if (arg->getType()->isIntegerTy(32) && expectedType->isIntegerTy(8)) {
-        //                 ArgsV[i] = Builder.CreateTrunc(arg, expectedType, "auto_trunc");
-        //             }
-        //         }
-        //     }
-        // }
-
         return Builder.CreateCall(CalleeF, ArgsV, "functemp");
     }
 private:
@@ -2410,6 +2231,5 @@ private:
     CommaExpr *expr;
     
 };
-
 
 #endif

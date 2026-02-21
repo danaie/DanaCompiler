@@ -60,11 +60,6 @@ inline bool checkBYTEisBOOL(SymbolType left, SymbolType right) {
 }
 
 inline std::ostream& operator<<(std::ostream &out, SymbolType t) {
-    // if (t.st == TYPE_BYTE && t.dim == -1) {
-    //     out << "BOOL";
-    //     return out;
-    // }
-
     switch(t.st) {
         case TYPE_INT: out << "INT"; break;
         case TYPE_BYTE: out << "BYTE"; break;
@@ -117,8 +112,6 @@ struct SymbolEntry {
     SymbolEntry(SymbolType st, SymbolType ret) :  sType(st), retType(ret) {  
         DEBUG_LOG("SymbolEntry: Created entry of type " << st);
     }
-    // SymbolEntry(SymbolType st, llvm::Value* val) :  sType(st), llvmVal(val) {}
-    // SymbolEntry(SymbolType st, SymbolType ret, llvm::Value* val) :  sType(st), retType(ret), llvmVal(val) {}
     SymbolEntry(SymbolType st, SymbolKind k, int d, int fr, llvm::Value* lv = nullptr) : 
                              sType(st), kind(k), depth(d), frameIndex(fr), llvmVal(lv)  {}
     SymbolEntry(SymbolType st, SymbolType ret, SymbolKind k, int d, int fr, llvm::Value* lv = nullptr) : 
@@ -130,11 +123,8 @@ struct SymbolEntry {
 
 class Scope {
 public:
-    Scope() {
+    Scope() {}
 
-   
-
-    }
     void initSTL() {
         locals["writeInteger"] = SymbolEntry(TYPE_FUNC, TYPE_INT);  
         locals["writeByte"] = SymbolEntry(TYPE_FUNC, TYPE_BYTE);  
@@ -162,7 +152,7 @@ public:
     }
     bool insert(std::string var, SymbolEntry se) {
         DEBUG_LOG("Scope: Attempting to insert '" << var << "' (Type: " << se.sType << ")... ");
-        // We assume that a func and a var can not have the same name
+        // We assume that a func and a var can not have the same name -> dana like pascal
         // Also assume no overloaded functions
         if (locals.find(var) != locals.end()) {
             DEBUG_LOG("FAILED. Duplicate variable name. " << var);

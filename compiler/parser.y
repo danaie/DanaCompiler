@@ -1,5 +1,3 @@
-
-
 %{
 #include <cstdio>
 #include <cstdlib>
@@ -12,34 +10,16 @@
 #include "symbol.hpp"
 #include "location.hpp"
 
-
-// #define YYLTYPE_IS_DECLARED 1
-// typedef struct YYLTYPE {
-//     int first_line;
-//     int first_column;
-//     int last_line;
-//     int last_column;
-// } YYLTYPE;
-
 SymbolTable st;
 Location last_token_loc = {0,0,0,0};
-// YYLTYPE* current_ast_loc;
 extern char *yytext;
 int opt_mode;
-
-
 %}
 
-
-
 %define api.location.type {Location}
-
-
 %define parse.error detailed
 %define parse.lac full
 %locations
-
-
 
 %token T_and   "and"
 %token T_as    "as"
@@ -75,13 +55,11 @@ int opt_mode;
     void yyerror(const Location&, const char*);
 }
 
-
 %union {
     Stmt *stmt;
     Expr *expr;
     Block *block;
     std::string* var;
-    // Id *id;
     std::string* id;
     int num_int;
     unsigned char char_byte;
@@ -91,7 +69,6 @@ int opt_mode;
     Header *header;
     Elif *elif;
     LocalDef *localDef;
-    //MultiDArray *multiDa;
     FParDef *fpar_def;
     CommaExpr *comma_expr;
     LocalDefPlus *localDefPlus;
@@ -110,9 +87,7 @@ int opt_mode;
 %token T_grEq          
 %token T_lesEq         
 %token T_assign      
-
 %token T_autoend
-
 
 %left<op> T_or
 %left<op> T_and
@@ -136,7 +111,6 @@ int opt_mode;
 %type<localDef> func_decl var_def func_def local_def
 %type<localDefPlus> local_def_plus
 %type<elif> elif_list
-//%type<multiDa> int_const_plus
 %type<fpar_def> fpar_def 
 %type<param_section> param_section
 %type<header> header
@@ -145,8 +119,7 @@ int opt_mode;
 
 %code {
 
-static std::string token_name(int token)
-{
+static std::string token_name(int token) {
   switch (token)
   {
     case T_id:        return "identifier";
@@ -174,14 +147,14 @@ static std::string token_name(int token)
     case T_not:        return "not";
     case T_or:         return "or";
     case T_ref:        return "ref";
-    case T_return:     return  "return";
+    case T_return:     return "return";
     case T_skip:       return "skip";
     case T_true:       return "true";
     case T_var:        return "var";
-    case T_autoend:    return "autoend";
-    case T_const_int:  return "Integer const";   
-    case T_const_char: return "Character const";   
-    case T_string_literal:  return "String literal";
+    case T_autoend:    return "end of block (autoend)";
+    case T_const_int:  return "integer const";   
+    case T_const_char: return "character const";   
+    case T_string_literal:  return "string literal";
 
     /* character tokens */
     case '+': return "'+'";
@@ -203,26 +176,25 @@ static std::string token_name(int token)
     case '|': return "'|'";
 
     default:
-      return "";
+      return "end of file";
   }
 }
-}
 
+}
 
 %%
 
 program:
     func_def {
         //std::cout << "AST: " << *$1 << std::endl;
-
         $1->sem();
         $1->llvm_compile_and_dump(opt_mode);
         delete $1;}
 ;
 
 func_def:
-    "def" header local_def_plus block { $$ = new FuncDef(@$,$2,$4,$3); }
-|   "def" header block { $$ = new FuncDef(@$,$2,$3); }
+        "def" header local_def_plus block { $$ = new FuncDef(@$,$2,$4,$3); }
+    |   "def" header block { $$ = new FuncDef(@$,$2,$3); }
    
 ;
 
@@ -232,26 +204,26 @@ local_def_plus:
 ;
 
 header:
-      T_id "is" data_type ':' param_section { LValue* id = new LValue(@1, $1); $$ = new Header(@$,id,$3,$5); }
-    | T_id "is" data_type   { LValue* id = new LValue(@1, $1); $$ = new Header(@$,id,$3); }
-    | T_id ':' param_section    { LValue* id = new LValue(@1, $1); $$ = new Header(@$,id,$3); }
-    | T_id  { LValue* id = new LValue(@1, $1); $$ = new Header(@$,id); }
+  T_id "is" data_type ':' param_section { LValue* id = new LValue(@1, $1); $$ = new Header(@$,id,$3,$5); }
+| T_id "is" data_type   { LValue* id = new LValue(@1, $1); $$ = new Header(@$,id,$3); }
+| T_id ':' param_section    { LValue* id = new LValue(@1, $1); $$ = new Header(@$,id,$3); }
+| T_id  { LValue* id = new LValue(@1, $1); $$ = new Header(@$,id); }
 ;
 
 
 param_section:
-      param_section ',' fpar_def {$1->append($3); $$ = $1;}
-    | fpar_def  { $$ = new ParamSection(@$,$1); }
+  param_section ',' fpar_def {$1->append($3); $$ = $1;}
+| fpar_def  { $$ = new ParamSection(@$,$1); }
 ;
 
 fpar_def:
-      id_plus "as" fpar_type    { $$ = new FParDef(@$,$1,$3); }
-    | id_plus   { $$ = new FParDef(@$,$1); }
+  id_plus "as" fpar_type    { $$ = new FParDef(@$,$1,$3); }
+| id_plus   { $$ = new FParDef(@$,$1); }
 ;
 
 id_plus:
-      id_plus T_id   { LValue* id = new LValue(@2, $2); $1->append(id); $$ = $1; }
-    | T_id  { LValue* id = new LValue(@1, $1); $$ = new IdList(@$,id); }
+  id_plus T_id   { LValue* id = new LValue(@2, $2); $1->append(id); $$ = $1; }
+| T_id  { LValue* id = new LValue(@1, $1); $$ = new IdList(@$,id); }
 ;
 
 data_type:
@@ -377,64 +349,18 @@ cond:
 
 %%
 
-
-
 void yyerror(const Location& loc, const char* s) {
-    /* syntax_error(loc, s, yytext); */
-    syntax_error(loc, s, token_name(yychar), yytext);
-    
+    std::string my_msg = "Unexpected ";
+    syntax_error(loc, my_msg, token_name(yychar), yytext);    
 }
-
-
 
 void yyerror(const char* msg) {
-    syntax_error(last_token_loc, msg, token_name(yychar), yytext);
+    std::string my_msg = "Unexpected ";
+    syntax_error(last_token_loc, my_msg, token_name(yychar), yytext);
 }
-
-/* void yyerror(const char *msg) {
-    fprintf(stderr,"%s\n",msg);
-    exit(1);
-} */
-
-/* void yyerror(const Location& loc, const char* msg) {
-    fprintf(stderr,
-        "Error at %d:%d-%d:%d: %s\n",
-        loc.first_line,
-        loc.first_column,
-        loc.last_line,
-        loc.last_column,
-        msg);
-    exit(1);
-}
-
-
-
-
-
-void yyerror(const Location& loc, const std::string& msg) {
-    std::cerr << "Error at "
-              << loc.first_line << ":" << loc.first_column
-              << "-"
-              << loc.last_line << ":" << loc.last_column
-              << ": "
-              << msg
-              << std::endl;
-    exit(1);
-}
-
-
-
-void yyerror(const std::string& msg) {
-    std::cerr << msg << std::endl;
-    exit(1);
-} */
-
-
-
 
 int main (int argc, char* argv[]) {
     opt_mode = std::stoi(argv[1]);
     int result = yyparse();
-    //if (result == 0) printf("Successfull sem.\n");
     return result;
 }
