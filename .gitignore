@@ -1,5 +1,6 @@
 examples
 programs
+Makefile
 lexer/*
 !lexer/lexer.l
 parser/*
