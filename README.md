@@ -42,6 +42,12 @@ make
 - `make distclean` removes generated files and the compiler executable.
 - `make debug` for debugging, prints logs during compiler construction.
 
+To build the library:
+```sh
+clang -c stdlib_runtime.cpp -o stdlib.o
+ar rcs libdana.a stdlib.o
+```
+
 ## Usage
 
 After building, run the compiler:
