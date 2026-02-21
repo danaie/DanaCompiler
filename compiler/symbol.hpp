@@ -65,13 +65,14 @@ inline std::ostream& operator<<(std::ostream &out, SymbolType t) {
         case TYPE_BYTE: out << "BYTE"; break;
         case TYPE_INT_ARRAY: out << "INT_ARRAY"; break;
         case TYPE_BYTE_ARRAY: out << "BYTE_ARRAY"; break;
-        case TYPE_BOOL: out << "BOOL"; break;
+        case TYPE_BOOL: out << "CONDITIONAL BYTE"; break;
         case TYPE_VOID: out << "VOID"; break;
         case TYPE_LOOP: out << "LOOP"; break;
         case TYPE_FUNC: out << "FUNC"; break;
         default : out << "UNDEFINED"; break;
   }
-  if (t.dim > 0)  out << " with " << t.dim  << " dimentions" ;
+  if (t.dim == 1)  out << " with " << t.dim  << " dimention" ;
+  else if (t.dim > 1)  out << " with " << t.dim  << " dimentions" ;
   return out;
 }
 

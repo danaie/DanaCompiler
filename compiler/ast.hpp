@@ -314,7 +314,7 @@ public:
     if (expr_type.st == TYPE_BYTE || expr_type.st == TYPE_BOOL) {
         if (t.st != TYPE_BYTE && t.st != TYPE_BOOL) {
             std::ostringstream oss;
-            oss << "Type mismatch! Expected BYTE"
+            oss << "Type mismatch. Expected BYTE"
                 << " and got " << expr_type << std::endl;
             semantic_error(this->loc, oss.str());
         }
@@ -334,13 +334,13 @@ public:
         if (expr_is_bool_like) {
             if (!expected_is_bool_like) {
                 std::ostringstream oss;
-                oss << "Type bool mismatch! Expected " << t
+                oss << "Type mismatch! Expected " << t
                     << " and got " << expr_type << std::endl;
                 semantic_error(this->loc, oss.str());
             }
         } else if (expr_type != t) {
             std::ostringstream oss;
-            oss << "Type bool mismatch! Expected " << t
+            oss << "Type mismatch! Expected " << t
                 << " and got " << expr_type << std::endl;
             semantic_error(this->loc, oss.str());
         }
@@ -1814,14 +1814,14 @@ public:
             if (lType.st == TYPE_BYTE || lType.st == TYPE_BOOL) {
                 if (rType.st != TYPE_BYTE && rType != TYPE_BOOL) {
                     std::ostringstream oss;
-                    oss << "Type mismatch in binary operation Left has type " << lType 
+                    oss << "Type mismatch in binary operation: Left has type " << lType 
                         << " while Right has type " << rType << std::endl;
                     semantic_error(this->loc, oss.str());
                 }
             }
             else {
                 std::ostringstream oss;
-                oss << "Type mismatch in binary operation Left has type " << lType 
+                oss << "Type mismatch in binary operation: Left has type " << lType 
                     << " while Right has type " << rType << std::endl;
                 semantic_error(this->loc, oss.str());
             }
