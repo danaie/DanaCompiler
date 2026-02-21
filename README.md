@@ -24,6 +24,7 @@ DanaCompiler/
 ├── ast/                ← semantic analysis and production of AST tree
 ├── compiler/           ← build directory and final compiler executable (run `make` here)
 ├── danaprograms/       ← test Dana programs
+├── documentation/      ← Dana documentation
 ├── lexer/              ← lexical analysis
 ├── parser/             ← syntax analysis
 └── README.md
