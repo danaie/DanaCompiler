@@ -1087,7 +1087,7 @@ YY_RULE_SETUP
 case 31:
 YY_RULE_SETUP
 #line 147 "lexer.l"
-{  yylval.num_int = (short int)atoi(yytext); return T_const_int; }
+{  yylval.num_int = (int)atoi(yytext); return T_const_int; }
 	YY_BREAK
 case 32:
 YY_RULE_SETUP

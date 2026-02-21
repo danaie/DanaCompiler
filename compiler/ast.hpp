@@ -412,7 +412,9 @@ public:
             }
             return strGlobal; // pointer to array
         }
+        DEBUG_LOG("[LVALUE LOOKUP] Searching for variable: '" << var << "' from Scope Depth: " << currentDepth);
         SymbolEntry* e = st.lookup(var);
+        DEBUG_LOG("[LVALUE FOUND] '" << var << "' belongs to Scope Depth: " << e->depth << " | Frame Index: " << e->frameIndex << " | LLVM Name: " << (e->llvmVal ? e->llvmVal->getName().str() : "NULL_POINTER"));
         llvm::Value* framePtr = currentFrameAlloca;
         llvm::StructType* frameType = currentFrameType;
 
@@ -519,7 +521,10 @@ public:
         if (indexVal->getType()->isIntegerTy(8)) {
             indexVal = Builder.CreateZExt(indexVal, i32);
         }
-        SymbolEntry* e = st.lookup(getName()); 
+        std::string var = lv->getName();
+        DEBUG_LOG("[LVALUE CALL LOOKUP] Searching for variable: '" << var << "' from Scope Depth: " << currentDepth);
+        SymbolEntry* e = st.lookup(var);
+        DEBUG_LOG("[LVALUE CALL FOUND] '" << var << "' belongs to Scope Depth: " << e->depth << " | Frame Index: " << e->frameIndex << " | LLVM Name: " << (e->llvmVal ? e->llvmVal->getName().str() : "NULL_POINTER"));
         
         // 2. If it's a multidimensional array, calculate the row jump
         if (e != nullptr && !e->multi_array_dim_list.empty()) {
@@ -565,7 +570,7 @@ private:
 
 class Const_int: public Expr {
 public:
-    Const_int(const Location& l, short int n): Expr(l), num(n) {
+    Const_int(const Location& l, int n): Expr(l), num(n) {
     }
     ~Const_int() {}
     virtual void print(std::ostream &out) const override {
@@ -579,9 +584,9 @@ public:
     virtual llvm::Value* codegen() override {
         return c32(num);
     }
-    short int getValue() const { return num; }
+    int getValue() const { return num; }
 private:
-    short int num;
+    int num;
 };
 
 class IdList : public AST {
@@ -1064,6 +1069,9 @@ public:
         SymbolEntry se = SymbolEntry(TYPE_FUNC, retType, SYM_FUNC, -1, -1);
         // THIS
         se.frameType = currentFrameType;
+        se.llvmVal = func;
+        se.llvmFuncName = func->getName().str();
+        DEBUG_LOG("[ST INSERT] Defined function: '" << name << "' at Scope Depth: " << currentDepth << " | LLVM Internal Name: " << func->getName().str());
         st.insert(name, se);
         st.openScope();
         return func;
@@ -1434,6 +1442,7 @@ public:
                 entry.multi_array_dim_list = sizes;
 
             st.insert(i->getName(), entry);
+            DEBUG_LOG("[VAR DEF] Defined variable: '" << i->getName() << "' at Scope Depth: " << currentDepth << " | Frame Index: " << entry.frameIndex << " | LLVM Name: " << entry.llvmVal->getName().str());
         }
 
         return nullptr;
@@ -2127,16 +2136,27 @@ public:
     }
     llvm::Value* codegen() override {
         std::string fnName = id->getName();
+        SymbolEntry* se = st.lookup(fnName);
+        std::string realLLVMName;
         auto it = runtimeMap.find(fnName);
         if (it != runtimeMap.end()) {
-            fnName = it->second;
+            // for stl
+            realLLVMName = it->second;
         }
-        llvm::Function *CalleeF = TheModule->getFunction(fnName);
+        else {
+            DEBUG_LOG( "[ST LOOKUP] Attempting to call: '" << fnName << "' from Scope Depth: " << currentDepth);
+            // for the rest procs
+            realLLVMName = se->llvmFuncName;
+        }
+        llvm::Function *CalleeF = TheModule->getFunction(realLLVMName);
+        // llvm::Function *CalleeF = TheModule->getFunction(fnName);
         if (!CalleeF) return nullptr; // this should never reach cuse sem()
+        DEBUG_LOG("[ST SUCCESS] Resolved '" << fnName << "' to LLVM Function: " << CalleeF->getName().str());
+
+       
         std::vector<llvm::Value*> ArgsV;
         std::vector<SymbolType> ArgTypes;
         std::vector<SymbolType> ParamTypes = st.getParams(id->getName());
-        SymbolEntry* se = st.lookup(id->getName());
 
         bool needsStaticLink = (CalleeF->arg_size() > ParamTypes.size());
         
@@ -2273,16 +2293,23 @@ public:
     }
     llvm::Value* codegen() override {
         std::string fnName = id->getName();
+        SymbolEntry* se = st.lookup(fnName);
+        std::string realLLVMName;
+
         auto it = runtimeMap.find(fnName);
         if (it != runtimeMap.end()) {
-            fnName = it->second;
+            realLLVMName = it->second;
+        } else {
+            DEBUG_LOG( "[ST LOOKUP] Attempting to call: '" << fnName << "' from Scope Depth: " << currentDepth);
+            realLLVMName = se->llvmFuncName;
         }
-        llvm::Function *CalleeF = TheModule->getFunction(fnName);
+        llvm::Function *CalleeF = TheModule->getFunction(realLLVMName);
         if (!CalleeF) return nullptr; // this should never reach cuse sem()
+        DEBUG_LOG("[ST SUCCESS] Resolved '" << fnName << "' to LLVM Function: " << CalleeF->getName().str());
+
         std::vector<llvm::Value*> ArgsV;
         std::vector<SymbolType> ArgTypes;
-        std::vector<SymbolType> ParamTypes = st.getParams(id->getName());
-        SymbolEntry* se = st.lookup(id->getName());
+        std::vector<SymbolType> ParamTypes = st.getParams(fnName);
         bool needsStaticLink = (CalleeF->arg_size() > ParamTypes.size());
 
         if (needsStaticLink) {
