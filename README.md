@@ -6,9 +6,9 @@ This project was developed as part of the ECE NTUA "Compilers" course.
 
 ## Authors
 
-Konstadakou Danaie — GitHub: @danaie
+Konstadakou Danaie — GitHub: [@danaie](https://github.com/danaie)
 
-Gratsia Maria — GitHub: @mariagratsia
+Gratsia Maria — GitHub: [@mariagratsia](https://github.com/mariagratsia)
 
 
 ## Requirements
@@ -20,7 +20,7 @@ Gratsia Maria — GitHub: @mariagratsia
 - standard Unix utilities (rm, mv, etc.)
 
 ## Project structure
-
+```
 DanaCompiler/
 ├── ast/        ← semantic analysis and production of AST tree
 ├── compiler/   ← build directory and final compiler executable (run `make` here)
@@ -28,7 +28,7 @@ DanaCompiler/
 ├── parser/     ← syntax analysis
 ├── programs/   ← test Dana programs
 └── README.md
-
+```
 ## Building
 
 Clone the repo, then:
