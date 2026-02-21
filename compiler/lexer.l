@@ -191,7 +191,40 @@ if (pending_autoends > 0) {
 
 {W}+            { /*colno += yyleng;*/ /* skip whitespace */ }
 
-'([^\'\\]|(\\x{HEX}{HEX})|\\0|\\'|\\\"|\\\\|\\n|\\t)'  {  yylval.char_byte = yytext[1]; return T_const_char; }
+'([^\'\\]|(\\x{HEX}{HEX})|\\0|\\'|\\\"|\\\\|\\n|\\t)'  {  
+                                                            /*yylval.char_byte = yytext[1]; return T_const_char;*/ 
+                                                            char result;
+                                                            if (yytext[1] != '\\') {
+                                                                /* simple char like 'a' */
+                                                                result = yytext[1];
+                                                            } 
+                                                            else {
+                                                                /* escaped sequence */
+                                                                switch (yytext[2]) {
+                                                                    case 'n': result = '\n'; break;
+                                                                    case 't': result = '\t'; break;
+                                                                    case '0': result = '\0'; break;
+                                                                    case '\\': result = '\\'; break;
+                                                                    case '\'': result = '\''; break;
+                                                                    case '\"': result = '\"'; break;
+                                                                    case 'x': {
+                                                                        /* hex escape \xHH */
+                                                                        char hex[3];
+                                                                        hex[0] = yytext[3];
+                                                                        hex[1] = yytext[4];
+                                                                        hex[2] = '\0';
+                                                                        result = (char) strtol(hex, NULL, 16);
+                                                                        break;
+                                                                    }
+                                                                    default:
+                                                                        fprintf(stderr, "Invalid escape sequence\n");
+                                                                        exit(1);
+                                                                }
+                                                            }
+                                                                yylval.char_byte = result;
+                                                                return T_const_char;
+                                                                
+                                                            }
 \"([^\"\\]|(\\x{HEX}{HEX})|\\0|\\'|\\\"|\\\\|\\n|\\t)*\"    {  
                                                                 std::string raw(yytext);
                                                                 yylval.var = new std::string(raw.substr(1, raw.length() - 2));
