@@ -17,10 +17,10 @@ MODE=0 # 0=normal compile/link, 1=stdin->imm, 2=stdin->asm
 # Function to show usage
 usage() {
     echo "Usage:"
-    echo "  $0 <input-file.dana> [-o output-file] [-O]   # compile and link"
-    echo "  $0 -i [-O]                                   # interactive stdin, print imm to stdout"
-    echo "  $0 -f [-O]                                   # interactive stdin, print asm to stdout"
-    echo "  $0 -h | --help                               # show this help message"
+    echo "  $0 <input-file.dana> [-o output-file] [-O0|-O1|-O2|-O3]"
+    echo "  $0 -i [-O0|-O1|-O2|-O3]    # interactive stdin, print imm to stdout"
+    echo "  $0 -f [-O0|-O1|-O2|-O3]    # interactive stdin, print asm to stdout"
+    echo "  $0 -h | --help             # show this help message"
     exit 1
 }
 
@@ -44,8 +44,11 @@ while [[ $# -gt 0 ]]; do
             OUTPUT_FILE="$1"
             shift
             ;;
-        -O)
-            OPT_LEVEL=1
+        -O[0-9]*)
+            case "$1" in
+                -O[0-3]) OPT_LEVEL="${1:2}" ;;
+                *) echo "Error: optimization must be -O0, -O1, -O2, or -O3"; exit 1 ;;
+            esac
             shift
             ;;
         -i)

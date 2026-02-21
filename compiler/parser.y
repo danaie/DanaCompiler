@@ -25,6 +25,8 @@ SymbolTable st;
 Location last_token_loc = {0,0,0,0};
 // YYLTYPE* current_ast_loc;
 extern char *yytext;
+int opt_mode;
+
 
 %}
 
@@ -214,7 +216,7 @@ program:
         //std::cout << "AST: " << *$1 << std::endl;
 
         $1->sem();
-        $1->llvm_compile_and_dump();
+        $1->llvm_compile_and_dump(opt_mode);
         delete $1;}
 ;
 
@@ -430,7 +432,8 @@ void yyerror(const std::string& msg) {
 
 
 
-int main () {
+int main (int argc, char* argv[]) {
+    opt_mode = std::stoi(argv[1]);
     int result = yyparse();
     //if (result == 0) printf("Successfull sem.\n");
     return result;

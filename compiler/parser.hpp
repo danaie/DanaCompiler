@@ -45,7 +45,7 @@
 extern int yydebug;
 #endif
 /* "%code requires" blocks.  */
-#line 67 "parser.y"
+#line 69 "parser.y"
 
     #include <string>
     #include <vector>
@@ -108,7 +108,7 @@ extern int yydebug;
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 union YYSTYPE
 {
-#line 77 "parser.y"
+#line 79 "parser.y"
 
     Stmt *stmt;
     Expr *expr;

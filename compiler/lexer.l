@@ -56,6 +56,8 @@ W     [ \t\r]
 OP    [\+\-\*/\%\!\&\|=<>\(\)\[\]\,\:\;\.]
 
 %option noyywrap
+%option noinput
+%option nounput
 %x COMMENT
 
 %%
