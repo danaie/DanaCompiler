@@ -8,7 +8,7 @@ EXEC=./a.out
 TMP_OUTPUT=./tmp_output.txt
 
 # Loop over all .dana files
-for file in ../programs/dana/programs/*.dana; do
+for file in ../programs/dana/programs-erroneous/*.dana; do
     name="${file%.dana}"
 
     echo "Testing $name..."

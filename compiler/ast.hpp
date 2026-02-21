@@ -987,7 +987,8 @@ public:
         DEBUG_LOG("sem header " << id->getName());
         std::string name = id->getName();
         SymbolType retType = DataTypeToSymbolType(data_type);
-        st.insert(name, SymbolEntry(TYPE_FUNC, retType));
+         if (!st.insert(name, SymbolEntry(TYPE_FUNC, retType))) 
+                semantic_error(this->loc,(std::string("Duplicate name ") + id->getName() + "\n").c_str());
         st.openScope();
         if (params != nullptr) {
             // (int, int, int, byte, byte, ...)
@@ -1400,7 +1401,8 @@ public:
         DEBUG_LOG("sem var def");
         type->sem();
         for (LValue* i : *ids) {
-            st.insert(i->getName(), SymbolEntry(type->getType()));
+             if (!st.insert(i->getName(), SymbolEntry(type->getType()))) 
+                semantic_error(this->loc,(std::string("Duplicate variable name ") + i->getName() + "\n").c_str());
         }
     }
     virtual llvm::Value* codegen() override {
