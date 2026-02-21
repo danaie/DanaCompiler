@@ -34,7 +34,7 @@ compiler/*
 !compiler/errors.hpp
 !compiler/errors.cpp
 !compiler/stdlib_runtime.cpp
-!compiler/lib.a
+!compiler/libdana.a
 !compiler/danac.sh
 !compiler/danac
 .vscode
