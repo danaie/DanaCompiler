@@ -116,7 +116,7 @@ union YYSTYPE
     std::string* var;
     // Id *id;
     std::string* id;
-    short int num_int;
+    int num_int;
     unsigned char char_byte;
     char op[2];
     IdList *idList;

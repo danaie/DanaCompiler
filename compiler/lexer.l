@@ -143,7 +143,7 @@ if (pending_autoends > 0) {
 ":="            {  yylval.op[0] =yytext[0];yylval.op[1] =yytext[1]; return T_assign; }
 {OP}            {  yylval.op[0] =yytext[0];yylval.op[1] = '\0'; return yytext[0]; }
 
-{D}+            {  yylval.num_int = (short int)atoi(yytext); return T_const_int; }
+{D}+            {  yylval.num_int = (int)atoi(yytext); return T_const_int; }
 
 {L}({L}|{D}|_)* {  yylval.id = new std::string(yytext); return T_id; }
 
