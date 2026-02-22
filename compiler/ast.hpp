@@ -117,7 +117,7 @@ public:
         llvm::Constant* strConst =
                     llvm::ConstantDataArray::getString(
                             TheContext,
-                            "\033[1;31mRuntime Error\033[0m Condition in elif must be CONDITIONAL BYTE\n", 
+                            "\033[1;31mRuntime Error\033[0m Condition in if/elif must be CONDITIONAL BYTE\n", 
                             true);
 
         CondError = new llvm::GlobalVariable(

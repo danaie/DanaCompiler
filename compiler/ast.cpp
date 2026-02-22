@@ -22,6 +22,8 @@ llvm::Function *AST::TheStrcpy;
 llvm::Function *AST::TheStrcat;
 llvm::Function *AST::TheExit;
 
+llvm::Value *AST::CondError;
+
 llvm::StructType* AST::currentFrameType = nullptr;
 llvm::StructType* AST::parentFrameType = nullptr;
 llvm::AllocaInst* AST::currentFrameAlloca = nullptr;
