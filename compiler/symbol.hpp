@@ -99,12 +99,13 @@ struct SymbolEntry {
     SymbolType sType, retType=TYPE_VOID; 
     std::vector<int> multi_array_dim_list; // for multi ds
     std::string llvmFuncName;
+    bool isDecl = false;
     //for codegen
     SymbolKind kind;
     int depth;
     int frameIndex;
     llvm::Value* llvmVal = nullptr;
-    llvm::StructType* frameType = nullptr;   
+    llvm::StructType* frameType = nullptr;  
 
     SymbolEntry() {}
     SymbolEntry(SymbolType st) :  sType(st) {  
@@ -136,7 +137,7 @@ public:
         locals["readChar"] = SymbolEntry(TYPE_FUNC, TYPE_BYTE);  
         locals["readString"] = SymbolEntry(TYPE_FUNC, TYPE_INT);
         locals["extend"] = SymbolEntry(TYPE_FUNC, TYPE_INT); 
-        locals["shrink"] = SymbolEntry(TYPE_FUNC, TYPE_INT);  
+        locals["shrink"] = SymbolEntry(TYPE_FUNC, TYPE_BYTE);  
         locals["strlen"] = SymbolEntry(TYPE_FUNC, TYPE_INT); 
         locals["strcmp"] = SymbolEntry(TYPE_FUNC, TYPE_INT);  
         locals["strcpy"] = SymbolEntry(TYPE_FUNC);  

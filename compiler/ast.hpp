@@ -25,7 +25,6 @@
 #include <llvm/Transforms/InstCombine/InstCombine.h>
 
 
-
 enum DataType { TYPE_int, TYPE_byte, TYPE_bool, TYPE_void, UNDEFINED_TYPE };
 
 inline SymbolType DataTypeToSymbolType (DataType d) {
@@ -1014,41 +1013,74 @@ public:
         FinalArgs.insert(FinalArgs.end(), ArgTypes.begin(), ArgTypes.end());
         llvm::FunctionType *functiontype =
             llvm::FunctionType::get(RetType, FinalArgs, false);
-    
-        llvm::Function *func = llvm::Function::Create(functiontype, llvm::Function::ExternalLinkage, id->getName(), TheModule.get());
-        // add params names
-        if (params != nullptr) {
-            std::vector<std::string> paramNames = params->getParamNames();
-            
-            auto argIt = func->arg_begin();
-            
-            if (argIt != func->arg_end()) {
-                argIt->setName("static_link");
-                argIt++; // skip static link
-            }
 
-            int i = 0;
-            for (; argIt != func->arg_end(); ++argIt) {
-                if (i < paramNames.size()) {
-                    argIt->setName(paramNames[i]);  
-                    i++;
-                }
-            } 
-        }
-        // SYMBOL TABLE ENTRY
         std::string name = id->getName();
-        SymbolType retType = DataTypeToSymbolType(data_type);
-        SymbolEntry se = SymbolEntry(TYPE_FUNC, retType, SYM_FUNC, -1, -1);
-        se.frameType = currentFrameType;
-        se.llvmVal = func;
-        se.llvmFuncName = func->getName().str();
-        DEBUG_LOG("[ST INSERT] Defined function: '" << name << "' at Scope Depth: " << currentDepth << " | LLVM Internal Name: " << func->getName().str());
-        st.insert(name, se);
-        st.openScope();
+        SymbolEntry* se = st.lookup(name);
+        llvm::Function *func = nullptr;
+        bool isdef = false;
+
+        if (se != nullptr && se->depth == currentDepth) {
+            // function found inside st and in the same scope.
+            // if it is a duplicate name function sem would crash.
+            // either decl or func_def of a decl. 
+            if (se->isDecl && se->llvmVal == nullptr) { // head called by decl
+                DEBUG_LOG("[LLVM]: Filling in forward declaration for: " << name);
+                func = llvm::Function::Create(functiontype, llvm::Function::ExternalLinkage, name, TheModule.get());
+                // add the rest on st
+                se->llvmVal = func;
+                se->sType = TYPE_FUNC;
+                se->retType = DataTypeToSymbolType(data_type);
+                se->kind = SYM_FUNC;
+                se->llvmFuncName = func->getName().str();
+                se->frameType = currentFrameType;
+                se->depth = currentDepth;
+
+            } else {
+                // it's not decl. have to be func_def of a decl!
+                DEBUG_LOG("[LLVM]: Re-using existing declaration for: " << name);
+                func = llvm::cast<llvm::Function>(se->llvmVal);
+                // decl fullfilled . no more decl
+                se->isDecl = false;
+                st.openScope();
+                isdef = true;
+            }
+        } else { // a simple func def!
+
+            func = llvm::Function::Create(functiontype, llvm::Function::ExternalLinkage, name, TheModule.get());
+            // SYMBOL TABLE ENTRY
+            std::string name = id->getName();
+            SymbolType retType = DataTypeToSymbolType(data_type);
+            SymbolEntry se = SymbolEntry(TYPE_FUNC, retType, SYM_FUNC, -1, -1);
+            se.frameType = currentFrameType;
+            se.llvmVal = func;
+            se.llvmFuncName = func->getName().str();
+            DEBUG_LOG("[ST INSERT] Defined function: '" << name << "' at Scope Depth: " << currentDepth << " | LLVM Internal Name: " << func->getName().str());
+            st.insert(name, se);
+            st.openScope();
+            isdef = true;
+        }
+        // add params names in all cases
+        if (isdef)
+            if (params != nullptr) {
+                std::vector<std::string> paramNames = params->getParamNames();
+                auto argIt = func->arg_begin();
+                if (argIt != func->arg_end()) {
+                    argIt->setName("static_link");
+                    argIt++; // skip static link
+                }
+                int i = 0;
+                for (; argIt != func->arg_end(); ++argIt) {
+                    if (i < paramNames.size()) {
+                        argIt->setName(paramNames[i]);  
+                        i++;
+                    }
+                } 
+            }
         return func;
     }
 
 ParamSection* getParams() { return params; }
+std::string getFuncName() { return id->getName(); }
 
 private:
     LValue *id;
@@ -1305,6 +1337,12 @@ public:
     }
     virtual llvm::Value* codegen() override {
         DEBUG_LOG("[LLVM]: CODEGEN FUNC DECL");
+        std::string funcName = head->getFuncName();
+        SymbolEntry se = SymbolEntry();
+        se.isDecl = true;
+        se.depth = currentDepth;
+        st.insert(funcName, se);
+
         head->codegen();
         return nullptr;
     }
@@ -1465,7 +1503,10 @@ public:
             // true path
             Builder.SetInsertPoint(ElifTrueBB);
             elif_body->codegen();
-            Builder.CreateBr(MergeBB);
+
+            if (!Builder.GetInsertBlock()->getTerminator()) 
+                Builder.CreateBr(MergeBB);
+            
             // false path -> go to next elif
             Builder.SetInsertPoint(ElifFalseBB);
         }

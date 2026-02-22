@@ -74,7 +74,7 @@ void __dana_strcpy(uint8_t trg[], uint8_t src[]) {
 }
 
 // strcat(byte[], byte[])
-void dana_strcat(uint8_t trg[], uint8_t src[]) {
+void __dana_strcat(uint8_t trg[], uint8_t src[]) {
     std::strcat((char*)trg, (char*)src);
 }
 
