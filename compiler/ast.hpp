@@ -25,6 +25,9 @@
 #include <llvm/Transforms/Scalar/GVN.h>
 #include <llvm/Transforms/InstCombine/InstCombine.h>
 
+#include "llvm/Transforms/Scalar.h"
+#include "llvm/Transforms/Scalar/ADCE.h"
+
 #include <llvm/Passes/PassBuilder.h>
 #include <llvm/Passes/PassPlugin.h>
 #include <llvm/IR/IRPrintingPasses.h>
@@ -43,6 +46,8 @@
 #include <llvm/IR/Type.h>
 #include <llvm/IR/CallingConv.h>
 #include <memory>
+
+#include <llvm/TargetParser/Host.h>
 
 
 enum DataType { TYPE_int, TYPE_byte, TYPE_bool, TYPE_void, UNDEFINED_TYPE };
@@ -78,134 +83,176 @@ inline std::ostream& operator<<(std::ostream &out, DataType t) {
 class AST {
 public:
     Location loc;
-
     AST(const Location& l) : loc(l) {}
     virtual ~AST() {}
-
     virtual void print(std::ostream&) const = 0;
     virtual void sem() {}
     virtual llvm::Value* codegen() {return nullptr;}
 
-    void llvm_compile_and_dump(int optimize) {
-        DEBUG_LOG("[LLVM] START");
+   void llvm_compile_and_dump(int optimize) {
+    DEBUG_LOG("[LLVM] START");
 
-        // Initialize targets (once, early in your program)
-        llvm::InitializeNativeTarget();
-        llvm::InitializeNativeTargetAsmPrinter();
-        llvm::InitializeNativeTargetAsmParser();
+    // initialize targets
+    // what CPU architecture it is running on
+    llvm::InitializeNativeTarget();
 
-        TheModule = std::make_unique<llvm::Module>("dana program", TheContext);
-        TheFPM = std::make_unique<llvm::legacy::FunctionPassManager>(TheModule.get());
-        if (optimize != 0) {
-            TheFPM->add(llvm::createSROAPass());
-            TheFPM->add(llvm::createInstructionCombiningPass());
-            TheFPM->add(llvm::createReassociatePass());
-            TheFPM->add(llvm::createGVNPass());
-            TheFPM->add(llvm::createCFGSimplificationPass());
-        }
-        TheFPM->doInitialization();
-                
-        declarestd();
-        
-        TheExit = llvm::cast<llvm::Function>(
-            TheModule->getOrInsertFunction(
-                "exit",
-                llvm::FunctionType::get(llvm::Type::getVoidTy(TheContext), {i32}, false)
-            ).getCallee()
-        );
-        TheExit->setDoesNotReturn();
-        llvm::Constant* strConst =
-                    llvm::ConstantDataArray::getString(
-                            TheContext,
-                            "\033[1;31mRuntime Error\033[0m Condition in if/elif must be CONDITIONAL BYTE\n", 
-                            true);
+    // assembly emission subsystem.
+    // sets up the tools LLVM needs to format and print 
+    // generated machine instructions as human-readable assembly language strings.
+    llvm::InitializeNativeTargetAsmPrinter();
 
-        CondError = new llvm::GlobalVariable(
-                    *TheModule,
-                    strConst->getType(),          
-                    true,                         
-                    llvm::GlobalValue::PrivateLinkage,
-                    strConst,
-                    ".str"
-                );
-        // CondError =
-        //     Builder.CreateGlobalStringPtr("\033[1;31mRuntime Error\033[0m Condition in elif must be CONDITIONAL BYTE\n");
-                
+    // assembly reading subsystem
+    // sets up the parser that reads human-readable assembly language strings 
+    // and translates them into LLVM's internal machine instruction representation
+    llvm::InitializeNativeTargetAsmParser();
 
-        // START GENERATE THE AST
-        // The top-level function must be named "__program_start" (HARD-CODED ENTRY POINT)
-        codegen(); 
-        llvm::FunctionType *MainFuncType = llvm::FunctionType::get(llvm::Type::getInt32Ty(TheContext), false);
-        llvm::Function *MainFunc = llvm::Function::Create(MainFuncType, llvm::Function::ExternalLinkage, "main", TheModule.get());
-        llvm::BasicBlock *EntryBB = llvm::BasicBlock::Create(TheContext, "entry", MainFunc);
-        Builder.SetInsertPoint(EntryBB);
+    // set up core container for code
+    TheModule = std::make_unique<llvm::Module>("dana program", TheContext);
 
-        llvm::Function *ProgramEntry = TheModule->getFunction("__program_start");
-        if (ProgramEntry) {
-            llvm::Value *NullLink = llvm::ConstantPointerNull::get(llvm::PointerType::getUnqual(TheContext));
-            Builder.CreateCall(ProgramEntry, {NullLink});
-        } else {
-            std::cerr << "Warning: Could not find __program_start in the module! The wrapper will be empty." << std::endl;
-        }
+    // TargetTriple -> describes the exact CPU architecture, vendor, and operating system.
+    std::string TargetTriple = llvm::sys::getDefaultTargetTriple();
+    TheModule->setTargetTriple(TargetTriple);
 
-        Builder.CreateRet(llvm::ConstantInt::get(llvm::Type::getInt32Ty(TheContext), 0));
-
-        bool bad = llvm::verifyModule(*TheModule, &llvm::errs());
-        if (bad) {
-            std::cerr << "The IR is bad!" << std::endl;
-            std::exit(1);
-        }
-
-        if (optimize == 2) {
-            // Initialize target
-            llvm::InitializeNativeTarget();
-            llvm::InitializeNativeTargetAsmPrinter();
-            llvm::InitializeNativeTargetAsmParser();
-
-            std::string TargetTriple = llvm::sys::getDefaultTargetTriple();
-            TheModule->setTargetTriple(TargetTriple);
-
-            std::string Error;
-            const llvm::Target *Target = llvm::TargetRegistry::lookupTarget(TargetTriple, Error);
-            if (!Target) {
-                std::cerr << "Failed to find target: " << Error << std::endl;
-                std::exit(1);
-            }
-
-            llvm::TargetOptions opt;
-            auto RM = llvm::Reloc::Model::PIC_; // or llvm::Reloc::Model::Static
-            std::unique_ptr<llvm::TargetMachine> TM(
-                Target->createTargetMachine(TargetTriple, "generic", "", opt, RM)
-            );
-            TheModule->setDataLayout(TM->createDataLayout());
-
-            // Create module-level pass manager for aggressive optimization
-            llvm::legacy::PassManager Passes;
-            // Passes.add(llvm::createAggressiveDCEPass());
-            Passes.add(llvm::createInstructionCombiningPass());
-            Passes.add(llvm::createReassociatePass());
-            Passes.add(llvm::createGVNPass());
-            Passes.add(llvm::createCFGSimplificationPass());
-            Passes.run(*TheModule);
-
-            // Optional: emit object file (register allocation happens here)
-            std::error_code EC;
-            llvm::raw_fd_ostream dest("output.o", EC, llvm::sys::fs::OF_None);
-            llvm::legacy::PassManager codegen_pass;
-            if (TM->addPassesToEmitFile(codegen_pass, dest, nullptr, llvm::CodeGenFileType::ObjectFile)) {
-                std::cerr << "TargetMachine can't emit object file\n";
-            } else {
-                codegen_pass.run(*TheModule);
-                dest.flush();
-            }
-        }
-
-        
-        // TheFPM->run(*main);
-
-        // Print out the IR.
-        TheModule->print(llvm::outs(), nullptr);
+    std::string Error;
+    const llvm::Target *Target = llvm::TargetRegistry::lookupTarget(TargetTriple, Error);
+    if (!Target) {
+        std::cerr << "Failed to find target: " << Error << std::endl;
+        std::exit(1);
     }
+
+    // Configuring the Target Machine and Memory
+    llvm::TargetOptions opt;
+    auto RM = llvm::Reloc::Model::PIC_; // or llvm::Reloc::Model::Static
+
+    // Aggressive Optimization requirement
+    llvm::CodeGenOptLevel OptLevel = (optimize == 2) ? llvm::CodeGenOptLevel::Aggressive : llvm::CodeGenOptLevel::Default;
+    std::unique_ptr<llvm::TargetMachine> TM(Target->createTargetMachine(TargetTriple, "generic", "", opt, RM, std::nullopt, OptLevel));
+    
+    // THIS SHOULD BE HERE ?? BUT CRASHES ....
+    // TheModule->setDataLayout(TM->createDataLayout());
+
+    // OPTIMIZATION PIPELINE
+    // FunctionPassManager -> runs optimization passes on one function at a time
+    TheFPM = std::make_unique<llvm::legacy::FunctionPassManager>(TheModule.get());
+    // LEVEL 1 OF OPTIMIZATION
+    if (optimize != 0) {
+        DEBUG_LOG("LEVEL 1 OPT RUNNING");
+
+        // takes variables allocated in memory and promotes them to live in fast CPU registers instead
+        TheFPM->add(llvm::createSROAPass());
+
+        // "peephole" optimizer -> looks for simple patterns it can combine or reduce
+        TheFPM->add(llvm::createInstructionCombiningPass());
+
+        // reorders associative mathematical expressions
+        TheFPM->add(llvm::createReassociatePass());
+
+        // Global Value NumberinG -> analyzes the code to find redundant calculations or repeated memory loads and eliminates them
+        TheFPM->add(llvm::createGVNPass());
+
+        // Simplifies the Control Flow Graph
+        TheFPM->add(llvm::createCFGSimplificationPass());
+
+        // Optimizes recursive function calls (Control Flow)
+        TheFPM->add(llvm::createTailCallEliminationPass());
+    }
+    TheFPM->doInitialization();
+
+    // stl
+    declarestd();
+
+    // system exit function
+    TheExit = llvm::cast<llvm::Function>(
+        TheModule->getOrInsertFunction(
+            "exit",
+            llvm::FunctionType::get(llvm::Type::getVoidTy(TheContext), { i32 }, false)
+        ).getCallee()
+    );
+
+    TheExit->setDoesNotReturn();
+    llvm::Constant* strConst =
+        llvm::ConstantDataArray::getString(
+                TheContext,
+                "\033[1;31mRuntime Error\033[0m Condition in if/elif must be CONDITIONAL BYTE\n", 
+                true);
+
+    CondError = new llvm::GlobalVariable(
+                *TheModule,
+                strConst->getType(),          
+                true,                         
+                llvm::GlobalValue::PrivateLinkage,
+                strConst,
+                ".str"
+            );
+
+    // START AST CODEGEN
+    // The top-level function must be named "__program_start" (HARD-CODED ENTRY POINT)
+    codegen();
+
+    llvm::FunctionType *MainFuncType = llvm::FunctionType::get(llvm::Type::getInt32Ty(TheContext), false);
+    llvm::Function *MainFunc = llvm::Function::Create(MainFuncType, llvm::Function::ExternalLinkage,"main", TheModule.get());
+    llvm::BasicBlock *EntryBB =llvm::BasicBlock::Create(TheContext, "entry", MainFunc);
+    Builder.SetInsertPoint(EntryBB);
+    llvm::Function *ProgramEntry = TheModule->getFunction("__program_start");
+    if (ProgramEntry) {
+        llvm::Value *NullLink = llvm::ConstantPointerNull::get(llvm::PointerType::getUnqual(TheContext));
+        Builder.CreateCall(ProgramEntry, { NullLink });
+    } else {
+        std::cerr << "Warning: Could not find __program_start in the module! The wrapper will be empty." << std::endl;
+    }
+    Builder.CreateRet(llvm::ConstantInt::get(llvm::Type::getInt32Ty(TheContext),0));
+    bool bad = llvm::verifyModule(*TheModule, &llvm::errs());
+    if (bad) {
+        std::cerr << "The IR is bad!" << std::endl;
+        std::exit(1);
+    }
+
+    // LEVEL 2 OF OPTIMIZATION
+    if (optimize == 2) {
+        DEBUG_LOG("LEVEL 2 OPT RUNNING");
+
+        TheModule->setDataLayout(TM->createDataLayout());
+        llvm::legacy::PassManager Passes;
+
+        Passes.add(llvm::createSROAPass());
+
+        // NOT FOR LLVM 18 :(
+        // Passes.add(llvm::createAggressiveDCEPass());
+
+        // performs algebraic simplifications and bit-twiddling optimizations
+        Passes.add(llvm::createInstructionCombiningPass());
+
+        // shifts constants together so they can be evaluated at compile time rather than at runtime
+        Passes.add(llvm::createReassociatePass());
+
+        // eliminates redundant calculations and memory loads
+        Passes.add(llvm::createGVNPass());
+
+        // cleans up Control Flow Graph
+        Passes.add(llvm::createCFGSimplificationPass());
+        Passes.run(*TheModule);
+
+        // emit object file (register allocation happens here)
+        std::error_code EC;
+        llvm::raw_fd_ostream dest("output.o", EC, llvm::sys::fs::OF_None);
+
+        llvm::legacy::PassManager codegen_pass;
+
+        if (TM->addPassesToEmitFile(
+                codegen_pass,
+                dest,
+                nullptr,
+                llvm::CodeGenFileType::ObjectFile)) {
+            std::cerr << "TargetMachine can't emit object file\n";
+        } else {
+            codegen_pass.run(*TheModule);
+            dest.flush();
+        }
+    }
+
+    // Print out the IR.
+    TheModule->print(llvm::outs(), nullptr);
+}
   protected:
   // Global LLVM variables related to the LLVM suite.
   static llvm::LLVMContext TheContext;

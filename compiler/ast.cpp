@@ -21,6 +21,7 @@ llvm::Function *AST::TheStrcmp;
 llvm::Function *AST::TheStrcpy;
 llvm::Function *AST::TheStrcat;
 llvm::Function *AST::TheExit;
+llvm::Value *AST::CondError;
 
 llvm::Value *AST::CondError;
 
