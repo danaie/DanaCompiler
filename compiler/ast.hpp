@@ -95,7 +95,7 @@ public:
 
         TheModule = std::make_unique<llvm::Module>("dana program", TheContext);
         TheFPM = std::make_unique<llvm::legacy::FunctionPassManager>(TheModule.get());
-        if (optimize >= 1) {
+        if (optimize != 0) {
             TheFPM->add(llvm::createSROAPass());
             TheFPM->add(llvm::createInstructionCombiningPass());
             TheFPM->add(llvm::createReassociatePass());
@@ -1434,7 +1434,7 @@ public:
         type->sem();
         for (LValue* i : *ids) {
              if (!st.insert(i->getName(), SymbolEntry(type->getType()))) 
-                semantic_error(this->loc,(std::string("Duplicate declaration ") + i->getName() + "\n").c_str());
+                semantic_error(this->loc,(std::string("Duplicate variable name ") + i->getName() + "\n").c_str());
         }
     }
     virtual llvm::Value* codegen() override {
