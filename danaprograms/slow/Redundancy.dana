@@ -1,0 +1,14 @@
+def main
+    var a b c d is int
+    var i is int
+    i := 0
+    loop:
+        if i >= 100000000: break
+        
+        # Redundant calculations
+        a := (i * 2) + (10 / 2)
+        b := (i * 2) + 5        # GVN should see this is same as 'a'
+        c := a + b
+        d := a + b              # GVN should eliminate this second addition
+        
+        i := i + 1
