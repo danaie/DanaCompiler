@@ -1,0 +1,49 @@
+#!/bin/bash
+
+COMPILER=./danac
+EXEC=./a.out
+TMP_OUTPUT=./tmp_output.txt
+
+for file in ../danaprograms/*.dana; do
+    name="${file%.dana}"
+    base=$(basename "$file" .dana)
+
+    echo "=============================="
+    echo "Testing $base"
+    echo "=============================="
+
+    for opt in 0 1 2; do
+        echo "  -> Testing with -O$opt"
+
+        $COMPILER "$file" -O$opt
+        if [ $? -ne 0 ]; then
+            echo "    ❌ Compilation failed (-O$opt)"
+            continue
+        fi
+
+        if [ -f "$name.input" ]; then
+            "$EXEC" < "$name.input" > "$TMP_OUTPUT"
+        else
+            "$EXEC" > "$TMP_OUTPUT"
+        fi
+
+        if [ $? -ne 0 ]; then
+            echo "    ❌ Runtime error (-O$opt)"
+            continue
+        fi
+
+        if diff -q "$TMP_OUTPUT" "$name.result" > /dev/null; then
+            echo "    ✅ PASS (-O$opt)"
+        else
+            echo "    ❌ FAIL (-O$opt)"
+            diff "$TMP_OUTPUT" "$name.result"
+        fi
+
+        rm -f "$EXEC"
+    done
+
+    rm -f "$base.imm" "$base.asm"
+    echo ""
+done
+
+rm -f "$TMP_OUTPUT"

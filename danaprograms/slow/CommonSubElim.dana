@@ -1,0 +1,11 @@
+def main
+    var i sum  is int
+    var t1 t2 is int
+    sum := 1
+    i := 0
+    loop :
+        if i >= 200000000 : break
+        t1 := i * 3
+        t2 := i * 3
+        sum := sum + t1 + t2
+        i := i + 1

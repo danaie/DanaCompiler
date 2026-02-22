@@ -1,0 +1,8 @@
+def main 
+    var x i is int
+    x := 1
+    i := 0
+    loop :
+        if i >= 300000000 : break
+        x := x * 3 + 5 -2
+        i := i+1

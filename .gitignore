@@ -27,6 +27,8 @@ compiler/*
 !compiler/lexer.hpp
 !compiler/Makefile
 !compiler/testing
+!compiler/testing_opt_correct
+!compiler/testing_opt_time
 !compiler/symbol.hpp
 !compiler/ast.hpp
 !compiler/ast.cpp

@@ -1,0 +1,9 @@
+def main 
+    var i sum is int
+    i := 0
+    sum := 0
+    loop :
+        if i >= 400000000 : break
+        if true : sum := sum + 999999
+        sum := sum + i
+        i := i+1
