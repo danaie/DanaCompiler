@@ -24,6 +24,25 @@
 #include <llvm/Transforms/Scalar/GVN.h>
 #include <llvm/Transforms/InstCombine/InstCombine.h>
 
+#include <llvm/Passes/PassBuilder.h>
+#include <llvm/Passes/PassPlugin.h>
+#include <llvm/IR/IRPrintingPasses.h>
+#include <llvm/MC/TargetRegistry.h>
+
+#include <llvm/IR/LLVMContext.h>
+#include <llvm/Transforms/Utils.h>
+#include <llvm/Support/TargetSelect.h>
+#include <llvm/TargetParser/Host.h>
+#include <llvm/Target/TargetMachine.h>
+#include <llvm/Target/TargetOptions.h>
+#include <llvm/Support/FileSystem.h>
+#include <llvm/IR/DerivedTypes.h>
+#include <llvm/IR/Function.h>
+#include <llvm/IR/Constants.h>
+#include <llvm/IR/Type.h>
+#include <llvm/IR/CallingConv.h>
+#include <memory>
+
 
 
 enum DataType { TYPE_int, TYPE_byte, TYPE_bool, TYPE_void, UNDEFINED_TYPE };
@@ -69,9 +88,15 @@ public:
 
     void llvm_compile_and_dump(int optimize) {
         DEBUG_LOG("[LLVM] START");
+
+        // Initialize targets (once, early in your program)
+        llvm::InitializeNativeTarget();
+        llvm::InitializeNativeTargetAsmPrinter();
+        llvm::InitializeNativeTargetAsmParser();
+
         TheModule = std::make_unique<llvm::Module>("dana program", TheContext);
         TheFPM = std::make_unique<llvm::legacy::FunctionPassManager>(TheModule.get());
-        if (optimize != 0) {
+        if (optimize >= 1) {
             TheFPM->add(llvm::createSROAPass());
             TheFPM->add(llvm::createInstructionCombiningPass());
             TheFPM->add(llvm::createReassociatePass());
@@ -81,11 +106,6 @@ public:
         TheFPM->doInitialization();
                 
         declarestd();
-        llvm::ArrayType *nl_type = llvm::ArrayType::get(i8, 2);
-        TheNL = new llvm::GlobalVariable(
-            *TheModule, nl_type, true, llvm::GlobalValue::PrivateLinkage,
-            llvm::ConstantArray::get(nl_type,std::vector<llvm::Constant *> { c8('\n'), c8('\0') }), "nl");
-        TheNL->setAlignment(llvm::Align(1));
         
         TheExit = llvm::cast<llvm::Function>(
             TheModule->getOrInsertFunction(
@@ -118,6 +138,51 @@ public:
             std::cerr << "The IR is bad!" << std::endl;
             std::exit(1);
         }
+
+        if (optimize == 2) {
+            // Initialize target
+            llvm::InitializeNativeTarget();
+            llvm::InitializeNativeTargetAsmPrinter();
+            llvm::InitializeNativeTargetAsmParser();
+
+            std::string TargetTriple = llvm::sys::getDefaultTargetTriple();
+            TheModule->setTargetTriple(TargetTriple);
+
+            std::string Error;
+            const llvm::Target *Target = llvm::TargetRegistry::lookupTarget(TargetTriple, Error);
+            if (!Target) {
+                std::cerr << "Failed to find target: " << Error << std::endl;
+                std::exit(1);
+            }
+
+            llvm::TargetOptions opt;
+            auto RM = llvm::Reloc::Model::PIC_; // or llvm::Reloc::Model::Static
+            std::unique_ptr<llvm::TargetMachine> TM(
+                Target->createTargetMachine(TargetTriple, "generic", "", opt, RM)
+            );
+            TheModule->setDataLayout(TM->createDataLayout());
+
+            // Create module-level pass manager for aggressive optimization
+            llvm::legacy::PassManager Passes;
+            // Passes.add(llvm::createAggressiveDCEPass());
+            Passes.add(llvm::createInstructionCombiningPass());
+            Passes.add(llvm::createReassociatePass());
+            Passes.add(llvm::createGVNPass());
+            Passes.add(llvm::createCFGSimplificationPass());
+            Passes.run(*TheModule);
+
+            // Optional: emit object file (register allocation happens here)
+            std::error_code EC;
+            llvm::raw_fd_ostream dest("output.o", EC, llvm::sys::fs::OF_None);
+            llvm::legacy::PassManager codegen_pass;
+            if (TM->addPassesToEmitFile(codegen_pass, dest, nullptr, llvm::CodeGenFileType::ObjectFile)) {
+                std::cerr << "TargetMachine can't emit object file\n";
+            } else {
+                codegen_pass.run(*TheModule);
+                dest.flush();
+            }
+        }
+
         
         // TheFPM->run(*main);
 
@@ -132,7 +197,6 @@ public:
   static std::unique_ptr<llvm::legacy::FunctionPassManager> TheFPM;
 
   // Global LLVM variables related to the generated code.
-  static llvm::GlobalVariable *TheNL;
   static llvm::Function *TheWriteInteger;
   static llvm::Function *TheWriteByte;
   static llvm::Function *TheWriteChar;
@@ -804,7 +868,7 @@ public:
             // (int, int, int)
             DEBUG_LOG("st.insert in fpardef getListTypeOfParam: " << id->getName());
             if (!st.insert(id->getName(), SymbolEntry(stype))) 
-                semantic_error(this->loc,(std::string("Duplicate variable name ") + id->getName() + "\n").c_str());
+                semantic_error(this->loc,(std::string("Duplicate declaration ") + id->getName() + "\n").c_str());
             ret.push_back(stype);           
         } 
         return ret;
@@ -967,7 +1031,7 @@ public:
         std::string name = id->getName();
         SymbolType retType = DataTypeToSymbolType(data_type);
          if (!st.insert(name, SymbolEntry(TYPE_FUNC, retType))) 
-                semantic_error(this->loc,(std::string("Duplicate name ") + id->getName() + "\n").c_str());
+                semantic_error(this->loc,(std::string("Duplicate declaration ") + id->getName() + "\n").c_str());
         st.openScope();
         if (params != nullptr) {
             // (int, int, int, byte, byte, ...)
@@ -1332,7 +1396,7 @@ public:
         type->sem();
         for (LValue* i : *ids) {
              if (!st.insert(i->getName(), SymbolEntry(type->getType()))) 
-                semantic_error(this->loc,(std::string("Duplicate variable name ") + i->getName() + "\n").c_str());
+                semantic_error(this->loc,(std::string("Duplicate declaration ") + i->getName() + "\n").c_str());
         }
     }
     virtual llvm::Value* codegen() override {
