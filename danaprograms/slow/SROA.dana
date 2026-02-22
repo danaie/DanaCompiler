@@ -1,0 +1,12 @@
+def main
+    var i sum is int
+    var a b c is int
+    i := 0
+    sum := 0
+    loop :
+        if i >= 400000000 : break
+        a := i
+        b := a + 1
+        c := b + 2
+        sum := sum + c
+        i := i+1

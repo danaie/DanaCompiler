@@ -52,16 +52,43 @@ for file in ../danaprograms/slow/*.dana; do
         rm -f "$EXEC"
     done
 
-    # compare O0 vs O1
+
+    # Compare O1 vs O0
     if [[ -n "${times[0]}" && -n "${times[1]}" ]]; then
         if [ "${times[1]}" -lt "${times[0]}" ]; then
             speedup=$(awk "BEGIN {printf \"%.2f\", ${times[0]} / ${times[1]}}")
-            echo "  🚀 -O1 is faster! Speedup: ${speedup}x"
+            echo "  🚀 -O1 faster than -O0 (${speedup}x)"
         elif [ "${times[1]}" -gt "${times[0]}" ]; then
             slowdown=$(awk "BEGIN {printf \"%.2f\", ${times[1]} / ${times[0]}}")
-            echo "  ⚠️ -O1 is slower! Slowdown: ${slowdown}x"
+            echo "  ⚠️ -O1 slower than -O0 (${slowdown}x)"
         else
-            echo "  ➖ Same runtime"
+            echo "  ➖ -O1 same speed as -O0"
+        fi
+    fi
+
+     # Compare O2 vs O0
+    if [[ -n "${times[0]}" && -n "${times[2]}" ]]; then
+        if [ "${times[2]}" -lt "${times[0]}" ]; then
+            speedup=$(awk "BEGIN {printf \"%.2f\", ${times[0]} / ${times[2]}}")
+            echo "  🚀 -O2 faster than -O0 (${speedup}x)"
+        elif [ "${times[2]}" -gt "${times[0]}" ]; then
+            slowdown=$(awk "BEGIN {printf \"%.2f\", ${times[2]} / ${times[0]}}")
+            echo "  ⚠️ -O2 slower than -O0 (${slowdown}x)"
+        else
+            echo "  ➖ -O2 same speed as -O0"
+        fi
+    fi
+
+    # Compare O2 vs O1
+    if [[ -n "${times[1]}" && -n "${times[2]}" ]]; then
+        if [ "${times[2]}" -lt "${times[1]}" ]; then
+            speedup=$(awk "BEGIN {printf \"%.2f\", ${times[1]} / ${times[2]}}")
+            echo "  🚀 -O2 faster than -O1 (${speedup}x)"
+        elif [ "${times[2]}" -gt "${times[1]}" ]; then
+            slowdown=$(awk "BEGIN {printf \"%.2f\", ${times[2]} / ${times[1]}}")
+            echo "  ⚠️ -O2 slower than -O1 (${slowdown}x)"
+        else
+            echo "  ➖ -O2 same speed as -O1"
         fi
     fi
 

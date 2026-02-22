@@ -1,0 +1,6 @@
+def main    
+    def recurse is int : n acc as int
+        if n = 0 : return : acc
+        return : recurse(n-1, acc + n)
+    var result is int
+    result := recurse(20000000, 0)
