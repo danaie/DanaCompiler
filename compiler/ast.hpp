@@ -8,6 +8,7 @@
 #include <vector>
 #include <utility>
 #include <unordered_map>
+#include <typeinfo>
 #include "symbol.hpp"
 #include "errors.hpp"
 #include "location.hpp"
@@ -113,6 +114,23 @@ public:
             ).getCallee()
         );
         TheExit->setDoesNotReturn();
+        llvm::Constant* strConst =
+                    llvm::ConstantDataArray::getString(
+                            TheContext,
+                            "\033[1;31mRuntime Error\033[0m Condition in elif must be CONDITIONAL BYTE\n", 
+                            true);
+
+        CondError = new llvm::GlobalVariable(
+                    *TheModule,
+                    strConst->getType(),          
+                    true,                         
+                    llvm::GlobalValue::PrivateLinkage,
+                    strConst,
+                    ".str"
+                );
+        // CondError =
+        //     Builder.CreateGlobalStringPtr("\033[1;31mRuntime Error\033[0m Condition in elif must be CONDITIONAL BYTE\n");
+                
 
         // START GENERATE THE AST
         // The top-level function must be named "__program_start" (HARD-CODED ENTRY POINT)
@@ -211,6 +229,9 @@ public:
   static llvm::Function *TheStrcpy;
   static llvm::Function *TheStrcat;
   static llvm::Function *TheExit;
+
+  static llvm::Value *CondError;
+                
 
   // For static link
   static llvm::StructType* currentFrameType;
@@ -1520,6 +1541,24 @@ private:
     Expr *expr;
 };
 
+class Const_char: public Expr {
+public:
+    Const_char(const Location& l, unsigned char c): Expr(l), ch(c) {}
+    virtual void print(std::ostream &out) const override {
+        out << "Const_char(" << ch << ")";
+    }
+    virtual void sem() override { 
+        DEBUG_LOG("sem const char: " << ch);
+        expr_type = TYPE_BYTE;
+    }
+    virtual llvm::Value* codegen() override {
+        return c8(ch);
+    }
+    
+private:
+    unsigned char ch;
+};
+
 class Elif: public AST {
 public:
     Elif(const Location& l ) : AST(l), elif_list() {}
@@ -1545,7 +1584,10 @@ public:
     virtual void sem() override {
         DEBUG_LOG("sem elif");
         for (auto elif : elif_list) {
-            elif.first->type_check_bool_const(TYPE_BOOL);
+            if (typeid(*elif.first) == typeid(Const_char)) {
+                semantic_error(this->loc, "Expected CONDITIONAL BYTE for condition");
+            }
+            elif.first->type_check_bool(TYPE_BOOL);
             elif.second->sem();
         }
     }
@@ -1559,7 +1601,33 @@ public:
             Stmt* elif_body = elif_pair.second;
             llvm::Value *ElifCond = elif_cond->codegen();
             if (ElifCond->getType()->isIntegerTy(8)) {
+                // Check: c <= 1  (unsigned compare)
+                llvm::Value *isValid =
+                    Builder.CreateICmpULE(ElifCond, Builder.getInt8(1), "is_bool");
+
+                llvm::Function *F = Builder.GetInsertBlock()->getParent();
+
+                llvm::BasicBlock *okBB =
+                    llvm::BasicBlock::Create(TheContext, "bool.ok", F);
+                llvm::BasicBlock *errBB =
+                    llvm::BasicBlock::Create(TheContext, "bool.err", F);
+
+                Builder.CreateCondBr(isValid, okBB, errBB);
+
+                // ---- Error block ----
+                Builder.SetInsertPoint(errBB);
+
+                // You can call abort(), printf+exit, throw, etc.
+                Builder.CreateCall(TheWriteString, CondError);
+                Builder.CreateCall(TheExit, c32(1));
+                Builder.CreateUnreachable();
+
+                // ---- Continue here if valid ----
+                Builder.SetInsertPoint(okBB);
+
+                // c is guaranteed 0 or 1 here
                 ElifCond = Builder.CreateICmpNE(ElifCond, Builder.getInt8(0), "lbool"); // i1
+
             }
             llvm::BasicBlock *ElifTrueBB = llvm::BasicBlock::Create(TheContext, "elif_true", TheFunction);
             llvm::BasicBlock *ElifFalseBB = llvm::BasicBlock::Create(TheContext, "elif_false", TheFunction);
@@ -1603,7 +1671,10 @@ public:
     }
     virtual void sem() override {
         DEBUG_LOG("sem if");
-        cond->type_check_bool_const(TYPE_BOOL);
+        cond->type_check_bool(TYPE_BOOL);
+        if (typeid(*cond) == typeid(Const_char)) {
+                semantic_error(this->loc, "Expected CONDITIONAL BYTE for condition");
+            }
         stmt_if->sem();
         if (stmt_elif != nullptr) stmt_elif->sem();
         if (stmt_else != nullptr) {
@@ -1618,9 +1689,36 @@ public:
         llvm::BasicBlock *MergeBB = llvm::BasicBlock::Create(TheContext, "endif");
 
         // main if
-        llvm::Value *c = cond->codegen(); 
+        llvm::Value *c = cond->codegen();
+
         if (c->getType()->isIntegerTy(8)) {
+            // Check: c <= 1  (unsigned compare)
+            llvm::Value *isValid =
+                Builder.CreateICmpULE(c, Builder.getInt8(1), "is_bool");
+
+            llvm::Function *F = Builder.GetInsertBlock()->getParent();
+
+            llvm::BasicBlock *okBB =
+                llvm::BasicBlock::Create(TheContext, "bool.ok", F);
+            llvm::BasicBlock *errBB =
+                llvm::BasicBlock::Create(TheContext, "bool.err", F);
+
+            Builder.CreateCondBr(isValid, okBB, errBB);
+
+            // ---- Error block ----
+            Builder.SetInsertPoint(errBB);
+
+            // You can call abort(), printf+exit, throw, etc.
+            Builder.CreateCall(TheWriteString, CondError);
+            Builder.CreateCall(TheExit, c32(1));
+            Builder.CreateUnreachable();
+
+            // ---- Continue here if valid ----
+            Builder.SetInsertPoint(okBB);
+
+            // c is guaranteed 0 or 1 here
             c = Builder.CreateICmpNE(c, Builder.getInt8(0), "lbool"); // i1
+
         }
         llvm::BasicBlock *trueIfBB = llvm::BasicBlock::Create(TheContext, "true_if", TheFunction);
         llvm::BasicBlock *falseIfBB = llvm::BasicBlock::Create(TheContext, "false_if", TheFunction);
@@ -1862,23 +1960,6 @@ private:
     std::vector<Expr*> v;
 };
 
-class Const_char: public Expr {
-public:
-    Const_char(const Location& l, unsigned char c): Expr(l), ch(c) {}
-    virtual void print(std::ostream &out) const override {
-        out << "Const_char(" << ch << ")";
-    }
-    virtual void sem() override { 
-        DEBUG_LOG("sem const char: " << ch);
-        expr_type = TYPE_BYTE;
-    }
-    virtual llvm::Value* codegen() override {
-        return c8(ch);
-    }
-    
-private:
-    unsigned char ch;
-};
 
 // Ειναι οι λεξεις true false (αρα ο ειδικός χαρακτήρας)
 class ConstBool: public Expr {
