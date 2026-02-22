@@ -6,7 +6,7 @@ This project was developed as part of the ECE NTUA "Compilers" course.
 
 ## Authors
 
-- Konstadakou Danaie — GitHub: [@danaie](https://github.com/danaie)
+- Konstantakou Danai — GitHub: [@danaie](https://github.com/danaie)
 - Gratsia Maria — GitHub: [@mariagratsia](https://github.com/mariagratsia)
 
 
@@ -41,6 +41,12 @@ make
 - `make` (run in compiler/) builds the final compiler executable (default target).
 - `make distclean` removes generated files and the compiler executable.
 - `make debug` for debugging, prints logs during compiler construction.
+
+To build the library:
+```sh
+clang -c stdlib_runtime.cpp -o stdlib.o
+ar rcs libdana.a stdlib.o
+```
 
 ## Usage
 
