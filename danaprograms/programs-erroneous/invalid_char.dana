@@ -1,0 +1,5 @@
+# The $ at the end of the string should trigger a lexer error
+def main
+    begin
+        writeString: "Hello world!"$
+    end

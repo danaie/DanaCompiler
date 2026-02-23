@@ -1,0 +1,7 @@
+# Unterminated string literal
+
+def greeting
+    begin
+        writeString: "This string never ends
+        writeString: "Another line"
+    end

@@ -24,7 +24,7 @@ measure_time() {
     echo $((total / RUNS))
 }
 
-for file in ../danaprograms/slow/*.dana; do
+for file in ../danaprograms/benchmark/*.dana; do
     name="${file%.dana}"
     base=$(basename "$file" .dana)
 

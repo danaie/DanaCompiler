@@ -129,7 +129,7 @@ public:
     std::unique_ptr<llvm::TargetMachine> TM(Target->createTargetMachine(TargetTriple, "generic", "", opt, RM, std::nullopt, OptLevel));
     
     // THIS SHOULD BE HERE ?? BUT CRASHES ....
-    // TheModule->setDataLayout(TM->createDataLayout());
+    TheModule->setDataLayout(TM->createDataLayout());
 
     // OPTIMIZATION PIPELINE
     // FunctionPassManager -> runs optimization passes on one function at a time
@@ -137,6 +137,9 @@ public:
     // LEVEL 1 OF OPTIMIZATION
     if (optimize != 0) {
         DEBUG_LOG("LEVEL 1 OPT RUNNING");
+
+        TheFPM->add(llvm::createPromoteMemoryToRegisterPass()); // CRITICAL
+        TheFPM->add(llvm::createEarlyCSEPass());
 
         // takes variables allocated in memory and promotes them to live in fast CPU registers instead
         TheFPM->add(llvm::createSROAPass());
@@ -155,6 +158,7 @@ public:
 
         // Optimizes recursive function calls (Control Flow)
         TheFPM->add(llvm::createTailCallEliminationPass());
+
     }
     TheFPM->doInitialization();
 
@@ -170,20 +174,6 @@ public:
     );
 
     TheExit->setDoesNotReturn();
-    llvm::Constant* strConst =
-        llvm::ConstantDataArray::getString(
-                TheContext,
-                "\033[1;31mRuntime Error\033[0m Condition in if/elif must be CONDITIONAL BYTE\n", 
-                true);
-
-    CondError = new llvm::GlobalVariable(
-                *TheModule,
-                strConst->getType(),          
-                true,                         
-                llvm::GlobalValue::PrivateLinkage,
-                strConst,
-                ".str"
-            );
 
     // START AST CODEGEN
     // The top-level function must be named "__program_start" (HARD-CODED ENTRY POINT)
@@ -2186,7 +2176,7 @@ public:
             p = expr->getListOfTypes();
         if (!st.paramMatch(name,p)) {
             std::ostringstream oss;
-            oss  << " Parameter mismatch. Expected " << st.getParams(name)
+            oss  << " Parameter mismatch in " << id->getName() << ". Expected " << st.getParams(name)
                 << " and got " << p << std::endl;
             semantic_error(this->loc, oss.str());
         }
@@ -2317,7 +2307,7 @@ public:
             p = expr->getListOfTypes();
         if (!st.paramMatch(name,p)) {
             std::ostringstream oss;
-            oss << " Parameter mismatch. Expected " << st.getParams(name)
+            oss << " Parameter mismatch in " << id->getName() << ". Expected " << st.getParams(name)
                 << " and got " << p << std::endl;
             semantic_error(this->loc, oss.str());
         }

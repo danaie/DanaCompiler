@@ -1,0 +1,7 @@
+# Contains the illegal character backtick `
+
+def test
+    begin
+        `unexpected_token
+        writeString: "Valid string"
+    end

@@ -13,9 +13,9 @@ MODE=0
 
 usage() {
     echo "Usage:"
-    echo "  $0 <input-file.dana> [-o output-file] [-O0|-O1|-O2|-O3]"
-    echo "  $0 -i [-O0|-O1|-O2|-O3]    # interactive stdin, print imm to stdout"
-    echo "  $0 -f [-O0|-O1|-O2|-O3]    # interactive stdin, print asm to stdout"
+    echo "  $0 <input-file.dana> [-o output-file] [-O0|-O1|-O2]"
+    echo "  $0 -i [-O0|-O1|-O2]    # interactive stdin, print imm to stdout"
+    echo "  $0 -f [-O0|-O1|-O2]    # interactive stdin, print asm to stdout"
     echo "  $0 -h | --help             # show this help message"
     exit 1
 }
@@ -41,8 +41,8 @@ while [[ $# -gt 0 ]]; do
             ;;
         -O[0-9]*)
             case "$1" in
-                -O[0-3]) OPT_LEVEL="${1:2}" ;;
-                *) echo "Error: optimization must be -O0, -O1, -O2, or -O3"; exit 1 ;;
+                -O[0-2]) OPT_LEVEL="${1:2}" ;;
+                *) echo "Error: optimization must be -O0, -O1 or -O2"; exit 1 ;;
             esac
             shift
             ;;
@@ -74,8 +74,19 @@ done
 if [[ $MODE -eq 1 || $MODE -eq 2 ]]; then
     TMPFILE=$(mktemp /tmp/dana-stdin-XXXX.dana)
     cat > "$TMPFILE"
-    "$DANAC" "$OPT_LEVEL" "$MODE" < "$TMPFILE"
-    STATUS=$?
+
+    if [[ $MODE -eq 1 ]]; then
+        # -i : print LLVM IR
+        "$DANAC" "$OPT_LEVEL" < "$TMPFILE"
+        STATUS=$?
+    else
+        # -f : print assembly
+        "$DANAC" "$OPT_LEVEL" < "$TMPFILE" > "$TMPFILE.imm" || { rm -f "$TMPFILE" "$TMPFILE.imm"; exit 1; }
+        llc "$TMPFILE.imm" -o - 
+        STATUS=$?
+        rm -f "$TMPFILE.imm"
+    fi
+
     rm -f "$TMPFILE"
     exit $STATUS
 fi
