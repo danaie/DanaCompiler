@@ -1631,10 +1631,7 @@ public:
     virtual void sem() override {
         DEBUG_LOG("sem elif");
         for (auto elif : elif_list) {
-            if (typeid(*elif.first) == typeid(Const_char)) {
-                semantic_error(this->loc, "Expected CONDITIONAL BYTE for condition");
-            }
-            elif.first->type_check_bool(TYPE_BOOL);
+            elif.first->type_check_bool_const(TYPE_BOOL);
             elif.second->sem();
         }
     }
@@ -1648,31 +1645,6 @@ public:
             Stmt* elif_body = elif_pair.second;
             llvm::Value *ElifCond = elif_cond->codegen();
             if (ElifCond->getType()->isIntegerTy(8)) {
-                // Check: c <= 1  (unsigned compare)
-                llvm::Value *isValid =
-                    Builder.CreateICmpULE(ElifCond, Builder.getInt8(1), "is_bool");
-
-                llvm::Function *F = Builder.GetInsertBlock()->getParent();
-
-                llvm::BasicBlock *okBB =
-                    llvm::BasicBlock::Create(TheContext, "bool.ok", F);
-                llvm::BasicBlock *errBB =
-                    llvm::BasicBlock::Create(TheContext, "bool.err", F);
-
-                Builder.CreateCondBr(isValid, okBB, errBB);
-
-                // ---- Error block ----
-                Builder.SetInsertPoint(errBB);
-
-                // You can call abort(), printf+exit, throw, etc.
-                Builder.CreateCall(TheWriteString, CondError);
-                Builder.CreateCall(TheExit, c32(1));
-                Builder.CreateUnreachable();
-
-                // ---- Continue here if valid ----
-                Builder.SetInsertPoint(okBB);
-
-                // c is guaranteed 0 or 1 here
                 ElifCond = Builder.CreateICmpNE(ElifCond, Builder.getInt8(0), "lbool"); // i1
 
             }
@@ -1718,10 +1690,7 @@ public:
     }
     virtual void sem() override {
         DEBUG_LOG("sem if");
-        cond->type_check_bool(TYPE_BOOL);
-        if (typeid(*cond) == typeid(Const_char)) {
-                semantic_error(this->loc, "Expected CONDITIONAL BYTE for condition");
-            }
+        cond->type_check_bool_const(TYPE_BOOL);
         stmt_if->sem();
         if (stmt_elif != nullptr) stmt_elif->sem();
         if (stmt_else != nullptr) {
@@ -1739,33 +1708,7 @@ public:
         llvm::Value *c = cond->codegen();
 
         if (c->getType()->isIntegerTy(8)) {
-            // Check: c <= 1  (unsigned compare)
-            llvm::Value *isValid =
-                Builder.CreateICmpULE(c, Builder.getInt8(1), "is_bool");
-
-            llvm::Function *F = Builder.GetInsertBlock()->getParent();
-
-            llvm::BasicBlock *okBB =
-                llvm::BasicBlock::Create(TheContext, "bool.ok", F);
-            llvm::BasicBlock *errBB =
-                llvm::BasicBlock::Create(TheContext, "bool.err", F);
-
-            Builder.CreateCondBr(isValid, okBB, errBB);
-
-            // ---- Error block ----
-            Builder.SetInsertPoint(errBB);
-
-            // You can call abort(), printf+exit, throw, etc.
-            Builder.CreateCall(TheWriteString, CondError);
-            Builder.CreateCall(TheExit, c32(1));
-            Builder.CreateUnreachable();
-
-            // ---- Continue here if valid ----
-            Builder.SetInsertPoint(okBB);
-
-            // c is guaranteed 0 or 1 here
             c = Builder.CreateICmpNE(c, Builder.getInt8(0), "lbool"); // i1
-
         }
         llvm::BasicBlock *trueIfBB = llvm::BasicBlock::Create(TheContext, "true_if", TheFunction);
         llvm::BasicBlock *falseIfBB = llvm::BasicBlock::Create(TheContext, "false_if", TheFunction);
@@ -2047,14 +1990,14 @@ public:
             if (lType.st == TYPE_BYTE || lType.st == TYPE_BOOL) {
                 if (rType.st != TYPE_BYTE && rType != TYPE_BOOL) {
                     std::ostringstream oss;
-                    oss << "Type mismatch in binary operation: Left has type " << lType 
+                    oss << "Type mismatch in binary operation " << op << ": Left has type " << lType 
                         << " while Right has type " << rType << std::endl;
                     semantic_error(this->loc, oss.str());
                 }
             }
             else {
                 std::ostringstream oss;
-                oss << "Type mismatch in binary operation: Left has type " << lType 
+                oss << "Type mismatch in binary operation "<< op << ": Left has type " << lType 
                     << " while Right has type " << rType << std::endl;
                 semantic_error(this->loc, oss.str());
             }
@@ -2201,7 +2144,12 @@ public:
         switch (op[0]) {
         case '+': return e;
         case '-': return Builder.CreateNeg(e, "negtemp");
-        case '!': return Builder.CreateNot(e, "nottemp");
+        case '!':  {
+            if (e->getType()->isIntegerTy(8)) {
+                e = Builder.CreateICmpNE(e, Builder.getInt8(0), "ebool"); // i1
+            }
+            return Builder.CreateNot(e, "nottemp");
+        }
         }
         return nullptr;
         
