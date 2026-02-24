@@ -1,8 +1,8 @@
 .PHONY: clean distclean default
 
 CXX=clang
-CXXFLAGS=-Wall `llvm-config --cxxflags` 
-LDFLAGS=`llvm-config --ldflags --system-libs --libs all` -lstdc++
+CXXFLAGS=-Wall `llvm-config-18 --cxxflags` 
+LDFLAGS=`llvm-config-18 --ldflags --system-libs --libs all` -lstdc++
 
 default: dana
 
