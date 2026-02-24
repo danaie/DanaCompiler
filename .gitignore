@@ -8,17 +8,14 @@ parser/*
 !parser/lexer.l
 !parser/lexer.hpp
 !parser/Makefile
-!parser/runall
 ast/*
 !ast/parser.y
 !ast/lexer.l
 !ast/lexer.hpp
 !ast/Makefile
-!ast/runall
 !ast/symbol.hpp
 !ast/ast.hpp
 !ast/location.hpp
-!ast/runallerros
 !ast/errors.hpp
 !ast/errors.cpp
 compiler/*
