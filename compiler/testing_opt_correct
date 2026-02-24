@@ -4,7 +4,7 @@ COMPILER=./danac
 EXEC=./a.out
 TMP_OUTPUT=./tmp_output.txt
 
-for file in ../danaprograms/*.dana; do
+for file in ../danaprograms/programs/*.dana; do
     name="${file%.dana}"
     base=$(basename "$file" .dana)
 
