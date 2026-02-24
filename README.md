@@ -66,7 +66,6 @@ After building, run the compiler:
 
 ```sh
 cd compiler
-chmod +x danac
 ./danac [flags] source.dana
 ```
 ### Compiler Usage
@@ -142,7 +141,6 @@ To verify that the compiler correctly handles standard, valid code, we run the t
 
 ```sh
 cd compiler
-chmod +x testing
 ./testing
 
 ```
@@ -151,8 +149,7 @@ chmod +x testing
 To ensure the compiler catches invalid syntax and semantic errors properly, we run the testing-err script. This executes the intentionally broken programs in the danaprograms/programs-erroneous/ directory and verifies that the compiler fails gracefully with a non-zero exit code.
 
 ```sh
-compiler
-chmod +x testing-err
+cd compiler
 ./testing-err
 ```
 
@@ -162,8 +159,7 @@ To evaluate the compiler's performance when using the optimization flags -O1 and
 
 ```sh
 cd compiler
-chmod +x test_opt_time
-./test_opt_time
+./testing_opt_time
 ```
 
 ## Expected Optimization Benchmark Output
