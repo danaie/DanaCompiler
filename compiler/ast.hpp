@@ -1864,7 +1864,7 @@ public:
             // To scope θα κλεινει με το τελος του block.
             if (s.st == TYPE_UNDEFINED) semantic_error(this->loc,"Return outside of function\n");
             
-            expr->type_check(s);
+            expr->type_check_bool(s);
             
         }
         else 
