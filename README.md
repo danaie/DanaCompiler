@@ -151,7 +151,7 @@ chmod +x testing
 To ensure the compiler catches invalid syntax and semantic errors properly, we run the testing-err script. This executes the intentionally broken programs in the danaprograms/programs-erroneous/ directory and verifies that the compiler fails gracefully with a non-zero exit code.
 
 ```sh
-compiler
+cd compiler
 chmod +x testing-err
 ./testing-err
 ```
