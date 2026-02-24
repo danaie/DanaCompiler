@@ -5,7 +5,7 @@ COMPILER=./danac
 EXEC=./a.out
 TMP_OUTPUT=./tmp_output.txt
 
-for file in ../danaprograms/programs/*.dana; do
+for file in ../danaprograms/dana-programs/*.dana; do
     name="${file%.dana}"
     base=$(basename "$file" .dana)
 
@@ -38,7 +38,7 @@ for file in ../danaprograms/programs/*.dana; do
     fi
 
     echo ""
-    rm -f "$base.imm" "$base.asm"
+    rm -f "$name.imm" "$name.asm"
 done
 
 rm -f "$EXEC" "$TMP_OUTPUT" 

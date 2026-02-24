@@ -92,7 +92,7 @@ for file in ../danaprograms/benchmark/*.dana; do
         fi
     fi
 
-    rm -f "$base.imm" "$base.asm"
+    rm -f "$name.imm" "$name.asm"
     echo ""
 done
 
