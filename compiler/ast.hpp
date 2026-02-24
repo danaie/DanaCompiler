@@ -163,15 +163,15 @@ public:
     // stl
     declarestd();
 
-    // system exit function
-    TheExit = llvm::cast<llvm::Function>(
-        TheModule->getOrInsertFunction(
-            "exit",
-            llvm::FunctionType::get(llvm::Type::getVoidTy(TheContext), { i32 }, false)
-        ).getCallee()
-    );
+    // exit current function
+    // TheExit = llvm::cast<llvm::Function>(
+    //     TheModule->getOrInsertFunction(
+    //         "exit",
+    //         llvm::FunctionType::get(llvm::Type::getVoidTy(TheContext), { i32 }, false)
+    //     ).getCallee()
+    // );
 
-    TheExit->setDoesNotReturn();
+    // TheExit->setDoesNotReturn();
 
     // START AST CODEGEN
     // The top-level function must be named "__program_start" (HARD-CODED ENTRY POINT)
@@ -263,7 +263,7 @@ public:
   static llvm::Function *TheStrcmp;
   static llvm::Function *TheStrcpy;
   static llvm::Function *TheStrcat;
-  static llvm::Function *TheExit;
+// static llvm::Function *TheExit;
 
 
   // For static link
@@ -1839,10 +1839,21 @@ public:
     virtual void print(std::ostream &out) const override {
         out << "Exit()";
     }
-    virtual void sem() override { }
+    virtual void sem() override { 
+        if (st.getCurrentFuncRetType() != TYPE_VOID) {
+            semantic_error(this->loc, "Exit found in non-void function");
+        }
+    }
     virtual llvm::Value* codegen() override {
-        Builder.CreateCall(TheExit, c32(0));
-        Builder.CreateUnreachable();
+        // Builder.CreateCall(TheExit, c32(0));
+        // Builder.CreateUnreachable();
+
+        // sem checks that 
+        Builder.CreateRetVoid();
+        llvm::Function *TheFunction = Builder.GetInsertBlock()->getParent();
+        llvm::BasicBlock *DeadBlock = llvm::BasicBlock::Create(TheContext, "deadcode_after_exit", TheFunction);
+        Builder.SetInsertPoint(DeadBlock);
+
         return nullptr;
     }
 };

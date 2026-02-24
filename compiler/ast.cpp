@@ -20,8 +20,6 @@ llvm::Function *AST::TheStrlen;
 llvm::Function *AST::TheStrcmp;
 llvm::Function *AST::TheStrcpy;
 llvm::Function *AST::TheStrcat;
-llvm::Function *AST::TheExit;
-
 
 llvm::StructType* AST::currentFrameType = nullptr;
 llvm::StructType* AST::parentFrameType = nullptr;
