@@ -122,14 +122,12 @@ public:
 
     // Configuring the Target Machine and Memory
     llvm::TargetOptions opt;
-    auto RM = llvm::Reloc::Model::PIC_; // or llvm::Reloc::Model::Static
+    auto RM = llvm::Reloc::Model::PIC_; 
 
     // Aggressive Optimization requirement
     llvm::CodeGenOptLevel OptLevel = (optimize == 2) ? llvm::CodeGenOptLevel::Aggressive : llvm::CodeGenOptLevel::Default;
     std::unique_ptr<llvm::TargetMachine> TM(Target->createTargetMachine(TargetTriple, "generic", "", opt, RM, std::nullopt, OptLevel));
     
-    // THIS SHOULD BE HERE ?? BUT CRASHES ....
-    TheModule->setDataLayout(TM->createDataLayout());
 
     // OPTIMIZATION PIPELINE
     // FunctionPassManager -> runs optimization passes on one function at a time
@@ -138,7 +136,7 @@ public:
     if (optimize != 0) {
         DEBUG_LOG("LEVEL 1 OPT RUNNING");
 
-        TheFPM->add(llvm::createPromoteMemoryToRegisterPass()); // CRITICAL
+        TheFPM->add(llvm::createPromoteMemoryToRegisterPass());
         TheFPM->add(llvm::createEarlyCSEPass());
 
         // takes variables allocated in memory and promotes them to live in fast CPU registers instead
@@ -267,8 +265,6 @@ public:
   static llvm::Function *TheStrcat;
   static llvm::Function *TheExit;
 
-  static llvm::Value *CondError;
-                
 
   // For static link
   static llvm::StructType* currentFrameType;
@@ -527,7 +523,7 @@ public:
                     ".str"
                 );
             }
-            return strGlobal; // pointer to array
+            return strGlobal; 
         }
         DEBUG_LOG("[LVALUE LOOKUP] Searching for variable: '" << var << "' from Scope Depth: " << currentDepth);
         SymbolEntry* e = st.lookup(var);
@@ -594,10 +590,10 @@ private:
                     case '"': result += '"'; break;
                     case '0': result += '\0'; break;
                     default:
-                        result += next; // unknown escape, keep literal
+                        result += next; 
                         break;
                 }
-                ++i; // skip escaped char
+                ++i;
             } else {
                 result += input[i];
             }
@@ -1641,14 +1637,12 @@ public:
             llvm::BasicBlock *ElifTrueBB = llvm::BasicBlock::Create(TheContext, "elif_true", TheFunction);
             llvm::BasicBlock *ElifFalseBB = llvm::BasicBlock::Create(TheContext, "elif_false", TheFunction);
             Builder.CreateCondBr(ElifCond, ElifTrueBB, ElifFalseBB);
-            // true path
             Builder.SetInsertPoint(ElifTrueBB);
             elif_body->codegen();
 
             if (!Builder.GetInsertBlock()->getTerminator()) 
                 Builder.CreateBr(MergeBB);
             
-            // false path -> go to next elif
             Builder.SetInsertPoint(ElifFalseBB);
         }
         return nullptr;
@@ -1705,17 +1699,14 @@ public:
 
         Builder.CreateCondBr(c, trueIfBB, falseIfBB);
 
-        // compile main if body
         Builder.SetInsertPoint(trueIfBB);
         stmt_if->codegen();  
         if (!Builder.GetInsertBlock()->getTerminator()) {
             Builder.CreateBr(MergeBB); 
         }
 
-        // go to false -> elif and else
         Builder.SetInsertPoint(falseIfBB); 
         if (stmt_elif != nullptr) {
-            // call code gen for elif list but with merge bb 
             stmt_elif->codegen_elif(MergeBB); 
         }
         if (stmt_else != nullptr) {
