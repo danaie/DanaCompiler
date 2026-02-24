@@ -227,15 +227,19 @@ if (pending_autoends > 0) {
                                                                 return T_const_char;
                                                                 
                                                             }
-\"([^\"\\]|(\\x{HEX}{HEX})|\\0|\\'|\\\"|\\\\|\\n|\\t)*\"    {  
+
+
+\"([^\"\\\n]|\\.)*\n    {
+                            lexical_error(lineno,colno,yytext, "Multiline string not allowed");
+                        }
+
+\"([^\"\\\n]|(\\x{HEX}{HEX})|\\0|\\'|\\\"|\\\\|\\n|\\t)*\"    {  
                                                                 std::string raw(yytext);
                                                                 yylval.var = new std::string(raw.substr(1, raw.length() - 2));
                                                                 return T_string_literal; 
                                                             }
 
-\"[^\"]*\n      {
-                    lexical_error(lineno,colno,yytext, "Multiline string not allowed");
-                }
+
 
 \'[^']{2}       {
                     lexical_error(lineno,colno,yytext, "Invalid character literal");
